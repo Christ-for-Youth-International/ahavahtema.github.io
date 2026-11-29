@@ -1,7 +1,7 @@
 // Keeps the app's screens on the phone, so it opens at once. Data is never kept here: every request
 // for data goes to Apps Script. A new version of the files is picked up in the background and used
 // the next time the app is opened. Change the version below whenever the files change.
-var C = 'ahavah-v71';
+var C = 'ahavah-v73b';
 var FILES = ['./', './index.html', './details.html', './config.js', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', function (e) { self.skipWaiting(); e.waitUntil(caches.open(C).then(function (c) { return c.addAll(FILES); })); });
 self.addEventListener('activate', function (e) {
