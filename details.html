@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Ahavah Tema</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0E1512">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Ahavah">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<script src="config.js"></script>
+<script>
+/* Ahavah on GitHub: the app's screens are kept on the phone; every request goes to the same Apps Script and
+   the same Google Sheet as the Apps Script link. google.script.run is answered by a post to the Apps Script door. */
+(function(){
+  var API=window.AHAVAH_API||'';
+  function call(fn,args,ok,fail){
+    if(!/^https:\/\/script\.google\.com\//.test(API)){ var e=new Error('The app link is not set yet: open config.js on GitHub and paste the Apps Script link.'); if(fail)fail(e); else console.error(e); return; }
+    fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn:fn,args:args}),redirect:'follow',cache:'no-store'})
+      .then(function(r){ return r.json(); })
+      .then(function(v){ if(v&&v.__err!==undefined){ var e=new Error(v.__err); if(fail)fail(e); else console.error(e); return; } if(ok)ok(v?v.ok:null); })
+      .catch(function(e){ if(fail)fail(new Error('Not loaded. Check your connection.')); else console.error(e); });
+  }
+  function mk(ok,fail,uo){ return new Proxy({},{get:function(_,k){
+    if(k==='withSuccessHandler')return function(f){ return mk(f,fail,uo); };
+    if(k==='withFailureHandler')return function(f){ return mk(ok,f,uo); };
+    if(k==='withUserObject')return function(u){ return mk(ok,fail,u); };
+    return function(){ var a=[].slice.call(arguments); call(String(k),a,ok?function(v){ ok(v,uo); }:null,fail?function(e){ fail(e,uo); }:null); };
+  }}); }
+  var q={}; location.search.replace(/^\?/,'').split('&').forEach(function(p){ if(!p)return; var i=p.indexOf('='); try{ q[decodeURIComponent(i<0?p:p.slice(0,i))]=decodeURIComponent((i<0?'':p.slice(i+1)).replace(/\+/g,' ')); }catch(e){} });
+  var qs={}; Object.keys(q).forEach(function(k){ qs[k]=[q[k]]; });
+  window.google={script:{run:mk(null,null,null),
+    url:{getLocation:function(cb){ cb({parameter:q,parameters:qs,hash:location.hash.replace(/^#/,'')}); }},
+    history:{replace:function(st,params,hash){ try{ var s=params?Object.keys(params).map(function(k){ return encodeURIComponent(k)+'='+encodeURIComponent(params[k]); }).join('&'):''; history.replaceState(st,'',location.pathname+(s?'?'+s:'')+(hash?'#'+hash:'')); }catch(e){} },
+             push:function(st,params,hash){ this.replace(st,params,hash); }, setChangeHandler:function(){}},
+    host:{close:function(){}, setHeight:function(){}, setWidth:function(){}, editor:{focus:function(){}}}}};
+  if(/^[A-Za-z0-9]{16,64}$/.test(q.g||''))window.AHX_GUEST=q.g;
+  try{ window.AHX_BRAND=JSON.parse(localStorage.getItem('ahxBrand71')||'null')||{app:'Ahavah',branch:'Tema',colour:'',logo:'',own:'JOTR',good:80,att:50,bar:'',report:''}; }catch(e){ window.AHX_BRAND={app:'Ahavah',branch:'Tema'}; }
+  call('getBrandV71',[],function(b){ try{ if(b)localStorage.setItem('ahxBrand71',JSON.stringify(b)); }catch(e){} });
+  if('serviceWorker' in navigator)window.addEventListener('load',function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); });
+})();
+</script>
+
+<base target="_top">
+<meta charset="utf-8">
+<!--
+  DETAILS.HTML — V40 (26 Oct 2026). The members' "Update your details" page, on its own.
+  Served by Gate.gs for …/exec?page=details. Nothing else of the app is here.
+  - The questions shown are chosen in the app: More › Update your details › Questions on the page.
+  - Your own questions (e.g. "Are you a student or working?") show after the built-in ones.
+  - "I can't find my name": the First Timers questions; sent as a First Timers report so the
+    new name waits in To do › Names to check for a leader to pass or not.
+  - Every change waits for a leader (To do › Details to check).
+  V41 (1 Nov 2026): each send carries a receipt number, so a second tap or a retry after a
+  dropped connection is never saved twice (Fixes.gs).
+-->
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0E1512;--card:#17211C;--text:#E8EFEA;--muted:#9DB0A5;--mint:#5FD3A0;--onmint:#0B1A13;--line:rgba(255,255,255,.09);--field:rgba(255,255,255,.05);--err:#F28B82}
+@media (prefers-color-scheme: light){:root{--bg:#F4F7F5;--card:#FFFFFF;--text:#0F1A14;--muted:#5B6B62;--mint:#2FA878;--onmint:#FFFFFF;--line:rgba(0,0,0,.09);--field:rgba(0,0,0,.03);--err:#C5221F}}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text)}
+body{font:16px/1.5 "Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:20px 16px 48px}
+.wrap{max-width:560px;margin:0 auto}
+.top{display:flex;align-items:center;gap:12px;margin:6px 0 18px}
+.badge{width:52px;height:52px;flex:0 0 52px;border-radius:16px;background:var(--mint);color:var(--onmint);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:20px;overflow:hidden}
+.badge img{width:100%;height:100%;object-fit:cover}
+.top small{display:block;color:var(--muted);font-size:12px;letter-spacing:.12em;text-transform:uppercase;font-weight:700}
+h1{font-size:22px;margin:0;line-height:1.2}
+.intro{color:var(--muted);margin:0 0 16px;font-size:14.5px}
+.card,.q{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px;margin-bottom:12px}
+.label{font-weight:700;margin-bottom:4px}
+.help{color:var(--muted);font-size:13.5px;margin:0 0 8px}
+.req{color:var(--mint)}
+input,select,textarea{width:100%;font:inherit;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--field);color:var(--text);outline:none}
+textarea{min-height:90px;resize:vertical}
+input:focus,select:focus,textarea:focus{border-color:var(--mint)}
+.opts{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.opts label{display:flex;align-items:center;gap:10px;padding:11px 14px;border:1px solid var(--line);border-radius:14px;background:var(--field);cursor:pointer}
+.opts input{width:auto;margin:0;accent-color:var(--mint)}
+.muted{color:var(--muted);font-size:13.5px}
+button{font:inherit;font-weight:700;border:0;border-radius:999px;padding:13px 18px;background:var(--mint);color:var(--onmint);cursor:pointer}
+button.secondary{background:transparent;color:var(--text);border:1px solid var(--line)}
+button.small{padding:7px 14px;font-size:14px}
+button.full{display:block;width:100%}
+button.link{background:none;border:0;color:var(--mint);padding:8px 0;font-weight:700}
+button:disabled{opacity:.6}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.err{color:var(--err);font-size:14px;margin:6px 0 10px}
+.hidden{display:none}
+.done{text-align:center;padding:30px 18px}
+.tick{width:60px;height:60px;border-radius:50%;background:var(--mint);color:var(--onmint);display:flex;align-items:center;justify-content:center;margin:0 auto 12px;font-size:30px;font-weight:800}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><div class="badge" id="logo">A</div><div><small>Ahavah</small><h1 id="title">Update your details</h1></div></div>
+  <p class="intro" id="intro"></p>
+  <div id="body"><p class="muted">Loading…</p></div>
+</div>
+<script>
+var DT=null, DT_ME=null, DT_RID=null, NEW_RID=null;
+/* A receipt number for one send: the same number on every retry, so it is saved once. */
+function rid(){var a='';try{var b=new Uint8Array(12);crypto.getRandomValues(b);for(var i=0;i<b.length;i++)a+=('0'+b[i].toString(16)).slice(-2);}catch(e){a=Date.now().toString(36)+Math.random().toString(36).slice(2);}return 'r'+a;}
+function h_(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function $(id){return document.getElementById(id);}
+function closedCard(msg){$('intro').textContent='';$('body').innerHTML='<div class="card done"><p style="font-size:17px;font-weight:700;margin:0">'+h_(msg||'This page is closed for now.')+'</p><p class="muted" style="margin:8px 0 0">You can close this page.</p></div>';}
+function doneCard(msg){$('intro').textContent='';$('body').innerHTML='<div class="card done"><div class="tick">✓</div><p style="font-size:17px;font-weight:700;margin:0">'+h_(msg||'Thank you.')+'</p><p class="muted" style="margin:8px 0 0">You can close this page now.</p></div>';window.scrollTo(0,0);}
+function showErr(t){var e=$('err'); if(e){e.textContent=t;e.classList.toggle('hidden',!t); if(t)try{e.scrollIntoView({block:'center'});}catch(x){}}}
+function start(){
+  google.script.run.withSuccessHandler(function(c){
+    DT=c||{};
+    $('title').textContent=DT.title||'Update your details';
+    if(DT.logo)$('logo').innerHTML='<img alt="" src="'+DT.logo+'">';
+    if(DT.closed){closedCard(DT.message);return;}
+    drawPick();
+  }).withFailureHandler(function(){$('body').innerHTML='<p class="err">The page could not be loaded. Check your connection and open the link again.</p>';}).getDetailsPageV40();
+}
+/* Step 1: find your name (two letters or more), then tap it. */
+function drawPick(){
+  DT_ME=null;
+  $('intro').textContent=(DT&&DT.intro)||'';
+  $('body').innerHTML='<div class="q"><div class="label">Your name <span class="req">*</span></div><p class="help">Type part of your name, then tap it.</p>'+
+  '<input id="search" autocomplete="off" placeholder="Search your name" oninput="filter()"><div id="names" class="opts"></div>'+
+  (DT.allowNew&&DT.newcomer?'<button type="button" class="link" onclick="drawNew()">I can’t find my name</button>':'')+'</div>'+
+  '<div id="err" class="err hidden"></div>';
+  filter(); window.scrollTo(0,0);
+}
+function filter(){
+  var q=String(($('search')||{}).value||'').trim().toLowerCase(), box=$('names'); if(!box)return;
+  if(q.length<2){box.innerHTML='<p class="muted" style="margin:4px 0 0">Type at least two letters of your name.</p>';return;}
+  var all=(DT&&DT.names)||[], hits=[];
+  all.forEach(function(n,i){ if(hits.length<25&&n.toLowerCase().indexOf(q)!==-1)hits.push(i); });
+  box.innerHTML=hits.length?hits.map(function(i){return '<label><input type="radio" name="pick" onchange="choose('+i+')">'+h_(all[i])+'</label>';}).join(''):
+  '<p class="muted" style="margin:4px 0 0">No name found. Check the spelling'+(DT.allowNew&&DT.newcomer?', or tap “I can’t find my name”.':', or ask one of the leaders to add you.')+'</p>';
+}
+function choose(i){
+  var name=((DT&&DT.names)||[])[i]; if(!name)return;
+  $('body').innerHTML='<p class="muted">Loading your details…</p>';
+  google.script.run.withSuccessHandler(function(r){
+    if(r&&r.closed){closedCard(r.message);return;}
+    if(!r||r.error){drawPick();showErr((r&&r.error)||'Something went wrong. Please try again.');return;}
+    DT_ME=r; drawForm();
+  }).withFailureHandler(function(){drawPick();showErr('Not loaded. Check your connection and try again.');}).getMyDetails(name);
+}
+function limit(name,max){
+  var boxes=[].slice.call(document.querySelectorAll('input[name="'+name+'"]')), n=boxes.filter(function(b){return b.checked;}).length;
+  boxes.forEach(function(b){ if(!b.checked)b.disabled=n>=max; });
+}
+/* Step 2: what is saved (partly hidden) and a box for each change. Empty boxes change nothing. */
+function drawForm(){
+  DT_RID=null;
+  var me=DT_ME||{}, ph=DT.phone||{}, max=Number(DT.likesMax)||0, show=DT.show||{phone:1,dob:1,likes:1,invitedBy:1,serve:1};
+  function held(t){return '<p class="help">Saved now: '+(t?'<b>'+h_(t)+'</b>':'nothing yet')+'</p>';}
+  var html='<div class="card row"><b>'+h_(me.name)+'</b><button type="button" class="secondary small" onclick="drawPick()">Not you?</button></div>';
+  if(show.phone)html+='<div class="q"><div class="label">Phone number</div>'+held(me.phone)+(ph.example?'<p class="help">For example '+h_(ph.example)+'</p>':'')+
+    '<input id="d_phone" type="tel" inputmode="numeric" autocomplete="tel" placeholder="Type a new number to change it"></div>';
+  if(show.dob)html+='<div class="q"><div class="label">Birthday</div>'+held(me.birthday?'a birthday in '+me.birthday:'')+'<input id="d_dob" type="date"></div>';
+  if(show.likes)html+='<div class="q"><div class="label">One fun thing about you</div>'+held(me.likes)+(max?'<p class="help">Choose up to '+max+'.</p>':'')+
+    '<div class="opts">'+((DT.likes||[]).map(function(o){return '<label><input type="checkbox" name="d_likes" value="'+h_(o)+'"'+(max?' onchange="limit(\'d_likes\','+max+')"':'')+'>'+h_(o)+'</label>';}).join('')||'<p class="muted">No choices yet.</p>')+'</div></div>';
+  if(show.invitedBy)html+='<div class="q"><div class="label">Who invited you? <span class="muted" style="font-weight:400">(optional)</span></div>'+held(me.invitedBy)+
+    '<input id="d_inv" maxlength="80" list="d_people" autocomplete="off" placeholder="Their name"><datalist id="d_people">'+((DT.names||[]).map(function(n){return '<option value="'+h_(n)+'">';}).join(''))+'</datalist></div>';
+  if(show.serve)html+='<div class="q"><div class="label">Which department would you like to serve in?</div>'+held(me.serve)+
+    '<select id="d_serve"><option value="">No change</option>'+((DT.departments||[]).map(function(d){return '<option>'+h_(d)+'</option>';}).join(''))+'<option>'+h_(DT.noServe||'I’d rather not serve for now')+'</option></select></div>';
+  (DT.custom||[]).forEach(function(q){
+    var id='d_c'+q.slot;
+    html+='<div class="q"><div class="label">'+h_(q.title)+'</div>';
+    if(q.type==='choice')html+='<div class="opts">'+q.options.map(function(o){return '<label><input type="radio" name="'+id+'" value="'+h_(o)+'">'+h_(o)+'</label>';}).join('')+'</div>';
+    else if(q.type==='date')html+='<input id="'+id+'" type="date">';
+    else html+='<input id="'+id+'" maxlength="120" autocomplete="off">';
+    html+='</div>';
+  });
+  html+='<div id="err" class="err hidden"></div><button type="button" class="full" id="send" onclick="send()">Send for checking</button>';
+  $('intro').textContent='Change only what you need to. Leave the rest empty. A leader checks every change before it is saved.';
+  $('body').innerHTML=html;
+  window.scrollTo(0,0);
+}
+function send(){
+  var val=function(id){var e=$(id);return e?String(e.value||'').trim():'';};
+  var phone=val('d_phone').replace(/[\s-]+/g,''), dob=val('d_dob'), inv=val('d_inv'), serve=val('d_serve'), ph=DT.phone||{};
+  var likes=[].slice.call(document.querySelectorAll('input[name="d_likes"]:checked')).map(function(c){return c.value;});
+  var custom={}, any=false;
+  (DT.custom||[]).forEach(function(q){
+    var v=q.type==='choice'?((document.querySelector('input[name="d_c'+q.slot+'"]:checked')||{}).value||''):val('d_c'+q.slot);
+    if(v){custom[q.slot]=v;any=true;}
+  });
+  if(phone&&ph.pattern){ try{ if(!new RegExp(ph.pattern).test(phone)){showErr(ph.message||'Please check the phone number.');return;} }catch(e){} }
+  if(!phone&&!dob&&!likes.length&&!inv&&!serve&&!any){showErr('Type or choose at least one thing to change.');return;}
+  showErr(''); var btn=$('send'); btn.disabled=true; btn.textContent='Sending…';
+  if(!DT_RID)DT_RID=rid();
+  google.script.run.withSuccessHandler(function(r){
+    btn.disabled=false; btn.textContent='Send for checking';
+    if(!r||r.error){showErr((r&&r.error)||'Something went wrong. Please try again.');return;}
+    DT_RID=null; doneCard(r.message||DT.thanks);
+  }).withFailureHandler(function(){btn.disabled=false;btn.textContent='Send for checking';showErr('We could not confirm it arrived. Tap Send again: it is safe, nothing is saved twice.');})
+  .submitMyDetailsV41({name:(DT_ME||{}).name,phone:phone,dob:dob,likes:likes,invitedBy:inv,serve:serve,custom:custom,rid:DT_RID});
+}
+
+/* "I can't find my name": the First Timers questions, sent as a First Timers report. */
+function drawNew(){
+  var N=DT.newcomer; if(!N){drawPick();return;}
+  NEW_RID=null;
+  var html='<div class="card"><b>Welcome!</b><p class="muted" style="margin:4px 0 0">Fill in your details. A leader will check them and add you.</p></div>';
+  N.questions.forEach(function(q,i){
+    var id='n_'+i, t=q.type, inp='';
+    if(t==='Paragraph')inp='<textarea id="'+id+'"></textarea>';
+    else if(t==='Number')inp='<input id="'+id+'" type="number" inputmode="decimal">';
+    else if(t==='Date')inp='<input id="'+id+'" type="date">';
+    else if(t==='Multiple choice'||t==='Scale')inp='<div class="opts">'+(q.options||[]).map(function(o){return '<label><input type="radio" name="'+id+'" value="'+h_(o)+'">'+h_(o)+'</label>';}).join('')+'</div>';
+    else if(t==='Dropdown')inp='<select id="'+id+'"><option value="">Choose…</option>'+(q.options||[]).map(function(o){return '<option>'+h_(o)+'</option>';}).join('')+'</select>';
+    else if(t==='Checkboxes'){
+      var lim=(q.title===N.interestQuestion&&N.interestMax)?Number(N.interestMax):0;
+      inp=(lim?'<p class="help">Choose up to '+lim+'.</p>':'')+'<div class="opts">'+(q.options||[]).map(function(o){return '<label><input type="checkbox" name="'+id+'" value="'+h_(o)+'"'+(lim?' onchange="limit(\''+id+'\','+lim+')"':'')+'>'+h_(o)+'</label>';}).join('')+'</div>';
+    }
+    else inp='<input id="'+id+'" autocomplete="off"'+(/phone/i.test(q.title)?' type="tel" inputmode="numeric"':'')+'>';
+    html+='<div class="q"><div class="label">'+h_(q.title)+(q.required?' <span class="req">*</span>':'')+'</div>'+(q.help?'<p class="help">'+h_(q.help)+'</p>':'')+inp+'</div>';
+  });
+  html+='<div id="err" class="err hidden"></div><button type="button" class="full" id="send" onclick="sendNew()">Send</button>'+
+    '<button type="button" class="link" onclick="drawPick()">← Back to the name search</button>';
+  $('intro').textContent='';
+  $('body').innerHTML=html; window.scrollTo(0,0);
+}
+function sendNew(){
+  var N=DT.newcomer, ans={}, ph=N.phone||{}, phoneTitles=(ph.titles||[]);
+  for(var i=0;i<N.questions.length;i++){
+    var q=N.questions[i], id='n_'+i, t=q.type, v;
+    if(t==='Multiple choice'||t==='Scale')v=(document.querySelector('input[name="'+id+'"]:checked')||{}).value||'';
+    else if(t==='Checkboxes')v=[].slice.call(document.querySelectorAll('input[name="'+id+'"]:checked')).map(function(c){return c.value;});
+    else v=String(($(id)||{}).value||'').trim();
+    var blank=Array.isArray(v)?!v.length:!v;
+    if(q.required&&blank){showErr('Please answer: '+q.title);return;}
+    if(!blank&&ph.pattern&&(phoneTitles.indexOf(q.title)!==-1)){ var p=String(v).replace(/[\s-]+/g,''); try{ if(!new RegExp(ph.pattern).test(p)){showErr(ph.message||'Please check the phone number.');return;} }catch(e){} v=p; }
+    if(!blank)ans[q.title]=v;
+  }
+  showErr(''); var btn=$('send'); btn.disabled=true; btn.textContent='Sending…';
+  if(!NEW_RID)NEW_RID=rid();
+  google.script.run.withSuccessHandler(function(r){
+    btn.disabled=false; btn.textContent='Send';
+    if(!r||r.error){showErr((r&&r.error)||'Something went wrong. Please try again.');return;}
+    NEW_RID=null; doneCard(r.message);
+  }).withFailureHandler(function(){btn.disabled=false;btn.textContent='Send';showErr('We could not confirm it arrived. Tap Send again: it is safe, nothing is saved twice.');}).submitNewcomerV41(ans,NEW_RID);
+}
+start();
+
+/* V70: birthday from three lists (day, month, year) */
+(function(){
+  /* Birthday: three simple lists (day, month, year) instead of the phone's calendar, which is hard to scroll back
+     twenty years. The answer is written into the original box, so the form sends it exactly as before. */
+  var MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
+  function isBirth(inp){
+    if(inp.id==='d_dob')return true;
+    var q=inp.closest('.rf-q,.q')||inp.parentNode, lab=q?((q.querySelector('.rf-label,.label')||{}).textContent||''):'';
+    return /birth|dob|born/i.test(lab+' '+(inp.id||'')+' '+(inp.name||''));
+  }
+  function pad(n){ return ('0'+n).slice(-2); }
+  function upgrade(inp){
+    if(inp.__dob)return; inp.__dob=true;
+    var y0=new Date().getFullYear(), box=document.createElement('div');
+    box.className='dob3'; box.style.cssText='display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr) minmax(0,1.2fr);gap:8px';
+    function sel(label,opts){ var s=document.createElement('select'); s.setAttribute('aria-label',label); s.innerHTML='<option value="">'+label+'</option>'+opts; s.style.margin='0'; return s; }
+    var days='',months='',years=''; for(var d=1;d<=31;d++)days+='<option value="'+d+'">'+d+'</option>';
+    MONTHS.forEach(function(m,i){ months+='<option value="'+(i+1)+'">'+m+'</option>'; });
+    for(var y=y0;y>=y0-90;y--)years+='<option value="'+y+'">'+y+'</option>';
+    var sd=sel('Day',days), sm=sel('Month',months), sy=sel('Year',years);
+    box.appendChild(sd); box.appendChild(sm); box.appendChild(sy);
+    var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(inp.value||''); if(m){ sy.value=String(+m[1]); sm.value=String(+m[2]); sd.value=String(+m[3]); }
+    function put(){
+      var d=+sd.value, mo=+sm.value, y=+sy.value;
+      if(d&&mo&&y){ var last=new Date(y,mo,0).getDate(); if(d>last){ d=last; sd.value=String(d); } inp.value=y+'-'+pad(mo)+'-'+pad(d); }
+      else inp.value='';
+      try{ inp.dispatchEvent(new Event('input',{bubbles:true})); inp.dispatchEvent(new Event('change',{bubbles:true})); }catch(e){}
+    }
+    [sd,sm,sy].forEach(function(s){ s.addEventListener('change',put); });
+    inp.style.display='none'; inp.parentNode.insertBefore(box,inp);
+  }
+  function scan(){ [].forEach.call(document.querySelectorAll('input[type="date"]'),function(inp){ if(!inp.__dob&&isBirth(inp))upgrade(inp); }); }
+  var T=null; new MutationObserver(function(){ clearTimeout(T); T=setTimeout(scan,80); }).observe(document.body,{childList:true,subtree:true});
+  scan();
+})();
+
+</script>
+</body>
+</html>
