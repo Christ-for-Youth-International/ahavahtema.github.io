@@ -7433,7 +7433,7 @@ window.AHX=(function(){
         var app=r.appShort||r.app, det=r.detailsShort||r.details;
         el.innerHTML=(r.note?'<div class="ahx-card" style="border-color:#F5C451"><p style="margin:0">'+e6(r.note)+'</p></div>':'')+
           card('lkApp','The app, for a new leader','Send this to someone you have added under Passwords and access. They sign in with their name and the password you give them.',app,
-            'Hello! Here is the '+BN()+' app: '+app+'\nOpen it, type your name, and use the password I will send you separately. Tip: add it to your Home Screen.')+
+            'Hello! Here is the '+BN()+' app: '+app+'\nOpen it, type your name, and use the password I will send you separately. Tip: on iPhone tap Share, then Add to Home Screen; on Android tap the menu, then Install app.')+
           card('lkRep','The report form','For anyone who should send a report after a meeting. It opens straight on the form; no sign-in is needed (Finance reports still ask for Finance access).',r.reportShort||r.report,
             'Hello! Please send the report after each meeting here: '+(r.reportShort||r.report))+
           card('lkDet','Members’ “Update your details” page','Safe to share widely: it opens only that page.',det,
@@ -7596,12 +7596,22 @@ window.AHX=(function(){
       el.innerHTML='<div class="card"><p class="muted" style="margin:0">'+(MY&&MY.error?e5(MY.error):(MY_FAILED?'Not loaded. Check your connection, then tap Ahavah at the top to refresh.':'Loading your page…'))+'</p></div>';
       return;
     }
-    top.innerHTML='<div class="card" style="margin-top:6px"><div style="font-size:22px;font-weight:800">Hello, '+e5(first(MY.name))+'</div>'+
+    var stk=MY.streak||0;
+    top.innerHTML='<div class="card" style="margin-top:6px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div style="font-size:22px;font-weight:800">Hello, '+e5(first(MY.name))+'</div>'+
+      (stk>=2?'<span class="ahx5-pill ok" style="font-weight:800" title="Weeks in a row scoring Good">'+stk+' weeks in a row</span>':'')+'</div>'+
       (MY.titles.length?'<div class="ahx5-chips">'+MY.titles.map(function(t){return '<span class="ahx5-chip">'+e5(t)+'</span>';}).join('')+'</div>':'')+'</div>';
     var h='';
+    if(MY.star&&MY.star.names&&MY.star.names.length){
+      var meStar=MY.star.names.indexOf(MY.name)!==-1;
+      h+='<div class="card" style="display:flex;gap:12px;align-items:center;border:1px solid var(--mint)"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="var(--mint)" stroke-width="2" stroke-linejoin="round" aria-hidden="true" style="flex:0 0 30px"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>'+
+        '<span><b style="font-size:15px">'+(meStar?'You are leader of the week!':'Leader of the week: '+e5(MY.star.names.join(' and ')))+'</b><small style="display:block;font-size:12.5px;color:var(--muted)">'+MY.star.pct+'% of last week\u2019s work done'+(meStar?'. Thank you.':'. Can you match it this week?')+'</small></span></div>';
+    }
     // Needs you now: tasks first, then To do items
     var done=MY.tasks.filter(function(t){return t.done;}).length;
-    h+='<div class="card"><div class="ahx5-head"><b>Needs you now</b>'+(MY.tasks.length?'<span class="ahx5-count'+(done===MY.tasks.length?' ok':'')+'">'+done+' of '+MY.tasks.length+' tasks done</span>':'')+'</div>';
+    var fuR=(MY.myFu&&MY.myFu.reached)||0, fuT=(MY.myFu&&MY.myFu.total)||0, allD=done+fuR, allT=MY.tasks.length+fuT;
+    h+='<div class="card"><div class="ahx5-head"><b>Needs you now</b>'+(allT?'<span class="ahx5-count'+(allD>=allT?' ok':'')+'">'+allD+' of '+allT+' done this week</span>':'')+'</div>'+
+      (allT?'<div style="height:8px;background:var(--raised2);border-radius:999px;overflow:hidden;margin:0 0 6px"><div style="height:8px;width:'+Math.round(allD/allT*100)+'%;background:var(--mint)"></div></div>'+
+        '<p class="muted" style="margin:0 0 4px;font-size:12.5px">Your tasks'+(fuT?' and the people you follow up ('+fuR+' of '+fuT+' reached, in My follow-up below)':'')+'.</p>':'');
     if(!MY.tasks.length&&!MY.todo.length)h+='<p class="muted" style="margin:4px 0">Nothing needs you right now.</p>';
     h+=MY.tasks.map(function(t,i){
       return '<label class="ahx5-task'+(t.done?' done':'')+'"><input type="checkbox"'+(t.done?' checked':'')+' onchange="AHX_MY.tick('+i+',this.checked)">'+
@@ -7818,7 +7828,8 @@ window.AHX=(function(){
         x+='<div style="padding:0 0 10px;border-bottom:1px solid var(--line)">'+
           (b.open.length?'<div class="caps" style="margin-top:4px">Not done ('+b.open.length+')</div>'+b.open.map(function(t){return '<div class="ahx5-mark">'+NO_SVG+'<span>'+taskLine(t)+'</span></div>';}).join(''):'')+
           (b.todo.length?'<div class="caps">To do items ('+b.todo.length+')</div>'+b.todo.map(function(t){return '<div class="ahx5-mark">'+TD_SVG+'<span>'+e5(t.message)+'</span></div>';}).join(''):'')+
-          (b.done.length?'<div class="caps">Done ('+b.done.length+')</div>'+b.done.map(function(t){return '<div class="ahx5-mark">'+OK_SVG+'<span>'+taskLine(t)+'</span></div>';}).join(''):'')+'</div>';
+          (b.done.length?'<div class="caps">Done ('+b.done.length+')</div>'+b.done.map(function(t){return '<div class="ahx5-mark">'+OK_SVG+'<span>'+taskLine(t)+'</span></div>';}).join(''):'')+
+          (b.wa&&(b.open.length||b.todo.length)?'<a class="ahx5-wa" style="margin-top:8px" target="_blank" rel="noopener" href="https://wa.me/'+e5(b.wa)+'?text='+encodeURIComponent('Hello '+first(b.name)+', a quick reminder from the app. Still open this week:\n'+b.open.map(function(t){ return '- '+t.text; }).concat(b.todo.slice(0,3).map(function(t){ return '- '+t.message; })).join('\n')+(BOARD.appLink?'\nOpen the app: '+BOARD.appLink:'')+'\nThank you!')+'">Nudge '+e5(first(b.name))+' on WhatsApp</a>':'')+'</div>';
       } else x+='<div style="border-bottom:1px solid var(--line)"></div>';
       return x;
     }).join('')+(BOARD.board.length?'':'<p class="muted">No leader has a task yet. Name who does each task in Settings › TaskOwners.</p>')+'</div>';
@@ -8632,6 +8643,7 @@ window.AHX=(function(){
   place();
   try{
     if(typeof SETTING_META!=='undefined'){
+      SETTING_META.AppLink=['app','App link','The link people are given (your GitHub link). Links to share and guest links use it. Empty = the Apps Script link'];
       SETTING_META.BottomBarOrder=['app','Order of the bottom bar','The buttons in the order you want: Home, People, Follow-up, To do, More'];
       SETTING_META.SendReportPlace=['app','Where Send a report sits','Top, Middle or Bottom of Home'];
     }
@@ -9102,6 +9114,17 @@ window.AHX=(function(){
     var o=window[fn];
     window[fn]=function(){ OFF=[]; TEXT=false; var r=o.apply(this,arguments); setTimeout(draw,0); return r; };
   });
+})();
+</script>
+<script>
+/* ===== V73b (29 Nov 2026) =====
+ * The bottom bar still floats, as it was, but sits lower: like a standard phone app's floating bar, a small
+ * space above the bottom of the screen (on iPhones with no Home button, just above the swipe line).
+ */
+(function(){
+  var st=document.createElement('style');
+  st.textContent='#bottomNav{bottom:calc(max(env(safe-area-inset-bottom,0px) - 14px,0px) + 8px)!important}';
+  document.head.appendChild(st);
 })();
 </script>
 </body>
