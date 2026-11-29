@@ -36,6 +36,82 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <script src="config.js"></script>
 <script>
+/* V75: SWIPE BACK (GitHub version only; this file is not used by the Apps Script page).
+   iPhone, installed on the Home Screen only: slide from the left edge; a small round arrow follows the finger,
+   turns the app's main colour after 64px, and letting go then goes back. The page itself never moves.
+   On iPhone/iPad the app never adds or changes browser history (no pushState, replaceState or #hash):
+   any history step makes iOS turn on its own swipe, which drags the whole app off the screen.
+   Android only: one history step so the phone's own back button runs the same "back". */
+(function(){
+  var IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  if(IOS){ try{ history.pushState=function(){}; history.replaceState=function(){}; }catch(e){} }
+  var STACK=[];
+  function vis(el){ if(!el||!el.getClientRects().length)return false; var c=getComputedStyle(el); return c.display!=='none'&&c.visibility!=='hidden'; }   // works for pinned (fixed) pop-ups too
+  function clickBtn(root,re){ var b=[].filter.call(root.querySelectorAll('button'),function(x){ return vis(x)&&re.test((x.textContent||'').trim()); })[0]; if(b){ b.click(); return true; } return false; }
+  function back(){
+    // 1. an open sheet or pop-up: its own Cancel / Close
+    var inst=document.getElementById('ahxInst'); if(vis(inst)){ inst.remove(); return true; }
+    var pk=[].filter.call(document.querySelectorAll('.ahx68'),vis).pop(); if(pk){ pk.style.display='none'; try{ document.activeElement.blur(); }catch(e){} return true; }
+    var m=[].filter.call(document.querySelectorAll('.modal-backdrop:not(.hidden)'),vis).pop();
+    if(m){ if(!clickBtn(m,/^(cancel|close|done|not now|×|✕)$/i))m.classList.add('hidden'); return true; }
+    // 2. an open panel (the full-screen panels): its own Back
+    var ov=document.getElementById('ahxOv'); if(ov){ var b=ov.querySelector('.ahx-bar button'); if(b)b.click(); else if(window.AHX)AHX.close(); return true; }
+    // 3. the screen's own Back button
+    var bl=[].filter.call(document.querySelectorAll('.backlink'),vis)[0]; if(bl){ bl.click(); return true; }
+    // 4. the previous screen
+    while(STACK.length>1){ STACK.pop(); var prev=STACK[STACK.length-1]; if(prev&&typeof window.showView==='function'){ GOINGBACK=true; try{ showView(prev,true); }finally{ GOINGBACK=false; } return true; } }
+    return false;
+  }
+  var GOINGBACK=false;
+  window.AHX_BACK=back;
+  // the list of screens visited (going to the screen at the top of the list removes it instead of adding)
+  function hook(){
+    if(typeof window.showView!=='function'||window.showView.__v75)return;
+    var o=window.showView;
+    window.showView=function(name){ var before=(typeof CURRENT_VIEW!=='undefined')?CURRENT_VIEW:''; if(!STACK.length&&before&&!GOINGBACK)STACK.push(before); var r=o.apply(this,arguments); try{ var cur=(typeof CURRENT_VIEW!=='undefined'&&CURRENT_VIEW)||name;
+      if(!GOINGBACK){ if(STACK.length>1&&STACK[STACK.length-2]===cur)STACK.pop(); else if(STACK[STACK.length-1]!==cur)STACK.push(cur); if(STACK.length>30)STACK.shift(); } }catch(e){} return r; };
+    window.showView.__v75=true;
+  }
+  document.addEventListener('DOMContentLoaded',hook); window.addEventListener('load',function(){ hook(); setTimeout(hook,1500); });
+
+  // Android: the phone's back button runs the same "back" (one history step, never on iPhone/iPad)
+  if(!IOS&&/Android/i.test(navigator.userAgent)){
+    window.addEventListener('load',function(){
+      try{ history.pushState({ahx:1},''); }catch(e){}
+      window.addEventListener('popstate',function(){ if(back()){ try{ history.pushState({ahx:1},''); }catch(e){} } });
+    });
+  }
+
+  // iPhone gesture: only when installed on the Home Screen
+  if(!(IOS&&navigator.standalone===true))return;
+  var EDGE=36, FIRE=64, SIZE=44, arrow=null, sx=0, sy=0, on=false, decided=false, dx=0;
+  function mk(){
+    if(arrow)return arrow;
+    arrow=document.createElement('div'); arrow.setAttribute('aria-hidden','true');
+    arrow.style.cssText='position:fixed;left:0;top:0;width:'+SIZE+'px;height:'+SIZE+'px;border-radius:50%;z-index:100000;pointer-events:none;display:none;align-items:center;justify-content:center;'+
+      'background:var(--raised,#1E2B25);color:var(--text,#E8EFEA);border:1px solid var(--line2,#2F4037);box-shadow:0 6px 18px rgba(0,0,0,.35);transition:background .12s,color .12s';
+    arrow.innerHTML='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';
+    document.body.appendChild(arrow); return arrow;
+  }
+  function place(y){ var a=mk(), x=Math.min(dx,FIRE+24)-SIZE+(dx>0?Math.min(dx,FIRE)*0.25:0);
+    a.style.display='flex'; a.style.transform='translate('+Math.round(x)+'px,'+Math.round(y-SIZE/2)+'px)';
+    var ready=dx>=FIRE; a.style.background=ready?'var(--mint,#5FD3A0)':'var(--raised,#1E2B25)'; a.style.color=ready?'var(--on-mint,#0B1A13)':'var(--text,#E8EFEA)'; }
+  function hide(){ if(arrow)arrow.style.display='none'; }
+  document.addEventListener('touchstart',function(e){
+    on=false; decided=false; dx=0; if(e.touches.length!==1)return;
+    var t=e.touches[0]; if(t.clientX>EDGE)return;
+    sx=t.clientX; sy=t.clientY; on=true;
+  },{passive:true});
+  document.addEventListener('touchmove',function(e){
+    if(!on)return; var t=e.touches[0], mx=t.clientX-sx, my=t.clientY-sy;
+    if(!decided){ if(Math.abs(mx)<10&&Math.abs(my)<10)return; decided=true; if(Math.abs(my)>Math.abs(mx)||mx<0){ on=false; hide(); return; } }
+    dx=Math.max(0,mx); place(t.clientY);
+  },{passive:true});
+  function end(){ if(!on){ hide(); return; } var go=decided&&dx>=FIRE; on=false; hide(); dx=0; if(go)back(); }
+  document.addEventListener('touchend',end,{passive:true}); document.addEventListener('touchcancel',function(){ on=false; hide(); },{passive:true});
+})();
+</script>
+<script>
 /* Ahavah on GitHub: the app's screens are kept on the phone; every request goes to the same Apps Script and
    the same Google Sheet as the Apps Script link. google.script.run is answered by a post to the Apps Script door. */
 (function(){
@@ -7064,7 +7140,8 @@ window.AHX=(function(){
 
   /* --- 1. sign in by name (V46): type part of your name, tap it, then your password ---
    * Nobody sees the whole list: the server answers only with names that fit what was typed. */
-  var CHOSEN=lsGet('ahx_user46')||null, FIND_T=null;
+  var CHOSEN=null, FIND_T=null, NAMEMODE=false;   // V76: the password alone; the name only after "Sign in with my name"
+  try{ localStorage.removeItem('ahx_user46'); }catch(e){}
   function nameBox(){
     var inp=document.getElementById('pinInput'); if(!inp||GUEST)return;
     var w=document.getElementById('ahxNameWrap');
@@ -7073,10 +7150,19 @@ window.AHX=(function(){
       inp.parentNode.insertBefore(w,inp);
       inp.setAttribute('placeholder','Your password'); inp.setAttribute('autocomplete','current-password'); inp.setAttribute('name','password');
     }
-    if(CHOSEN){
+    if(!NAMEMODE){
+      w.innerHTML='';
+      var lk=document.getElementById('ahxNameLink');
+      if(!lk){ lk=document.createElement('button'); lk.type='button'; lk.id='ahxNameLink'; lk.className='linkcenter'; lk.style.cssText='display:block;width:100%;margin-top:10px;font-size:14px';
+        lk.textContent='Sign in with my name instead'; lk.onclick=function(){ NAMEMODE=true; nameBox(); try{ document.getElementById('ahxNameIn').focus(); }catch(e){} };
+        var host=document.getElementById('pinEnterBtn'); if(host&&host.parentNode)host.parentNode.insertBefore(lk,host.nextSibling); }
+      lk.style.display='block';
+    } else if(CHOSEN){
+      var lk2=document.getElementById('ahxNameLink'); if(lk2)lk2.style.display='none';
       w.innerHTML='<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px;border:1px solid var(--line,rgba(127,127,127,.3));border-radius:14px">'+
         '<b>'+e2(CHOSEN.name)+'</b><button type="button" class="secondary small" onclick="AHX_NAME.change()">Not you?</button></div>';
     } else {
+      var lk3=document.getElementById('ahxNameLink'); if(lk3)lk3.style.display='none';
       w.innerHTML='<input type="text" id="ahxNameIn" name="username" autocomplete="username" autocapitalize="words" placeholder="Type your name" oninput="AHX_NAME.find(this.value)" style="width:100%">'+
         '<div id="ahxNameHits"></div>';
     }
@@ -7099,8 +7185,9 @@ window.AHX=(function(){
         }).withFailureHandler(function(){ var b2=document.getElementById('ahxNameHits'); if(b2)b2.innerHTML='<p class="muted" style="margin:6px 2px;font-size:13px">Not loaded. Check your connection.</p>'; }).getSignInMatchesV46(q);
       },250);
     },
-    pick:function(i){ var u=(window.__ahxHits||[])[i]; if(!u)return; CHOSEN={id:u.id,name:u.name}; lsSet('ahx_user46',CHOSEN); nameBox(); try{ document.getElementById('pinInput').focus(); }catch(e){} },
-    change:function(){ CHOSEN=null; lsSet('ahx_user46',null); nameBox(); try{ document.getElementById('ahxNameIn').focus(); }catch(e){} }
+    pick:function(i){ var u=(window.__ahxHits||[])[i]; if(!u)return; CHOSEN={id:u.id,name:u.name}; nameBox(); try{ document.getElementById('pinInput').focus(); }catch(e){} },
+    change:function(){ CHOSEN=null; NAMEMODE=true; nameBox(); try{ document.getElementById('ahxNameIn').focus(); }catch(e){} },
+    passwordOnly:function(){ CHOSEN=null; NAMEMODE=false; nameBox(); }
   };
   nameBox();
 
@@ -7108,14 +7195,14 @@ window.AHX=(function(){
     var origTP=window.tryPin;
     window.tryPin=function(){
       var inp=document.getElementById('pinInput'), raw=inp.value, err=document.getElementById('pinError');
-      if(err&&!GUEST){ if(!err.getAttribute('data-orig'))err.setAttribute('data-orig','That name and password don\u2019t match. Try again.'); err.textContent=err.getAttribute('data-orig'); err.classList.add('hidden'); }
+      if(err&&!GUEST){ err.setAttribute('data-orig',NAMEMODE?'That name and password don\u2019t match. Try again.':'That password didn\u2019t work. Check it and try again. If you share a password with someone, tap \u201cSign in with my name instead\u201d.'); err.textContent=err.getAttribute('data-orig'); err.classList.add('hidden'); }
       if(GUEST){ inp.value='g|'+GUEST; }
       else {
         if(!String(raw).trim())return;
         var typed=String((document.getElementById('ahxNameIn')||{}).value||'').trim();
         if(CHOSEN) inp.value='u|'+CHOSEN.id+'|'+String(raw).trim();          // the name was tapped
         else if(typed) inp.value='n|'+typed+'|'+String(raw).trim();         // the name typed or filled in, not tapped
-        else { inp.value=String(raw).trim(); if(err)err.textContent='Type your name and your password.'; }   // no name: only the recovery password works
+        else inp.value=String(raw).trim();                                       // V76: the password alone; the server finds whose it is
       }
       try{ return origTP.apply(this,arguments); } finally { inp.value=GUEST?'':raw; }
     };
@@ -7406,7 +7493,7 @@ window.AHX=(function(){
   }
 
   /* --- the list --- */
-  var C=null, VIEW={year:new Date().getFullYear(),month:null};
+  var C=null, VIEW={year:new Date().getFullYear(),month:null}, PROG='';   // V75: PROG = the meeting chosen
   function personRow(x,i,list){
     var line=[x.attended+' of '+x.held+' '+e5(C.period.main)+' ('+x.pct+'%)', x.others?e5(x.others):'', x.member?'Member':e5(x.stage), x.lastSeen?'last seen '+e5(x.lastSeen):''].filter(Boolean).join(' · ');
     var wa=''; try{ if(x.waNumber&&typeof waButton==='function')wa=waButton(x.waNumber,x.name,'hello','secondary small','WhatsApp'); }catch(e){}
@@ -7420,6 +7507,7 @@ window.AHX=(function(){
     var h='<div class="ahx-pick" style="grid-template-columns:1fr 1fr;margin-bottom:10px">'+
       '<button type="button" class="ahx-btn'+(monthMode?'':' sec')+'" onclick="AHX_CONS.month()">By month</button>'+
       '<button type="button" class="ahx-btn'+(monthMode?' sec':'')+'" onclick="AHX_CONS.year()">For the year</button></div>';
+    if(C.programmes&&C.programmes.length>1)h+='<label class="ahx-lab" style="display:block;margin:0 0 4px">Meeting</label><select style="margin-bottom:8px" onchange="AHX_CONS.prog(this.value)">'+C.programmes.map(function(p){return '<option'+(p===C.programme?' selected':'')+'>'+e5(p)+'</option>';}).join('')+'</select>';
     if(monthMode)h+='<select onchange="var v=this.value.split(\'-\');AHX_CONS.load(+v[0],+v[1])">'+(C.choices||[]).map(function(c){return '<option value="'+c.year+'-'+c.month+'"'+(c.year===P.year&&c.month===P.month?' selected':'')+'>'+e5(c.label)+'</option>';}).join('')+'</select>';
     else h+='<select onchange="AHX_CONS.load(+this.value,null)">'+(function(){var ys={};(C.choices||[]).forEach(function(c){ys[c.year]=1;});return Object.keys(ys).sort().reverse().map(function(y){return '<option'+(+y===P.year?' selected':'')+'>'+y+'</option>';}).join('');})()+'</select>';
     if(!P.held){ el.innerHTML=h+'<p class="ahx-muted" style="margin-top:12px">No '+e5(P.main)+' meetings with names in '+e5(P.label)+' yet.</p>'; return; }
@@ -7441,10 +7529,11 @@ window.AHX=(function(){
         if(!r||r.error){ document.getElementById('ahxIn').innerHTML='<p class="ahx-err">'+e5((r&&r.error)||'Could not load.')+'</p>'; return; }
         C=r;
         var mm=r.period.month; VIEW={year:r.period.year,month:(mm===''||mm===undefined)?null:mm,picked:true}; draw();
-      }).withFailureHandler(function(e){ document.getElementById('ahxIn').innerHTML='<p class="ahx-err">'+e5(e&&e.message?e.message:'Not loaded. Check your connection.')+'</p>'; }).getConsistentV51(PIN,y,m);
+      }).withFailureHandler(function(e){ document.getElementById('ahxIn').innerHTML='<p class="ahx-err">'+e5(e&&e.message?e.message:'Not loaded. Check your connection.')+'</p>'; }).getConsistentV51(PIN,y,m,PROG);
     },
     month:function(){ var lf=(C&&C.lastFull)||{year:new Date().getFullYear(),month:new Date().getMonth()}; this.load(lf.year,lf.month); },
     year:function(){ this.load((C&&C.period&&C.period.year)||new Date().getFullYear(),null); },
+    prog:function(p){ PROG=p; this.load(VIEW.year,VIEW.month); },
     person:function(i,list){ var x=C.period[list][i]; if(!x)return; AHX.close(); try{ openPerson(x.name); }catch(e){} },
     engaged:function(i,list,btn){
       var x=C.period[list][i]; if(!x)return; btn.disabled=true;
@@ -7675,7 +7764,7 @@ window.AHX=(function(){
       return '<div class="ahx5-row"><span><b style="font-size:14.5px">'+e5(t.category)+'</b><small>'+e5(t.message)+'</small></span>'+b+'</div>';
     }).join('');
     h+='</div>';
-    if(MY.newcomers&&MY.newcomers.length)h=h.replace(/<\/div>$/,'')+'<div class="caps" style="margin:12px 0 0">New first timers · say hello</div>'+MY.newcomers.map(function(n){
+    if(!window.AHX75_ON&&MY.newcomers&&MY.newcomers.length)h=h.replace(/<\/div>$/,'')+'<div class="caps" style="margin:12px 0 0">New first timers · say hello</div>'+MY.newcomers.map(function(n){
       return '<div class="ahx5-row"><span><b style="font-size:14.5px">'+e5(n.name)+'</b><small>First came '+e5(n.when)+(n.invitedBy?' · invited by '+e5(n.invitedBy):'')+(n.wa?'':' · no number yet')+'</small></span>'+waBtn(n.wa,n.name)+'</div>'; }).join('')+'</div>';
     if(MY.todo.length>2)h=h.replace(/<\/div>$/,'')+'<button type="button" class="linkcenter" style="margin-top:6px" onclick="AHX_MY.needAll()">'+(NEEDALL?'Show fewer':'Show '+(MY.todo.length-2)+' more')+'</button></div>';
     // V64: a short Home. One small box per part; tap a box to open it underneath.
@@ -8969,7 +9058,7 @@ window.AHX=(function(){
   function e9(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
   function q9(s){ return String(s==null?'':s).replace(/\\/g,'\\\\').replace(/'/g,"\\'"); }
   function pin(){ return (typeof PIN!=='undefined'&&PIN)?PIN:''; }
-  function may(){ var A=window.AHX_ACCESS; return !!(A&&!A.guest&&(A.master||(A.parts&&A.parts.firstTimers))); }
+  function may(){ var A=window.AHX_ACCESS; return !!(A&&!A.guest&&(A.master||(A.parts&&A.parts.ftAnswers))); }   // V75: its own choice in Who sees what
   var F=null, LOADING=false;
   function waiting(){ return F?F.filter(function(f){ return f.wants&&!f.added; }).length:0; }
   function load(cb){
@@ -9253,6 +9342,9 @@ window.AHX=(function(){
     });
     var n=toCheck();
     if(B)h+='<button type="button" class="ahx74row" onclick="TODO_TAB=\'leaders\';showView(\'checks\')"><i class="dot" style="background:'+(n?'var(--amber)':'var(--mint)')+'"></i><span><b>'+(n?n+' leader'+(n===1?'':'s')+' with work still open':'Every leader is up to date')+'</b>'+(n?' <small class="muted">· nudge them on WhatsApp</small>':'')+'</span><span class="chev" style="flex:0">&rsaquo;</span></button>';
+    var NP=null; try{ NP=window.AHX75&&AHX75.data(); }catch(e){}
+    if(NP&&NP.people&&NP.people.length){ var nr=NP.people.filter(function(x){ return !x.reached; }).length;
+      h+='<button type="button" class="ahx74row" onclick="var b=document.getElementById(\'ahx75new\');if(b)b.scrollIntoView({behavior:\'smooth\',block:\'start\'})"><i class="dot" style="background:'+(nr?'var(--amber)':'var(--mint)')+'"></i><span><b>'+NP.people.length+' new '+(NP.people.length===1?'person':'people')+' in their first six weeks</b> <small class="muted">· '+(nr?nr+' not reached this week':'all reached')+'</small></span><span class="chev" style="flex:0">&rsaquo;</span></button>'; }
     if(M&&M.star&&M.star.names&&M.star.names.length){
       var wa=''; if(B){ var b=B.board.filter(function(x){ return M.star.names.indexOf(x.name)!==-1&&x.wa; })[0];
         if(b)wa='<a class="ahx-btn sec sm" style="flex:0 0 auto;text-decoration:none;padding:8px 12px;border-radius:999px;border:1px solid var(--mint);color:var(--mint);font-weight:700;font-size:13px" target="_blank" rel="noopener" href="https://wa.me/'+e7(b.wa)+'?text='+encodeURIComponent('Hello '+b.name.split(' ')[0]+', you are leader of the week at '+(((window.AHX_BRAND||{}).app)||'Ahavah')+': '+M.star.pct+'% of last week’s work done. Thank you for serving so faithfully. God bless you.')+'">Thank them</a>'; }
@@ -9280,6 +9372,103 @@ window.AHX=(function(){
   window.AHX74={ side:function(s){ SIDE=s==='min'?'min':'me'; try{ localStorage.setItem(KEY,SIDE); }catch(e){} var v=view(); if(v)v.classList.remove('me','min'); apply(); try{ window.scrollTo({top:0,behavior:'smooth'}); }catch(e){ window.scrollTo(0,0); } }, apply:apply };
   if(typeof window.renderHome==='function'){ var o=window.renderHome; window.renderHome=function(){ var r=o.apply(this,arguments); try{ apply(); }catch(e){} return r; }; }
   setInterval(function(){ try{ if(typeof PIN!=='undefined'&&PIN)apply(); }catch(e){} },1200);   // writes only when something changed
+})();
+</script>
+<script>
+/* ===== V75 (29 Nov 2026) =====
+ * New people are not lost: a Home card with every first timer still on six weeks (first visit in the last
+ * 90 days, not yet a member). Each one stays for as long as they are on six weeks, with: when they first
+ * came, how many times, days left, their follow-up leader, reached this week or not, and whether they asked
+ * to join the WhatsApp community. Seen by Master and anyone given "Home: new people" or "Follow-up: everyone".
+ * Their form answers (rating, favourite part, their words) only for those given "First timers' answers".
+ */
+(function(){
+  function e(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
+  function q(s){ return String(s==null?'':s).replace(/\\/g,'\\\\').replace(/'/g,"\\'"); }
+  function pin(){ return (typeof PIN!=='undefined'&&PIN)?PIN:''; }
+  var N=null, AT=0, BUSY=false, ALL=false, HID=false;
+  var st=document.createElement('style');
+  st.textContent='.ahx74.me #ahx75new{display:none!important}'+
+    '.ahx75p{padding:12px 0;border-top:1px solid var(--line)}.ahx75p:first-of-type{border-top:0}'+
+    '.ahx75p .nm{all:unset;cursor:pointer;font-weight:800;font-size:15.5px}'+
+    '.ahx75p .ln{font-size:12.5px;color:var(--muted);margin:2px 0 8px;line-height:1.45}'+
+    '.ahx75p .bt{display:flex;gap:6px;flex-wrap:wrap;align-items:center}'+
+    '.ahx75c{display:inline-block;font-size:12px;font-weight:700;padding:4px 9px;border-radius:999px}'+
+    '.ahx75c.w{background:rgba(242,184,97,.16);color:var(--amber)}.ahx75c.o{background:var(--mint-tint);color:var(--mint)}';
+  document.head.appendChild(st);
+  function load(force){
+    if(BUSY||!pin())return; if(!force&&N&&Date.now()-AT<5*60000)return;
+    BUSY=true;
+    google.script.run.withSuccessHandler(function(r){ BUSY=false; AT=Date.now(); HID=!!(!r||r.hidden||r.error); N=HID?null:r; var was=!!window.AHX75_ON; window.AHX75_ON=!HID; if(was!==window.AHX75_ON){ try{ renderHome(); }catch(e){} } draw(); })
+      .withFailureHandler(function(){ BUSY=false; }).getNewPeopleV75(pin());
+  }
+  function anchor(){ return document.getElementById('ahxMy')||document.getElementById('needsCard'); }   // V76: the card goes AFTER it (their own work first)
+  function row(p,i){
+    var bits=['First came '+e(p.first), (p.times>1?'came '+p.times+' times':'came once'), (p.daysLeft>=0?p.daysLeft+' day'+(p.daysLeft===1?'':'s')+' left on six weeks':''), (p.leader?'follow-up: '+e(p.leader):'no follow-up leader yet')].filter(Boolean).join(' · ');
+    var chips=(p.reached?'<span class="ahx75c o">✓ Reached this week</span>':'<span class="ahx75c w">Not reached this week</span>')+
+      (p.wantsWa?(p.waAdded?' <span class="ahx75c o">In the WhatsApp group</span>':' <span class="ahx75c w">Asked to join WhatsApp</span>'):'');
+    var msg='Hello '+String(p.name).split(' ')[0]+', it was lovely having you at '+(((window.AHX_BRAND||{}).app)||'Ahavah')+'. How are you doing this week?';
+    return '<div class="ahx75p"><button type="button" class="nm" onclick="AHX75.person('+i+')">'+e(p.name)+'</button><div class="ln">'+bits+'</div>'+
+      '<div class="bt" style="margin-bottom:8px">'+chips+'</div><div class="bt">'+
+      (p.wa?'<a class="btnlike" target="_blank" rel="noopener" href="https://wa.me/'+e(p.wa)+'?text='+encodeURIComponent(msg)+'">WhatsApp</a>':'<span class="muted" style="font-size:12.5px">No number yet</span>')+
+      (p.wantsWa&&!p.waAdded?'<button type="button" class="secondary small" style="min-height:44px;border-radius:22px" onclick="AHX75.added('+i+',this)">Added to the group</button>':'')+
+      (N.forms&&p.form?'<button type="button" class="secondary small" style="min-height:44px;border-radius:22px" onclick="AHX_FT.open()">What they wrote</button>':'')+
+      '</div></div>';
+  }
+  function draw(){
+    var a=anchor(), box=document.getElementById('ahx75new');
+    if(!a||!N||!N.people){ if(box)box.remove(); return; }
+    if(!box){ box=document.createElement('div'); box.id='ahx75new'; box.className='card'; }
+    var after=a.id==='ahxMy'; if(after?(a.nextElementSibling!==box):(box.nextElementSibling!==a))a.parentNode.insertBefore(box,after?a.nextSibling:a);
+    var P=N.people, todo=P.filter(function(p){ return !p.reached; }).length, h;
+    h='<div class="ahx5-head"><b>New people · first six weeks</b>'+(P.length?'<span class="ahx5-count'+(todo?'':' ok')+'">'+(todo?todo+' not reached this week':'all reached this week')+'</span>':'')+'</div>';
+    if(!P.length)h+='<p class="muted" style="margin:4px 0;font-size:13.5px">No first timer is on six weeks right now.</p>';
+    else{
+      h+='<p class="muted" style="margin:0 0 4px;font-size:13px">'+P.length+' first timer'+(P.length===1?'':'s')+'. Each stays here for as long as they are on six weeks, so nobody new is lost.</p>';
+      var show=ALL?P:P.slice(0,3);
+      h+=show.map(row).join('');
+      if(P.length>3)h+='<button type="button" class="linkcenter" style="width:100%" onclick="AHX75.all()">'+(ALL?'Show fewer':'Show all '+P.length)+'</button>';
+    }
+    if(box.__h!==h){ box.__h=h; box.innerHTML=h; }
+  }
+  window.AHX75={
+    person:function(i){ var p=N&&N.people[i]; if(!p)return; try{ openPerson(p.name); }catch(e){} },
+    all:function(){ ALL=!ALL; draw(); },
+    added:function(i,btn){
+      var p=N&&N.people[i]; if(!p)return; btn.disabled=true;
+      google.script.run.withSuccessHandler(function(r){ if(!r||r.error){ btn.disabled=false; alert((r&&r.error)||'Not saved.'); return; } p.waAdded=true; draw(); try{ showToast('Saved: '+p.name+' added'); }catch(e){} })
+        .withFailureHandler(function(){ btn.disabled=false; alert('Not saved. Check your connection and try again.'); }).markWhatsAppAddedV69(pin(),p.name,true);
+    },
+    data:function(){ return N; }, reload:function(){ load(true); }
+  };
+  if(typeof window.renderHome==='function'){ var o=window.renderHome; window.renderHome=function(){ var r=o.apply(this,arguments); try{ draw(); load(false); }catch(e){} return r; }; }
+  setInterval(function(){ try{ if(pin()){ if(!HID)load(false); draw(); } else { N=null; HID=false; var b=document.getElementById('ahx75new'); if(b)b.remove(); } }catch(e){} },1500);
+})();
+</script>
+<script>
+/* ===== V76 (29 Nov 2026) =====
+ * To do › "Same person twice on People": a "Join them now" button (Master), so it can be cleared from the app.
+ */
+(function(){
+  if(typeof window.todoRow!=='function')return;
+  var o=window.todoRow;
+  window.todoRow=function(r){
+    var h=o.apply(this,arguments);
+    try{ var A=window.AHX_ACCESS;
+      if(r&&r.item&&r.item.category==='Same person twice on People'&&A&&A.master&&!A.guest)
+        h=h.replace('<div class="act"></div>','<div class="act"><button type="button" class="small" onclick="AHX76.joinDups(this)">Join them now</button></div>');
+    }catch(e){}
+    return h;
+  };
+  window.AHX76={ joinDups:function(btn){
+    if(!confirm('Join each pair into one person? Missing details are copied across and the extra row is removed, like Sheet › Ahavah › Join two people.'))return;
+    btn.disabled=true; btn.textContent='Joining…';
+    google.script.run.withSuccessHandler(function(r){
+      if(!r||r.error){ btn.disabled=false; btn.textContent='Join them now'; alert((r&&r.error)||'Not joined.'); return; }
+      alert((r.joined.length?'Joined: '+r.joined.join('; ')+'.':'Nothing needed joining.')+(r.problems.length?'\n\nNot joined: '+r.problems.join('; '):''));
+      try{ CHECKS_YEAR=null; loadChecks(); }catch(e){}
+    }).withFailureHandler(function(){ btn.disabled=false; btn.textContent='Join them now'; alert('Not joined. Check your connection and try again.'); }).joinDupRowsV76(PIN);
+  } };
 })();
 </script>
 </body>
