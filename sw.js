@@ -4,7 +4,7 @@
 // V74 (safer): the app page itself is fetched fresh first (up to 4 seconds), and the phone's copy is
 // used only if the internet is slow or off. Nothing here can ever leave the screen blank: if the phone's
 // storage does not answer within 2 seconds, the request simply goes to the internet.
-var C = 'ahavah-v77';
+var C = 'ahavah-v78';
 var FILES = ['./', './index.html', './details.html', './config.js', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
 
 function wait(ms, v) { return new Promise(function (res) { setTimeout(function () { res(v); }, ms); }); }
