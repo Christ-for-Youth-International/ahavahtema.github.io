@@ -9471,7 +9471,7 @@ window.AHX=(function(){
   } };
 })();
 </script><script>
-/* ===== V77 (30 Nov 2026) =====
+/* ===== V77 (30 Nov 2026), V78 changes inside: the Leader of the week rule text, "Opening…" on the sign-in screen, "Signed in for 30 days" =====
  * 1. Leaders' grades (Master level: you, the Vice President, the recovery password): a card on the
  *    Ministry side of Home with every leader's score for last week, this month or this year, their
  *    grade and their weeks in a row. Worst first, so the people who need you are at the top.
@@ -9504,10 +9504,27 @@ window.AHX=(function(){
     STARTED=p;
     var old=stayGet();
     google.script.run.withSuccessHandler(function(r){
-      if(r&&r.key){ staySet({k:r.key,until:r.until,days:r.days,name:r.name||''}); }
+      if(r&&r.key){ staySet({k:r.key,until:r.until,days:r.days,name:r.name||''}); try{ showToast('Signed in for '+r.days+' days'); }catch(e){} }
       else staySet(null);
       try{ if(CURRENT_VIEW==='more')renderMore(); }catch(e){}
     }).withFailureHandler(function(){ STARTED=''; }).startStayV77(p,old?old.k:'');
+  }
+  // "Opening…" on the sign-in screen while a kept sign-in works, so nobody starts typing.
+  var os=document.createElement('style');
+  os.textContent='#ahx78open{position:absolute;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:var(--bg,#0f1412)}'+
+    '#ahx78open b{font-size:17px;color:var(--text,#fff)}#ahx78open small{font-size:13px;color:var(--muted,#9aa)}'+
+    '#ahx78open i{width:34px;height:34px;border-radius:50%;border:3px solid var(--line2,#334);border-top-color:var(--mint,#5fd3a0);animation:ahx78spin .8s linear infinite}'+
+    '@keyframes ahx78spin{to{transform:rotate(360deg)}}';
+  document.head.appendChild(os);
+  function opening(on){
+    var ps=document.getElementById('pinScreen'), ov=document.getElementById('ahx78open');
+    if(!on){ if(ov)ov.remove(); return; }
+    if(!ps||ov)return;
+    if(getComputedStyle(ps).position==='static')ps.style.position='relative';
+    ov=document.createElement('div'); ov.id='ahx78open'; ov.setAttribute('role','status');
+    var o=stayGet();
+    ov.innerHTML='<i aria-hidden="true"></i><b>Opening…</b>'+(o&&o.name?'<small>'+e9(o.name)+'</small>':'');
+    ps.appendChild(ov);
   }
   // Opening the app: a kept key signs in by itself.
   function autoSignIn(){
@@ -9515,19 +9532,19 @@ window.AHX=(function(){
     var o=stayGet(), inp=document.getElementById('pinInput'), ps=document.getElementById('pinScreen');
     if(!o||!inp||!ps||ps.classList.contains('hidden')||!hasFn('tryPin'))return;
     try{ AHX_NAME.passwordOnly(); }catch(e){}
-    TRYING=true; inp.value='s|'+o.k;
+    TRYING=true; opening(true); inp.value='s|'+o.k;
     try{ window.tryPin(); }catch(e){ TRYING=false; }
     inp.value='';
     var n=0, t=setInterval(function(){
       n++;
-      if(pinNow()){ TRYING=false; clearInterval(t); return; }
+      if(pinNow()){ TRYING=false; opening(false); clearInterval(t); return; }
       var err=document.getElementById('pinError');
       if(err&&!err.classList.contains('hidden')){
-        TRYING=false; clearInterval(t); staySet(null);
+        TRYING=false; opening(false); clearInterval(t); staySet(null);
         err.textContent='Please type your password again. Your kept sign-in has ended (the days are up, or your password was changed).';
         return;
       }
-      if(n>120){ TRYING=false; clearInterval(t); }   // 60 seconds: the page's own "taking long" screen takes over
+      if(n>120){ TRYING=false; opening(false); clearInterval(t); }   // 60 seconds: the page's own "taking long" screen takes over
     },500);
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){ setTimeout(autoSignIn,0); }); else setTimeout(autoSignIn,0);
@@ -9593,7 +9610,10 @@ window.AHX=(function(){
     var T=GR.top;
     if(!T)return '<div class="ahx77star none"><span><b>No leader of the week</b><small>Nobody had tasks or people to follow up last week, so there is no score yet.</small></span></div>';
     var names=T.names.join(' and ');
-    if(!T.good)return '<div class="ahx77star none"><span><b>No leader of the week yet</b><small>Best last week: '+e9(names)+' with '+T.pct+'%. Leader of the week needs '+G()+'% or more (Good).</small></span></div>';
+    if(!T.good){
+      var why=(T.pct<G())?('below '+G()+'%'):((T.reached===0)?('reached none of '+(T.people||0)+' people'):'');
+      return '<div class="ahx77star none"><span><b>No leader of the week</b><small>Best score last week: '+e9(names)+', '+T.pct+'%'+(why?' but '+e9(why):'')+'. It needs '+G()+'% or more AND at least one person reached.</small></span></div>';
+    }
     var wa='', B=null; try{ B=window.AHX_BOARD_DATA&&window.AHX_BOARD_DATA(); }catch(e){}
     var b=B&&B.board?B.board.filter(function(x){ return T.names.indexOf(x.name)!==-1&&x.wa; })[0]:null;
     if(b)wa='<a style="flex:0 0 auto;text-decoration:none;padding:8px 12px;border-radius:999px;border:1px solid var(--mint);color:var(--mint);font-weight:700;font-size:13px" target="_blank" rel="noopener" href="https://wa.me/'+e9(b.wa)+'?text='+encodeURIComponent('Hello '+first(b.name)+', you are leader of the week at '+(((window.AHX_BRAND||{}).app)||'Ahavah')+': '+T.pct+'% of last week’s work done. Thank you for serving so faithfully. God bless you.')+'">Thank them</a>';
@@ -9623,7 +9643,7 @@ window.AHX=(function(){
         '<div class="ahx77sub"><span>'+e9((l.titles||[]).join(' · '))+'</span>'+(bits.length?'<span>'+e9(bits.join(' · '))+'</span>':(s.pct===null?'<span>No tasks or people given '+label+'</span>':''))+'</div></button>';
     }).join('');
     if(L.length>6)h+='<button type="button" class="linkbtn" style="margin-top:8px" onclick="AHX77.all()">'+(ALL?'Show fewer':'Show all '+L.length)+'</button>';
-    h+='<p class="muted" style="margin:10px 0 0;font-size:12.5px">Score = tasks ticked + their people reached, out of everything given to them. Good from '+G()+'%, Needs attention from '+A()+'%. Tap a name to see what is still open.</p>';
+    h+='<p class="muted" style="margin:10px 0 0;font-size:12.5px">Score = tasks they ticked themselves + their people reached (FollowUpLog), out of everything given to them. Good from '+G()+'%, Needs attention from '+A()+'%. Every number and its proof is on the Sheet tab “Leader Scores”. Tap a name to see what is still open.</p>';
     return h;
   }
   function home(){ var t=document.getElementById('homeTiles'); return t?t.parentElement:null; }
