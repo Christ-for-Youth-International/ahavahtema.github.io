@@ -9470,6 +9470,194 @@ window.AHX=(function(){
     }).withFailureHandler(function(){ btn.disabled=false; btn.textContent='Join them now'; alert('Not joined. Check your connection and try again.'); }).joinDupRowsV76(PIN);
   } };
 })();
+</script><script>
+/* ===== V77 (30 Nov 2026) =====
+ * 1. Leaders' grades (Master level: you, the Vice President, the recovery password): a card on the
+ *    Ministry side of Home with every leader's score for last week, this month or this year, their
+ *    grade and their weeks in a row. Worst first, so the people who need you are at the top.
+ * 2. Leader of the week on the Ministry side: always shown at the top of that card. When nobody reached
+ *    Good last week it says who did best and by how much, instead of showing nothing.
+ * 3. Stay signed in: after the password is typed, the phone keeps a key from the server and opens
+ *    straight in next time, for StaySignedInDays days (Settings › Access, app and Sheet; 0 = ask every time).
+ *    Sign out ends it at once. A changed password ends it on every phone.
+ */
+(function(){
+  function e9(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
+  function q9(s){ return String(s==null?'':s).replace(/\\/g,'\\\\').replace(/'/g,"\\'"); }
+  function hasFn(n){ return typeof window[n]==='function'; }
+  function pinNow(){ return (typeof PIN!=='undefined'&&PIN)?String(PIN):''; }
+  function boss(){ var A=window.AHX_ACCESS; return !!(A&&A.master&&!A.guest); }
+  function G(){ try{ return window.AHX_G(); }catch(e){ return 80; } }
+  function A(){ try{ return window.AHX_A(); }catch(e){ return 50; } }
+  function first(n){ return String(n||'').split(' ')[0]; }
+
+  /* ---------------- 3. stay signed in ---------------- */
+  var STAY='ahxStay77', TRYING=false, STARTED='';
+  function stayGet(){ try{ var o=JSON.parse(localStorage.getItem(STAY)||'null'); if(o&&o.k&&o.until>Date.now())return o; if(o)localStorage.removeItem(STAY); }catch(e){} return null; }
+  function staySet(o){ try{ if(o)localStorage.setItem(STAY,JSON.stringify(o)); else localStorage.removeItem(STAY); }catch(e){} }
+  function dmy(t){ var d=new Date(t), M=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']; return d.getDate()+' '+M[d.getMonth()]; }
+  // After a sign-in with a password (not a kept key, not a guest link): ask the server for a key.
+  function afterSignIn(){
+    var p=pinNow(), Ac=window.AHX_ACCESS;
+    if(!p||!Ac||Ac.guest||/^[sg]\|/.test(p)||STARTED===p)return;
+    if(typeof SHOWING_SAVED!=='undefined'&&SHOWING_SAVED)return;   // wait for the server's own answer
+    STARTED=p;
+    var old=stayGet();
+    google.script.run.withSuccessHandler(function(r){
+      if(r&&r.key){ staySet({k:r.key,until:r.until,days:r.days,name:r.name||''}); }
+      else staySet(null);
+      try{ if(CURRENT_VIEW==='more')renderMore(); }catch(e){}
+    }).withFailureHandler(function(){ STARTED=''; }).startStayV77(p,old?old.k:'');
+  }
+  // Opening the app: a kept key signs in by itself.
+  function autoSignIn(){
+    if(window.AHX_GUEST||/[?&]page=/.test(location.search)||pinNow())return;
+    var o=stayGet(), inp=document.getElementById('pinInput'), ps=document.getElementById('pinScreen');
+    if(!o||!inp||!ps||ps.classList.contains('hidden')||!hasFn('tryPin'))return;
+    try{ AHX_NAME.passwordOnly(); }catch(e){}
+    TRYING=true; inp.value='s|'+o.k;
+    try{ window.tryPin(); }catch(e){ TRYING=false; }
+    inp.value='';
+    var n=0, t=setInterval(function(){
+      n++;
+      if(pinNow()){ TRYING=false; clearInterval(t); return; }
+      var err=document.getElementById('pinError');
+      if(err&&!err.classList.contains('hidden')){
+        TRYING=false; clearInterval(t); staySet(null);
+        err.textContent='Please type your password again. Your kept sign-in has ended (the days are up, or your password was changed).';
+        return;
+      }
+      if(n>120){ TRYING=false; clearInterval(t); }   // 60 seconds: the page's own "taking long" screen takes over
+    },500);
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){ setTimeout(autoSignIn,0); }); else setTimeout(autoSignIn,0);
+  // Sign out: the key is ended on the server too, so it can never be used again.
+  if(hasFn('AHX_SIGNOUT')){
+    var origSO=window.AHX_SIGNOUT;
+    window.AHX_SIGNOUT=function(){
+      var r=origSO.apply(this,arguments);
+      if(!pinNow()){ var o=stayGet(); staySet(null); STARTED=''; if(o)try{ google.script.run.endStayV77(o.k); }catch(e){} }
+      return r;
+    };
+  }
+  // More: the "Signed in on this phone" card says until when.
+  if(hasFn('renderMore')){
+    var origRM=window.renderMore;
+    window.renderMore=function(){
+      var r=origRM.apply(this,arguments);
+      try{
+        var c=document.getElementById('ahxWhoCard'), sm=c&&c.querySelector('small'), o=stayGet();
+        if(sm&&o)sm.textContent='Stays signed in on this phone until '+dmy(o.until)+'.';
+      }catch(e){}
+      return r;
+    };
+  }
+  try{ if(typeof SETTING_META!=='undefined')SETTING_META.StaySignedInDays=['app','Stay signed in (days)','How many days a phone stays signed in after the password is typed. 0 = ask every time (30)']; }catch(e){}
+
+  /* ---------------- 1 and 2. leaders' grades and leader of the week ---------------- */
+  var GR=null, GR_LOADING=false, GR_AT=0, GR_FOR='', PER='lastWeek', ALL=false;
+  try{ var ps0=localStorage.getItem('ahxGradesPer77'); if(ps0==='month'||ps0==='year'||ps0==='lastWeek')PER=ps0; }catch(e){}
+  var st=document.createElement('style');
+  st.textContent=
+    '#ahx74pulse .ahx74row[style*="cursor:default"]{display:none}'+                       /* the old star line: now at the top of the grades card */
+    '.ahx74.me #ahx77grades{display:none!important}'+
+    '.ahx77tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:var(--raised);border:1px solid var(--line2);border-radius:999px;padding:3px;margin:10px 0 8px}'+
+    '.ahx77tabs button{min-height:38px;border:0;border-radius:999px;background:transparent;color:var(--text2);font-weight:700;font-size:13.5px}'+
+    '.ahx77tabs button.on{background:var(--mint);color:var(--on-mint)}'+
+    '.ahx77star{display:flex;gap:12px;align-items:center;padding:12px;border-radius:14px;background:var(--mint-tint);margin:8px 0 4px}'+
+    '.ahx77star.none{background:var(--raised)}'+
+    '.ahx77star span{flex:1;font-size:14.5px;line-height:1.35}.ahx77star small{display:block;font-size:12.5px;color:var(--muted);margin-top:2px}'+
+    '.ahx77row{all:unset;box-sizing:border-box;cursor:pointer;display:block;width:100%;padding:11px 0;border-top:1px solid var(--line)}'+
+    '.ahx77top{display:flex;align-items:center;gap:8px}.ahx77top b{flex:1;font-size:15px}'+
+    '.ahx77pct{font-weight:800;font-size:13px;padding:4px 10px;border-radius:999px;white-space:nowrap}'+
+    '.ahx77pct.good{background:var(--mint-tint);color:var(--mint)}.ahx77pct.warn{background:rgba(242,184,97,.16);color:var(--amber)}.ahx77pct.bad{background:rgba(230,100,100,.16);color:var(--danger)}.ahx77pct.none{background:var(--raised2);color:var(--muted)}'+
+    '.ahx77bar{height:6px;background:var(--raised2);border-radius:999px;overflow:hidden;margin:7px 0 4px}.ahx77bar i{display:block;height:6px;border-radius:999px}'+
+    '.ahx77sub{font-size:12.5px;color:var(--muted);display:flex;flex-wrap:wrap;gap:4px 10px}'+
+    '.ahx77streak{font-size:11.5px;font-weight:800;color:var(--mint);border:1px solid var(--mint);border-radius:999px;padding:1px 8px}'+
+    '.ahx77sum{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 4px}';
+  document.head.appendChild(st);
+
+  function tone(p){ return p===null||p===undefined?'none':(p>=G()?'good':(p>=A()?'warn':'bad')); }
+  function col(t){ return t==='good'?'var(--mint)':(t==='warn'?'var(--amber)':(t==='bad'?'var(--danger)':'var(--muted)')); }
+  function word(t){ return t==='good'?'Good':(t==='warn'?'Needs attention':(t==='bad'?'Behind':'Nothing given')); }
+  function load(force){
+    if(GR_LOADING||!boss()||!pinNow())return;
+    if(!force&&GR&&GR_FOR===pinNow()&&Date.now()-GR_AT<60000)return;
+    GR_LOADING=true;
+    google.script.run.withSuccessHandler(function(r){
+      GR_LOADING=false; GR_AT=Date.now(); GR_FOR=pinNow();
+      GR=(r&&!r.error&&!r.hidden)?r:null; apply();
+    }).withFailureHandler(function(){ GR_LOADING=false; }).getLeaderGradesV77(pinNow());
+  }
+  function starHtml(){
+    var T=GR.top;
+    if(!T)return '<div class="ahx77star none"><span><b>No leader of the week</b><small>Nobody had tasks or people to follow up last week, so there is no score yet.</small></span></div>';
+    var names=T.names.join(' and ');
+    if(!T.good)return '<div class="ahx77star none"><span><b>No leader of the week yet</b><small>Best last week: '+e9(names)+' with '+T.pct+'%. Leader of the week needs '+G()+'% or more (Good).</small></span></div>';
+    var wa='', B=null; try{ B=window.AHX_BOARD_DATA&&window.AHX_BOARD_DATA(); }catch(e){}
+    var b=B&&B.board?B.board.filter(function(x){ return T.names.indexOf(x.name)!==-1&&x.wa; })[0]:null;
+    if(b)wa='<a style="flex:0 0 auto;text-decoration:none;padding:8px 12px;border-radius:999px;border:1px solid var(--mint);color:var(--mint);font-weight:700;font-size:13px" target="_blank" rel="noopener" href="https://wa.me/'+e9(b.wa)+'?text='+encodeURIComponent('Hello '+first(b.name)+', you are leader of the week at '+(((window.AHX_BRAND||{}).app)||'Ahavah')+': '+T.pct+'% of last week’s work done. Thank you for serving so faithfully. God bless you.')+'">Thank them</a>';
+    return '<div class="ahx77star"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--mint)" stroke-width="2" stroke-linejoin="round" aria-hidden="true" style="flex:0 0 28px"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>'+
+      '<span><b>Leader of the week: '+e9(names)+'</b><small>'+T.pct+'% of last week’s work done</small></span>'+wa+'</div>';
+  }
+  function cardHtml(){
+    if(!GR)return '<b style="font-size:16px">Leaders’ grades</b><p class="muted" style="margin:6px 0 0;font-size:13.5px">Loading…</p>';
+    var label={lastWeek:'last week',month:'this month',year:'this year'}[PER];
+    var L=GR.leaders.map(function(l){ return {l:l,s:l[PER]||{pct:null}}; });
+    L.sort(function(a,b){ var x=a.s.pct, y=b.s.pct; if(x===null&&y===null)return a.l.name<b.l.name?-1:1; if(x===null)return 1; if(y===null)return -1; return x-y||(a.l.name<b.l.name?-1:1); });
+    var n={good:0,warn:0,bad:0,none:0}; L.forEach(function(x){ n[tone(x.s.pct)]++; });
+    var h='<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:16px">Leaders’ grades</b><button type="button" class="linkbtn" onclick="TODO_TAB=\'leaders\';showView(\'checks\')">Their work</button></div>';
+    h+=starHtml();
+    h+='<div class="ahx77tabs" role="tablist">'+[['lastWeek','Last week'],['month','This month'],['year','This year']].map(function(t){ return '<button type="button" role="tab" class="'+(PER===t[0]?'on':'')+'" onclick="AHX77.per(\''+t[0]+'\')">'+t[1]+'</button>'; }).join('')+'</div>';
+    h+='<div class="ahx77sum">'+['good','warn','bad','none'].filter(function(k){ return n[k]; }).map(function(k){ return '<span class="ahx77pct '+k+'">'+n[k]+' '+word(k)+'</span>'; }).join('')+'</div>';
+    if(!L.length)h+='<p class="muted" style="margin:8px 0 0;font-size:13.5px">No leaders yet. Leaders come from the Leaders tab (People › Leaders).</p>';
+    var show=ALL?L:L.slice(0,6);
+    h+=show.map(function(x){
+      var l=x.l, s=x.s, t=tone(s.pct), bits=[];
+      if(s.total)bits.push(s.done+' of '+s.total+' done '+label);
+      if(l.coordinator)bits.push('counts the heads he oversees');
+      return '<button type="button" class="ahx77row" onclick="AHX77.go(\''+q9(l.name)+'\')"><div class="ahx77top"><b>'+e9(l.name)+'</b>'+
+        (l.streak>=2?'<span class="ahx77streak">'+l.streak+' weeks Good</span>':'')+
+        '<span class="ahx77pct '+t+'">'+(s.pct===null||s.pct===undefined?'—':s.pct+'% · '+word(t))+'</span></div>'+
+        (s.pct===null||s.pct===undefined?'':'<div class="ahx77bar"><i style="width:'+Math.max(2,Math.min(100,s.pct))+'%;background:'+col(t)+'"></i></div>')+
+        '<div class="ahx77sub"><span>'+e9((l.titles||[]).join(' · '))+'</span>'+(bits.length?'<span>'+e9(bits.join(' · '))+'</span>':(s.pct===null?'<span>No tasks or people given '+label+'</span>':''))+'</div></button>';
+    }).join('');
+    if(L.length>6)h+='<button type="button" class="linkbtn" style="margin-top:8px" onclick="AHX77.all()">'+(ALL?'Show fewer':'Show all '+L.length)+'</button>';
+    h+='<p class="muted" style="margin:10px 0 0;font-size:12.5px">Score = tasks ticked + their people reached, out of everything given to them. Good from '+G()+'%, Needs attention from '+A()+'%. Tap a name to see what is still open.</p>';
+    return h;
+  }
+  function home(){ var t=document.getElementById('homeTiles'); return t?t.parentElement:null; }
+  function apply(){
+    var v=home(), box=document.getElementById('ahx77grades');
+    if(!boss()||!pinNow()||!v){ if(box)box.remove(); return; }
+    if(!GR&&!GR_LOADING)load();
+    if(!box){ box=document.createElement('div'); box.id='ahx77grades'; box.className='card'; }
+    var pulse=document.getElementById('ahx74pulse'), at=null;
+    if(pulse&&pulse.parentElement===v)at=pulse.nextSibling;
+    else at=document.getElementById('ahxBoss')||document.getElementById('needsCard')||document.getElementById('homeTiles');
+    if(at&&at.parentElement===v){ if(box.nextSibling!==at||box.parentElement!==v)v.insertBefore(box,at); }
+    else if(box.parentElement!==v)v.appendChild(box);
+    var h=cardHtml(); if(box.__h!==h){ box.__h=h; box.innerHTML=h; }
+  }
+  window.AHX77={
+    per:function(p){ PER=p; ALL=false; try{ localStorage.setItem('ahxGradesPer77',p); }catch(e){} apply(); },
+    all:function(){ ALL=!ALL; apply(); },
+    go:function(name){ try{ AHX_BOARD.go(name); }catch(e){ TODO_TAB='leaders'; showView('checks'); } },
+    reload:function(){ load(true); }
+  };
+
+  if(hasFn('applySnapshot')){
+    var origAS=window.applySnapshot;
+    window.applySnapshot=function(s){
+      var r=origAS.apply(this,arguments);
+      setTimeout(function(){ try{ afterSignIn(); }catch(e){} try{ if(boss())load(GR_FOR!==pinNow()); }catch(e){} },300);
+      return r;
+    };
+  }
+  if(hasFn('renderHome')){ var oh=window.renderHome; window.renderHome=function(){ var r=oh.apply(this,arguments); try{ apply(); }catch(e){} return r; }; }
+  setInterval(function(){ try{ if(pinNow())apply(); else if(GR){ GR=null; GR_FOR=''; var b=document.getElementById('ahx77grades'); if(b)b.remove(); } }catch(e){} },1200);   // writes only when something changed
+})();
 </script>
+
 </body>
 </html>
