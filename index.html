@@ -7611,6 +7611,7 @@ window.AHX=(function(){
   window.AHX_P=P;
   function toast(t){ try{ showToast(t); }catch(e){} }
   function first(n){ return String(n||'').split(' ')[0]; }
+  function snapBtn(h){ return h?'<a class="ahx5-wa" style="background:#FFFC00;color:#111" href="https://www.snapchat.com/add/'+encodeURIComponent(h)+'" target="_blank" rel="noopener" aria-label="Snapchat '+e5(h)+'">Snap</a>':''; }
   function waBtn(num,name){ if(!num)return ''; var u='https://wa.me/'+num; try{ if(typeof waLink==='function')u=waLink(num,'hello',name)||u; }catch(e){}
     return '<a class="ahx5-wa" href="'+e5(u)+'" target="_blank" rel="noopener" aria-label="WhatsApp '+e5(name)+'">WhatsApp</a>'; }
 
@@ -7711,7 +7712,7 @@ window.AHX=(function(){
       list.map(function(p){
         return '<div class="ahx5-row"><span><b style="font-size:14.5px">'+e5(p.name)+'</b>'+(p.reached?' <span class="ahx5-pill ok" style="padding:2px 8px;font-size:11px">Reached</span>':'')+(p.six?' <span class="ahx5-pill warn" style="padding:2px 8px;font-size:11px">Six weeks</span>':'')+
           '<small>'+e5([p.stage,p.groups].filter(Boolean).join(' · '))+(p.wa?'':' · no number')+'</small></span>'+
-          '<span style="display:flex;gap:6px">'+(p.reached?'':'<button type="button" class="ahx5-btn" style="background:var(--mint);color:var(--on-mint)" onclick="AHX_MY.called(\''+q5(p.name)+'\')">Called</button>')+waBtn(p.wa,p.name)+'</span></div>';
+          '<span style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">'+waBtn(p.wa,p.name)+snapBtn(p.snap)+(p.reached?'':'<button type="button" class="ahx5-btn" style="background:var(--mint);color:var(--on-mint)" onclick="AHX_MY.called(\''+q5(p.name)+'\')">Called</button><button type="button" class="ahx5-btn" style="background:var(--mint);color:var(--on-mint)" onclick="AHX_MY.called(\''+q5(p.name)+'\',\'t\')">Texted</button>')+'</span></div>';
       }).join('')+(f.people.length>list.length?'<button type="button" class="linkcenter" onclick="AHX_MY.fuAll()">Show all '+f.people.length+'</button>':'')+'</div>';
   }
   window.AHX_MYFUCARD=function(){ return MY?myFuCard(false):''; };
@@ -7832,12 +7833,16 @@ window.AHX=(function(){
     open:function(k){ OPENC=(OPENC===k?'':k); draw(); var o=document.getElementById('ahx5Open'); if(o)try{ o.scrollIntoView({behavior:'smooth',block:'nearest'}); }catch(e){} },
     needAll:function(){ NEEDALL=!NEEDALL; draw(); },
     fuAll:function(){ MYFU_ALL=true; draw(); try{ if(window.AHX_FUTOP)AHX_FUTOP(); }catch(e){} },
-    called:function(name){
-      var p=MY&&MY.myFu&&MY.myFu.people.filter(function(x){ return x.name===name; })[0]; if(!p)return;
-      p.reached=true; MY.myFu.reached++; draw(); try{ if(window.AHX_FUTOP)AHX_FUTOP(); }catch(e){}
-      google.script.run.withSuccessHandler(function(r){ if(!r||r.error){ p.reached=false; MY.myFu.reached--; draw(); alert((r&&r.error)||'Not saved.'); return; } toast('Saved: '+name+' reached'); })
-        .withFailureHandler(function(){ p.reached=false; MY.myFu.reached--; draw(); alert('That call was not saved. Check your connection and try again.'); }).markMyFollowUpV65(PIN,name,'Reached');
+    // V88: how = 't' for a text message (WhatsApp or SMS), anything else for a call. Both count as followed up.
+    called:function(name,how){
+      var p=MY&&MY.myFu&&MY.myFu.people.filter(function(x){ return x.name===name; })[0]; if(!p||p.reached)return;
+      var o=how==='t'?'Texted':'Called';
+      p.reached=true; p.how=o; MY.myFu.reached++; draw(); try{ if(window.AHX_FUTOP)AHX_FUTOP(); }catch(e){} try{ if(window.AHX88_PERSON)AHX88_PERSON(); }catch(e){}
+      var undo=function(m){ p.reached=false; p.how=''; MY.myFu.reached--; draw(); try{ if(window.AHX88_PERSON)AHX88_PERSON(); }catch(e){} alert(m); };
+      google.script.run.withSuccessHandler(function(r){ if(!r||r.error){ undo((r&&r.error)||'Not saved.'); return; } toast('Saved: '+name+' · '+o.toLowerCase()); })
+        .withFailureHandler(function(){ undo('That was not saved. Check your connection and try again.'); }).markMyFollowUpV65(PIN,name,o);
     },
+    mine:function(name){ var k=String(name||'').toLowerCase(); return (MY&&MY.myFu&&MY.myFu.people.filter(function(x){ return String(x.name).toLowerCase()===k; })[0])||null; },
     people:function(){ PEOPLE_MINE=true; try{ setPeopleFilter('all'); }catch(e){ showView('people'); } },
     go:function(id){ var x=document.getElementById(id); if(x)x.scrollIntoView({behavior:'smooth',block:'start'}); }
   };
@@ -9878,13 +9883,13 @@ window.AHX=(function(){
         (x>=G?['Growing strong','Almost all done. Push a little more.','g-good']:
         (x>=Aa?['Growing','Good start. Push a little more this week.','g-warn']:
         ['Let\u2019s grow','You have tasks waiting. You can do it!','g-warn'])));
-      var lastLine=[lw.tasks?lw.tasksDone+' of '+lw.tasks+' tasks done':'',lw.people?lw.reached+' of '+lw.people+' people called by you':''].filter(Boolean).join(' · ');
+      var lastLine=[lw.tasks?lw.tasksDone+' of '+lw.tasks+' tasks done':'',lw.people?lw.reached+' of '+lw.people+' people called or texted by you':''].filter(Boolean).join(' · ');
       var leftT=(M.tasks||[]).filter(function(t){ return !t.done; }).length, leftP=M.myFu?Math.max(0,M.myFu.total-M.myFu.reached):0;
       var nowLine=leftT||leftP?[leftT?leftT+' task'+(leftT===1?'':'s')+' left':'',leftP?leftP+' '+(leftP===1?'person':'people')+' to call':''].filter(Boolean).join(' · '):'All done!';
       S.grow={t:'My growth',v:lvl[0],c:lvl[2],
         b:'<p style="margin:0 0 8px;font-size:15px;font-weight:700">'+e(lvl[1])+'</p>'+
           '<div class="ahx5-grid" style="grid-template-columns:1fr 1fr"><div class="ahx5-box"><b style="font-size:14px;line-height:1.35">'+e(lastLine||'—')+'</b><small>Last week</small></div><div class="ahx5-box"><b style="font-size:14px;line-height:1.35">'+e(nowLine)+'</b><small>This week</small></div></div>'+
-          '<p class="muted" style="margin:6px 0 0;font-size:12px">People = those you follow up and those in the groups you head. Only calls you made count.</p>'};
+          '<p class="muted" style="margin:6px 0 0;font-size:12px">People = those you follow up and those in the groups you head. Only calls and texts you made count.</p>'};
     }
     // how am I doing
     if(p&&P('hPerf')){
@@ -10468,6 +10473,14 @@ window.AHX=(function(){
     google.script.run.withSuccessHandler(function(r){ BUSY=false; AT=Date.now(); L=(r&&r.leaders)?r:null; draw(); })
       .withFailureHandler(function(){ BUSY=false; }).getStreaksV83(pin());
   }
+  // V89: when they last opened the app
+  function lastSeen(x){
+    if(!x.lastSeen)return 'Not opened the app yet';
+    var d=new Date(x.lastSeen), now=new Date(), t0=new Date(now.getFullYear(),now.getMonth(),now.getDate()).getTime(), dd=new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime();
+    var ago=Math.round((t0-dd)/86400000), day=ago===0?'today':(ago===1?'yesterday':(ago<7?['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d.getDay()]+' '+d.getDate()+' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getMonth()]:ago+' days ago'));
+    var h=d.getHours(), tm=(h%12||12)+':'+('0'+d.getMinutes()).slice(-2)+(h<12?' am':' pm');
+    return 'Last opened '+day+(x.lastSeenDay||ago>=7?'':', '+tm);
+  }
   function draw(){
     var v=document.getElementById('view-dashboard'), box=document.getElementById('ahx83stk');
     if(!v||!boss()||!L){ if(box)box.remove(); return; }
@@ -10475,7 +10488,7 @@ window.AHX=(function(){
     var h='<div class="ahx5-head"><b>Leaders’ app streaks</b><span class="muted" style="font-size:12.5px">only you see this</span></div>'+
       '<p class="muted" style="margin:0 0 6px;font-size:12.5px">Days lit by doing a task. Each week needs '+L.need+' such days. Today: <span class="ahx83f full"></span> task done · <span class="ahx83f half"></span> opened only · <span class="ahx83f none"></span> not yet.</p>'+
       L.leaders.map(function(x){
-        return '<div class="ahx5-row"><span><b style="font-size:14.5px">'+e(x.name)+'</b><small>This week '+x.thisWeek+' of '+x.need+' days · last week '+x.lastWeek+'</small></span>'+
+        return '<div class="ahx5-row"><span><b style="font-size:14.5px">'+e(x.name)+'</b><small>This week '+x.thisWeek+' of '+x.need+' days · last week '+x.lastWeek+' day'+(x.lastWeek===1?'':'s')+'<br>'+lastSeen(x)+'</small></span>'+
           '<span style="display:flex;align-items:center;gap:8px;font-weight:800"><span class="ahx83f '+(x.today||'none')+'" title="Today"></span>'+x.streak+' day'+(x.streak===1?'':'s')+'</span></div>';
       }).join('');
     if(box.__h!==h){ box.__h=h; box.innerHTML=h; }
@@ -10556,6 +10569,112 @@ window.AHX=(function(){
       return r;
     };
   }
+})();
+</script>
+<script>
+/* ===== V88 (1 Dec 2026): TEXTED AS WELL AS CALLED =====
+ * 1. A person's page (tap any name): for one of your own people not yet followed up this week, under Call and
+ *    WhatsApp: "Followed up this week?" with Called and Texted. Once done it says which.
+ * 2. Every "Called" button that opens the "What happened?" choices reads "Called or texted"; the choices now
+ *    include Texted (the FollowUpOutcomes setting).
+ * Both count the same: the person is followed up this week, and the credit goes to whoever did it.
+ */
+(function(){
+  function e(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
+  var st=document.createElement('style');
+  st.textContent='#ahx88fu{margin:12px 0 0;padding:12px 14px;border-radius:16px;background:var(--raised2,rgba(127,127,127,.12));display:flex;gap:10px;align-items:center;flex-wrap:wrap}'+
+    '#ahx88fu b{flex:1 1 160px;font-size:14px}#ahx88fu .bt{display:flex;gap:8px}'+
+    '#ahx88fu button{min-height:44px;padding:0 18px;border-radius:22px;border:0;font:inherit;font-weight:800;background:var(--mint);color:var(--on-mint);cursor:pointer}'+
+    '#ahx88fu .ok{color:var(--mint);font-weight:800}';
+  document.head.appendChild(st);
+
+  function nameNow(){ try{ return (PERSON_REC&&PERSON_REC.person&&PERSON_REC.person.name)||PERSON_NAME||''; }catch(x){ return ''; } }
+  function personRow(){
+    var box=document.getElementById('personRecord'), old=document.getElementById('ahx88fu');
+    if(!box||typeof CURRENT_VIEW==='undefined'||CURRENT_VIEW!=='person'){ if(old)old.remove(); return; }
+    var nm=nameNow(), p=(window.AHX_MY&&AHX_MY.mine)?AHX_MY.mine(nm):null;
+    // The page already offers its own follow-up button (this week's card or gone quiet): leave that one.
+    var own=box.querySelector('button[onclick*="PERSON_ASK=\'fu\'"],button[onclick*="PERSON_ASK=\'gq\'"]');
+    if(!p||(own&&!p.reached)){ if(old)old.remove(); return; }
+    var h=p.reached?'<b>Followed up this week</b><span class="ok">✓ '+e(p.how||'Done')+'</span>'
+      :'<b>Followed up '+e(String(p.name).split(' ')[0])+' this week?</b><span class="bt"><button type="button" onclick="AHX_MY.called(\''+String(p.name).replace(/\\/g,'\\\\').replace(/'/g,"\\'")+'\')">Called</button><button type="button" onclick="AHX_MY.called(\''+String(p.name).replace(/\\/g,'\\\\').replace(/'/g,"\\'")+'\',\'t\')">Texted</button></span>';
+    if(!old){ old=document.createElement('div'); old.id='ahx88fu'; old.setAttribute('role','group'); old.setAttribute('aria-label','Follow-up this week');
+      var act=box.querySelector('.pact'); if(act&&act.parentNode)act.parentNode.insertBefore(old,act.nextSibling); else box.insertBefore(old,box.firstChild); }
+    if(old.__h!==h){ old.innerHTML=h; old.__h=h; }
+  }
+  window.AHX88_PERSON=personRow;
+  if(typeof window.drawPerson==='function'){
+    var o=window.drawPerson;
+    window.drawPerson=function(){ var r=o.apply(this,arguments); try{ personRow(); }catch(x){} return r; };
+  }
+
+  // "Called" (opens the choices) -> "Called or texted", wherever it is drawn.
+  var MAP={'Called':'Called or texted','Mark called':'Mark called or texted'};
+  var RX=/fuAsk\(|gqAsk\(|TD_ASK=|PERSON_ASK='fu'|PERSON_ASK='gq'/;
+  function relabel(){
+    var bs=document.querySelectorAll('button');
+    for(var i=0;i<bs.length;i++){ var b=bs[i], t=b.textContent.trim(); if(!MAP[t])continue; var oc=b.getAttribute('onclick')||''; if(RX.test(oc))b.textContent=MAP[t]; }
+  }
+  var due=false;
+  try{ new MutationObserver(function(){ if(due)return; due=true; requestAnimationFrame(function(){ due=false; relabel(); }); }).observe(document.body,{childList:true,subtree:true}); }catch(x){}
+  relabel();
+})();
+</script>
+<script>
+/* ===== V89 (1 Dec 2026): SNAPCHAT AND WHATSAPP USERNAMES; LAST OPENED =====
+ * 1. A person's page: under Call and WhatsApp, their Snapchat (opens Snapchat) and WhatsApp username (Copy), when known.
+ * 2. Each time the app is opened or comes back to the screen (at most every 10 minutes): "I'm here" for the
+ *    President's "Leaders' app streaks" card (Last opened ...).
+ */
+(function(){
+  function e(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
+  function pin(){ return (typeof PIN!=='undefined'&&PIN)?PIN:''; }
+  var st=document.createElement('style');
+  st.textContent='#ahx89h{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0 0}'+
+    '#ahx89h a,#ahx89h button{min-height:44px;padding:0 16px;border-radius:22px;border:0;font:inherit;font-weight:800;display:inline-flex;align-items:center;gap:6px;cursor:pointer;text-decoration:none}'+
+    '#ahx89h .snap{background:#FFFC00;color:#111}#ahx89h .wau{background:var(--raised2,rgba(127,127,127,.14));color:var(--ink,inherit)}';
+  document.head.appendChild(st);
+
+  var H={}, ASK={};
+  function nameNow(){ try{ return (PERSON_REC&&PERSON_REC.person&&PERSON_REC.person.name)||PERSON_NAME||''; }catch(x){ return ''; } }
+  function fromHome(nm){ try{ var p=window.AHX_MY&&AHX_MY.mine&&AHX_MY.mine(nm); if(p&&(p.snap||p.waUser))return {snap:p.snap||'',waUser:p.waUser||''}; }catch(x){} return null; }
+  function row(){
+    var box=document.getElementById('personRecord'), old=document.getElementById('ahx89h');
+    if(!box||typeof CURRENT_VIEW==='undefined'||CURRENT_VIEW!=='person'){ if(old)old.remove(); return; }
+    var nm=nameNow(), k=String(nm).toLowerCase(); if(!nm){ if(old)old.remove(); return; }
+    var x=H[k]||fromHome(nm);
+    if(!H[k]&&!ASK[k]&&pin()){
+      ASK[k]=1;
+      google.script.run.withSuccessHandler(function(r){ H[k]=(r&&!r.error)?{snap:r.snap||'',waUser:r.waUser||''}:{snap:'',waUser:''}; row(); })
+        .withFailureHandler(function(){ ASK[k]=0; }).getHandlesV89(pin(),nm);
+    }
+    if(!x||(!x.snap&&!x.waUser)){ if(old)old.remove(); return; }
+    var h=(x.snap?'<a class="snap" target="_blank" rel="noopener" href="https://www.snapchat.com/add/'+encodeURIComponent(x.snap)+'">Snapchat · '+e(x.snap)+'</a>':'')+
+      (x.waUser?'<button type="button" class="wau" data-u="'+e(x.waUser)+'">WhatsApp username: '+e(x.waUser)+' · Copy</button>':'');
+    if(!old){ old=document.createElement('div'); old.id='ahx89h';
+      var act=box.querySelector('.pact'); if(act&&act.parentNode)act.parentNode.insertBefore(old,act.nextSibling); else box.insertBefore(old,box.firstChild);
+      old.addEventListener('click',function(ev){ var b=ev.target.closest('button[data-u]'); if(!b)return; var u=b.getAttribute('data-u');
+        try{ navigator.clipboard.writeText(u).then(function(){ try{ showToast('Copied: '+u+' · paste it in WhatsApp search'); }catch(x){} }); }catch(x){} }); }
+    if(old.__h!==h){ old.innerHTML=h; old.__h=h; }
+  }
+  window.AHX89_PERSON=row;
+  if(typeof window.drawPerson==='function'){
+    var o=window.drawPerson;
+    window.drawPerson=function(){ var r=o.apply(this,arguments); try{ row(); }catch(x){} return r; };
+  }
+
+  /* --- 2. last opened --- */
+  var LAST=0;
+  function seen(){
+    var p=pin(), A=window.AHX_ACCESS; if(!p||!A||A.guest||document.hidden)return;
+    var now=Date.now(); if(now-LAST<600000)return;
+    try{ var s=Number(localStorage.getItem('ahx89seen')||0); if(now-s<600000){ LAST=s; return; } }catch(x){}
+    LAST=now;
+    google.script.run.withSuccessHandler(function(r){ if(r&&r.ok){ try{ localStorage.setItem('ahx89seen',String(now)); }catch(x){} } else LAST=0; })
+      .withFailureHandler(function(){ LAST=0; }).seenV89(p);
+  }
+  document.addEventListener('visibilitychange',function(){ if(!document.hidden){ LAST=0; try{ localStorage.removeItem('ahx89seen'); }catch(x){} setTimeout(seen,1500); } });
+  setInterval(function(){ try{ seen(); }catch(x){} },5000);
 })();
 </script>
 </body>
