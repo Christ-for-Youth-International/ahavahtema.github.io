@@ -9755,6 +9755,7 @@ window.AHX=(function(){
     /* who sees what: groups */
     '#ahxOv details.ahx80g{border:1px solid rgba(127,127,127,.25);border-radius:14px;margin:6px 0;padding:0 12px}'+
     '#ahxOv details.ahx80g>summary{display:flex;align-items:center;gap:8px;min-height:48px;cursor:pointer;list-style:none;font-weight:700}#ahxOv details.ahx80g>summary::-webkit-details-marker{display:none}'+
+    '#ahxOv details.ahx80g>label.ahx-opt{margin-left:14px!important}#ahxOv details.ahx80g[open]{padding-bottom:8px}'+
     '#ahxOv details.ahx80g>summary .n{flex:1;font-weight:400;opacity:.75;font-size:13px}#ahxOv details.ahx80g>summary button{min-height:34px;padding:0 10px;border-radius:999px;font-size:12.5px}';
   document.head.appendChild(st);
 
@@ -10004,11 +10005,10 @@ window.AHX=(function(){
   /* ================= 4. a leader's To do ================= */
   function leaderBar(){
     var nav=document.getElementById('bottomNav'); if(!nav)return;
-    var lead=isLeader();
-    if(lead===nav.__v80l)return; nav.__v80l=lead;
-    var want=lead?['nav-home','nav-followup','nav-todo','nav-people','nav-more']:(nav.__v80orig||null);
-    if(!nav.__v80orig)nav.__v80orig=[].map.call(nav.children,function(b){ return b.id; });
-    if(want)want.forEach(function(id){ var b=document.getElementById(id); if(b)nav.appendChild(b); });
+    // V87: everyone (leaders and the President): Home, Follow-up, To do, People, More
+    var want=['nav-home','nav-followup','nav-todo','nav-people','nav-more'], now=[].map.call(nav.children,function(b){ return b.id; }).filter(function(id){ return want.indexOf(id)!==-1; });
+    if(now.join()===want.join())return;
+    want.forEach(function(id){ var b=document.getElementById(id); if(b)nav.appendChild(b); });
   }
   function drawTodo(){
     var v=document.getElementById('view-checks'); if(!v)return;
@@ -10098,16 +10098,17 @@ window.AHX=(function(){
       if(r.length<4)return;
       var groups={}, order=[];
       r.forEach(function(l){ var b=l.querySelector('b'), t=b?b.textContent:l.textContent, g=groupOf(t); if(!groups[g]){ groups[g]=[]; order.push(g); } groups[g].push(l); });
-      var anchor=r[0], who=(anchor.querySelector('input').getAttribute('onchange').match(/AHX_(\w+)\.(\w+)\((\d+)/)||[]).slice(1).join('.');
+      var anchor=r[0], box=document.createElement('div'); box.className='ahx80gbox'; anchor.parentNode.insertBefore(box,anchor);   // V87: the groups sit side by side, each holds only its own views
+      var who=(anchor.querySelector('input').getAttribute('onchange').match(/AHX_(\w+)\.(\w+)\((\d+)/)||[]).slice(1).join('.');
       order.forEach(function(g){
         var d=document.createElement('details'); d.className='ahx80g'; var gk=who+'|'+g; if(GOPEN[gk])d.open=true;
-        d.addEventListener('toggle',function(){ GOPEN[gk]=d.open; if(d.open)[].forEach.call(d.parentNode.querySelectorAll(':scope > details.ahx80g'),function(o){ if(o!==d&&o.open){ o.open=false; } }); });
+        d.addEventListener('toggle',function(){ GOPEN[gk]=d.open; if(d.open)[].forEach.call(box.querySelectorAll(':scope > details.ahx80g'),function(o){ if(o!==d&&o.open){ o.open=false; } }); });
         var on=groups[g].filter(function(l){ return l.querySelector('input').checked; }).length;
         d.innerHTML='<summary><span>'+e(g)+'</span><span class="n">'+on+' of '+groups[g].length+' on</span><button type="button" class="secondary">All</button><button type="button" class="secondary">None</button></summary>';
         var bs=d.querySelectorAll('summary button');
         bs[0].onclick=function(ev){ ev.preventDefault(); GOPEN[gk]=true; setAll(groups[g],true); };
         bs[1].onclick=function(ev){ ev.preventDefault(); GOPEN[gk]=true; setAll(groups[g],false); };
-        anchor.parentNode.insertBefore(d,anchor);
+        box.appendChild(d);
         groups[g].forEach(function(l){ d.appendChild(l); });
       });
     });
