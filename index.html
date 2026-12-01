@@ -10475,7 +10475,7 @@ window.AHX=(function(){
   }
   // V89: when they last opened the app
   function lastSeen(x){
-    if(!x.lastSeen)return 'Not opened the app yet';
+    if(!x.lastSeen)return 'Last opened: not recorded yet (recording began 1 Dec)';
     var d=new Date(x.lastSeen), now=new Date(), t0=new Date(now.getFullYear(),now.getMonth(),now.getDate()).getTime(), dd=new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime();
     var ago=Math.round((t0-dd)/86400000), day=ago===0?'today':(ago===1?'yesterday':(ago<7?['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d.getDay()]+' '+d.getDate()+' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getMonth()]:ago+' days ago'));
     var h=d.getHours(), tm=(h%12||12)+':'+('0'+d.getMinutes()).slice(-2)+(h<12?' am':' pm');
