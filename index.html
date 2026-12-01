@@ -9723,12 +9723,14 @@ window.AHX=(function(){
     '#ahx80ov{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center}'+
     '#ahx80ov .sh{background:var(--card,#1c1f1e);color:var(--text);width:100%;max-width:520px;border-radius:22px 22px 0 0;padding:20px 18px 26px;max-height:88vh;overflow:auto}'+
     '.ahx80days{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin:12px 0}.ahx80days span{text-align:center;font-size:11.5px;color:var(--muted);font-weight:700}'+
-    '.ahx80days i{display:block;height:34px;border-radius:10px;background:var(--raised2);margin-bottom:4px}.ahx80days i.on{background:#ff9a3c;box-shadow:0 0 10px rgba(255,140,40,.6)}.ahx80days i.today{outline:2px solid var(--mint);outline-offset:1px}'+
+    '.ahx80days i{display:block;height:34px;border-radius:10px;background:var(--raised2);margin-bottom:4px}.ahx80days i.on{background:#ff9a3c;box-shadow:0 0 10px rgba(255,140,40,.6)}.ahx80days i.half{background:linear-gradient(to top,#ff9a3c 50%,var(--raised2) 50%)}.ahx80days i.today{outline:2px solid var(--mint);outline-offset:1px}'+
     /* the leader Home */
     '.ahx80sec{background:var(--card);border-radius:18px;margin:0 0 10px;overflow:hidden}'+
     '.ahx80sh{display:flex;align-items:center;gap:10px;width:100%;min-height:56px;padding:10px 14px;background:transparent;border:0;color:var(--text);text-align:left;font:inherit;cursor:pointer;border-radius:0}'+
     '.ahx80sh b{flex:1;font-size:15.5px}.ahx80sh .v{font-weight:800;font-size:14px}.ahx80sh .ch{opacity:.6;font-size:18px;width:18px;text-align:center}'+
     '.ahx80sb{padding:0 14px 12px}.ahx80sb>.card{background:transparent;padding:0;margin:0;box-shadow:none;border:0}'+
+    '.ahx80sb.peek{max-height:96px;overflow:hidden;-webkit-mask-image:linear-gradient(#000 40%,transparent);mask-image:linear-gradient(#000 40%,transparent);pointer-events:none}'+
+    '.ahx80more{display:block;width:100%;min-height:40px;margin:-4px 0 4px;background:transparent;border:0;color:var(--mint);font-weight:700;font-size:13.5px;cursor:pointer}'+
     '.ahx80mv{display:flex;gap:4px}.ahx80mv button{min-width:40px;min-height:40px;border-radius:12px;background:var(--raised2);color:var(--text);font-weight:800;padding:0}'+
     '.ahx80fu{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);min-height:44px;cursor:pointer;width:100%;background:transparent;border-left:0;border-right:0;border-top:0;color:var(--text);text-align:left;font:inherit;border-radius:0}'+
     '.ahx80box{width:22px;height:22px;flex:0 0 22px;border-radius:5px;border:2px solid var(--muted);display:inline-flex;align-items:center;justify-content:center}.ahx80box.on{background:var(--mint);border-color:var(--mint);color:var(--on-mint)}'+
@@ -9807,7 +9809,7 @@ window.AHX=(function(){
     if(!show){ if(b)b.remove(); return; }
     if(!b){ b=document.createElement('button'); b.type='button'; b.id='ahx80fire'; b.onclick=function(){ AHX80.streak(); }; }
     var help=head.querySelector('.helpbtn'); if(b.nextElementSibling!==help||b.parentNode!==head)head.insertBefore(b,help);
-    var NUM=(STK.streak!=null?STK.streak:STK.weeks), cls=NUM>0?(STK.todayDone?'':'risk'):'cold';
+    var NUM=(STK.streak!=null?STK.streak:STK.weeks), cls=STK.todayDone?'full':(STK.todayHalf?'half':'none');
     var h='<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2c.6 3.2-1 5-2.6 6.8C7.8 10.6 6 12.6 6 15.5A6 6 0 0018 15.5c0-2.3-1-4.1-2.3-5.6-.3 1.6-1.1 2.7-2.4 3.2.6-3.8-.3-7.6-1.3-11.1z"/></svg><span>'+NUM+'</span>';
     if(b.__h!==h){ b.__h=h; b.innerHTML=h; }
     if(b.className!==cls)b.className=cls;
@@ -9972,7 +9974,7 @@ window.AHX=(function(){
       var s=S[k], open=!arr&&!!OPEN['me.'+k];
       return '<div class="ahx80sec"><button type="button" class="ahx80sh" aria-expanded="'+open+'" onclick="AHX80.open(\'me\',\''+k+'\')"><b>'+e(s.t)+'</b><span class="v '+(s.c||'')+'">'+e(s.v)+'</span>'+
         (arr?'<span class="ahx80mv"><button type="button" aria-label="Move up" onclick="event.stopPropagation();AHX80.mv(\'me\',\''+k+'\',-1)"'+(ix?'':' disabled')+'>↑</button><button type="button" aria-label="Move down" onclick="event.stopPropagation();AHX80.mv(\'me\',\''+k+'\',1)"'+(ix<keys.length-1?'':' disabled')+'>↓</button></span>':'<span class="ch" aria-hidden="true">'+(open?'−':'+')+'</span>')+'</button>'+
-        (open?'<div class="ahx80sb">'+s.b+'</div>':'')+'</div>';
+        (arr?'':'<div class="ahx80sb'+(open?'':' peek')+'">'+s.b+'</div><button type="button" class="ahx80more" onclick="AHX80.open(\'me\',\''+k+'\')">'+(open?'Show less':'Show more')+'</button>')+'</div>';
     }).join('');
     if(keys.length>1)h+='<button type="button" class="'+(arr?'full':'linkcenter')+'" style="'+(arr?'margin:4px 0 12px':'width:100%;margin:0 0 10px')+'" onclick="AHX80.arrange(\'me\')">'+(arr?'Done · keep this order':'Arrange my Home')+'</button>'+
       (arr?'<p class="muted" style="margin:-6px 0 12px;font-size:12.5px;text-align:center">Leader of the week and Needs you now always stay on top.</p>':'');
@@ -10019,10 +10021,11 @@ window.AHX=(function(){
 
   /* ================= 5. the ministry side: fold, and your order ================= */
   var MIN_SECS=[['pulse','#ahx74pulse','This week at a glance'],['grades','#ahx77grades','Leaders’ grades'],['boss','#ahxBoss','My work and the leaders'],['ministry','#ahxMinistry','How the ministry is doing'],
-    ['newp','#ahx75new','New people · first six weeks'],['ft','#ahxFT69','First timers waiting'],['needs','#needsCard','Needs you now'],['cons','#ahxConsCard','Consistent people'],['figs','#homeTiles','Figures']];
+    ['newp','#ahx75new','New people · first six weeks'],['ft','#ahxFT69','First timers waiting'],['needs','#needsCard','Needs you now'],['cons','#ahxConsCard','Consistent people'],['figs','#homeTiles','Figures'],['stk','#ahx83stk','Leaders\u2019 app streaks']];
   var MIN_KEYS=MIN_SECS.map(function(s){ return s[0]; });
-  var FOLD=lsG('ahx80fold',null)||{grades:1,boss:1,ministry:1,newp:1,ft:1,needs:1,cons:1,figs:1};
-  (function(){ var css=''; MIN_SECS.forEach(function(s){ css+='html.ahx80min.ahx80f-'+s[0]+' '+s[1]+(s[0]==='figs'?',html.ahx80min.ahx80f-figs #homeAllFigs':'')+'{display:none!important}'; });
+  var FOLD=lsG('ahx80fold',null)||{grades:1,boss:1,ministry:1,newp:1,ft:1,needs:1,cons:1,figs:1,stk:1}; if(FOLD.stk===undefined)FOLD.stk=1;
+  (function(){ var css=''; MIN_SECS.forEach(function(s){ css+='html.ahx80min.ahx80f-'+s[0]+':not(.ahx80arrm) '+s[1]+'{max-height:150px!important;overflow:hidden!important;-webkit-mask-image:linear-gradient(#000 55%,transparent);mask-image:linear-gradient(#000 55%,transparent)}'+(s[0]==='figs'?'html.ahx80min.ahx80f-figs #homeAllFigs{display:none!important}':''); });
+    css+='html.ahx80min.ahx80arrm [data-ahx80min]{display:none!important}.ahx80mm{display:none}html.ahx80min:not(.ahx80arrm) .ahx80mm.has{display:block;width:100%;margin:-4px 0 12px;background:transparent;border:0;color:var(--mint);font-weight:700;font-size:14px;min-height:40px;cursor:pointer}';
     var s2=document.createElement('style'); s2.textContent=css; document.head.appendChild(s2); })();
   function minMode(){ var v=document.getElementById('view-dashboard'); return !!(v&&isBoss()&&!v.classList.contains('me')); }
   function shown(el){ if(!el)return false; if(el.id==='homeTiles')return el.children.length>0; return !!el.innerHTML.trim(); }
@@ -10031,16 +10034,26 @@ window.AHX=(function(){
     var on=minMode(), root=document.documentElement;
     if(root.classList.contains('ahx80min')!==on)root.classList.toggle('ahx80min',on);
     MIN_SECS.forEach(function(s){ var f=!!FOLD[s[0]]; if(root.classList.contains('ahx80f-'+s[0])!==f)root.classList.toggle('ahx80f-'+s[0],f); });
+    if(root.classList.contains('ahx80arrm')!==(on&&ARR.min))root.classList.toggle('ahx80arrm',on&&ARR.min);
     if(!on)return;
     var keys=ordered('min',MIN_KEYS), arr=ARR.min, vis=keys.filter(function(k){ return shown(v.querySelector(MIN_SECS[MIN_KEYS.indexOf(k)][1])); });
     keys.forEach(function(k,ix){
       var s=MIN_SECS[MIN_KEYS.indexOf(k)], el=v.querySelector(s[1]), b=document.getElementById('ahx80bar-'+k), has=shown(el);
       if(!b){ b=document.createElement('button'); b.type='button'; b.id='ahx80bar-'+k; b.className='ahx80bar'; b.onclick=function(){ if(!ARR.min){ FOLD[k]=FOLD[k]?0:1; lsS('ahx80fold',FOLD); minTick(); } }; v.appendChild(b); }
-      var o=String(10+ix*2);
+      var o=String(10+ix*3);
       if(b.style.order!==o)b.style.order=o;
-      if(el&&el.style.order!==String(11+ix*2))el.style.order=String(11+ix*2);
-      if(k==='figs'){ var af=document.getElementById('homeAllFigs'); if(af&&af.style.order!==String(11+ix*2))af.style.order=String(11+ix*2); }
-      if(b.classList.contains('has')!==has)b.classList.toggle('has',has);
+      if(el&&el.style.order!==String(11+ix*3))el.style.order=String(11+ix*3);
+      if(el&&!el.hasAttribute('data-ahx80min'))el.setAttribute('data-ahx80min',k);
+      if(k==='figs'){ var af=document.getElementById('homeAllFigs'); if(af&&af.style.order!==String(11+ix*3))af.style.order=String(11+ix*3); }
+      var hb=has&&arr;   // the title bars show only while arranging
+      if(b.classList.contains('has')!==hb)b.classList.toggle('has',hb);
+      var mm=document.getElementById('ahx80mm-'+k);
+      if(!mm){ mm=document.createElement('button'); mm.type='button'; mm.id='ahx80mm-'+k; mm.className='ahx80mm'; mm.onclick=function(){ FOLD[k]=FOLD[k]?0:1; lsS('ahx80fold',FOLD); minTick(); }; v.appendChild(mm); }
+      if(mm.style.order!==String(12+ix*3))mm.style.order=String(12+ix*3);
+      var tall=!!(el&&el.scrollHeight>165), mh=has&&tall;
+      if(mm.classList.contains('has')!==mh)mm.classList.toggle('has',mh);
+      var mt=FOLD[k]?'Show more \u2304':'Show less';
+      if(mm.textContent!==mt)mm.textContent=mt;
       var open=!FOLD[k], vi=vis.indexOf(k);
       var h='<b>'+e(s[2])+'</b>'+(arr?'<span class="ahx80mv"><button type="button" aria-label="Move up" onclick="event.stopPropagation();AHX80.mv(\'min\',\''+k+'\',-1)"'+(vi>0?'':' disabled')+'>↑</button><button type="button" aria-label="Move down" onclick="event.stopPropagation();AHX80.mv(\'min\',\''+k+'\',1)"'+(vi<vis.length-1?'':' disabled')+'>↓</button></span>':'<span class="ch" aria-hidden="true">'+(open?'−':'+')+'</span>');
       if(b.__h!==h){ b.__h=h; b.innerHTML=h; }
@@ -10050,7 +10063,7 @@ window.AHX=(function(){
     var ab=document.getElementById('ahx80arr');
     if(!ab){ ab=document.createElement('div'); ab.id='ahx80arr'; v.appendChild(ab); }
     var ah=arr?'<button type="button" class="full" style="margin:4px 0 8px" onclick="AHX80.arrange(\'min\')">Done · keep this order</button>':
-      '<div style="display:flex;gap:8px;margin:4px 0 8px"><button type="button" class="secondary" style="flex:1;min-height:44px" onclick="AHX80.arrange(\'min\')">Arrange</button><button type="button" class="secondary" style="flex:1;min-height:44px" onclick="AHX80.foldAll()">'+(MIN_KEYS.every(function(k){ return FOLD[k]; })?'Open all':'Fold all')+'</button></div>';
+      '<div style="display:flex;gap:8px;margin:4px 0 8px"><button type="button" class="secondary" style="flex:1;min-height:44px" onclick="AHX80.arrange(\'min\')">Arrange</button><button type="button" class="secondary" style="flex:1;min-height:44px" onclick="AHX80.foldAll()">'+(MIN_KEYS.every(function(k){ return FOLD[k]; })?'Show all in full':'Shorten all')+'</button></div>';
     if(ab.__h!==ah){ ab.__h=ah; ab.innerHTML=ah; }
   }
 
@@ -10118,20 +10131,23 @@ window.AHX=(function(){
   window.AHX80={
     streak:function(){
       var s=STK; if(!s)return;
-      var n=s.streak!=null?s.streak:s.weeks, names=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'], left=Math.max(0,s.need-s.thisWeek);
+      var n=s.streak!=null?s.streak:s.weeks, names=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'], left=Math.max(0,s.need-s.thisWeek), half=s.half||[];
       sheet('<div style="display:flex;align-items:center;gap:10px"><span style="font-size:34px;line-height:1">🔥</span><div><b style="font-size:20px">'+n+' day'+(n===1?'':'s')+'</b>'+
         '<div class="muted" style="font-size:13px">Your app streak</div></div></div>'+
-        '<div class="ahx80days">'+s.days.map(function(on,i){ return '<span><i class="'+(on?'on':'')+(i===s.today?' today':'')+'"></i>'+names[i]+'</span>'; }).join('')+'</div>'+
-        '<p style="margin:0 0 10px;font-weight:700">'+(s.todayDone?'Today counts already. ':'Do one thing today and it becomes '+(n+1)+'. ')+
-          (left?'This week: '+s.thisWeek+' of '+s.need+' days, '+left+' more to keep your streak.':'This week is safe ('+s.thisWeek+' days).')+'</p>'+
+        '<div class="ahx80days">'+s.days.map(function(on,i){ return '<span><i class="'+(on?'on':(half[i]?'half':''))+(i===s.today?' today':'')+'"></i>'+names[i]+'</span>'; }).join('')+'</div>'+
+        '<p style="margin:0 0 10px;font-weight:700">'+(s.todayDone?'Today’s flame is lit. Well done!':(s.todayHalf?'Half a flame today: do one task to light it fully.':'Do one task today to light today’s flame.'))+' '+
+          (left?'This week: '+s.thisWeek+' of '+s.need+' days.':'This week is safe ('+s.thisWeek+' days).')+'</p>'+
         '<div class="caps" style="margin:12px 0 4px">How it works</div>'+
-        '<ul style="margin:0 0 8px 18px;padding:0;font-size:14px;line-height:1.6"><li>Each day you do something in the app adds 1. A day ends at midnight.</li>'+
-        '<li>Each week (Monday to Sunday) needs at least <b>'+s.need+' days</b>. A finished week with fewer puts the streak back to 0.</li>'+
-        '<li>Missing a day does not break it. Example: '+s.need+' days a week for 3 weeks = '+(s.need*3)+'.</li></ul>'+
-        '<div class="caps" style="margin:12px 0 4px">What counts</div>'+
-        '<p style="margin:0 0 8px;font-size:14px;line-height:1.5">Doing something real, not only opening the app: tick a task, mark a person as called, send a report, change a person’s details or add someone to your group, mark a To do item done.</p>'+
-        '<p class="muted" style="margin:0;font-size:13px;line-height:1.5">The facts are on the Sheet (ChangeLog and FollowUpLog). Only you and the President see your streak.</p>');
+        '<ul style="margin:0 0 8px 18px;padding:0;font-size:14px;line-height:1.6">'+
+        '<li><b>Opening the app</b> gives half a flame for the day. It does not add to your number.</li>'+
+        '<li><b>Doing a task</b> (anything real) lights the full flame and adds 1. Ten tasks in one day still count as 1 day.</li>'+
+        '<li>A day ends at midnight. Missing a day does not break your streak.</li>'+
+        '<li>Each week (Monday to Sunday) needs at least <b>'+s.need+' full days</b>. A finished week with fewer puts the streak back to 0.</li></ul>'+
+        '<div class="caps" style="margin:12px 0 4px">What counts as a task</div>'+
+        '<p style="margin:0 0 8px;font-size:14px;line-height:1.5">Tick a task, mark a person as called in Follow-up, send a report, change a person’s details or add someone to your group, mark a To do item done. The streak is there to help you serve, not to collect points for opening the app.</p>'+
+        '<p class="muted" style="margin:0;font-size:13px;line-height:1.5">The facts are on the Sheet (ChangeLog, FollowUpLog and AppVisits). Only you and the President see your streak.</p>');
     },
+    stk:function(){ stkLoad(true); },
     tick:function(i,on){ if(window.AHX_MY){ AHX_MY.tick(i,on); stkSoon(); setTimeout(drawTodo,50); } },
     tasksAll:function(){ TASKS_ALL=!TASKS_ALL; drawMe(); },
     todoAll:function(){ TODO_ALL=!TODO_ALL; drawMe(); },
@@ -10202,10 +10218,12 @@ window.AHX=(function(){
 
   var st=document.createElement('style');
   st.textContent=
-    '#ahx80fire,#ahx80fire.cold,#ahx80fire.risk{background:#fff;color:#6b6f6d;border:1.5px solid rgba(0,0,0,.08);box-shadow:0 2px 8px rgba(0,0,0,.18);min-height:40px;padding:0 13px 0 10px;gap:5px;font-size:20px;font-weight:800;letter-spacing:.01em;line-height:1}'+
-    '#ahx80fire svg{display:none}#ahx80fire::before{content:"";display:block;flex:0 0 26px;width:26px;height:26px;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%225.5%201.3%2013%2019.6%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23FFB020%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23FF5A1F%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath%20fill%3D%22url%28%23g%29%22%20d%3D%22M12%201.8c.5%202.9-.6%204.6-2%206.2C8.4%209.8%206.5%2011.7%206.5%2014.9A5.5%205.5%200%200012%2020.4a5.5%205.5%200%20005.5-5.5c0-2.4-1-4.3-2.4-5.8-.2%201.5-.9%202.6-2.1%203.1.5-3.8-.1-7.2-1-10.4z%22/%3E%3Cpath%20fill%3D%22%23fff%22%20d%3D%22M12%2012.6c.9%201%201.9%202%201.9%203.5a1.9%201.9%200%2001-3.8%200c0-1.5%201-2.5%201.9-3.5z%22/%3E%3C/svg%3E") no-repeat center/contain}'+
-    '#ahx80fire:not(.cold)::before{animation:ahx81glow 1.8s ease-in-out infinite}#ahx80fire.risk::before{animation-duration:3s}'+
-    '#ahx80fire.cold::before{opacity:.6}'+
+    '#ahx80fire{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-width:46px;height:46px;padding:0 7px;margin:0 6px 0 auto;border-radius:999px;background:#fff;color:#3f4442;border:1.5px solid rgba(0,0,0,.08);box-shadow:0 2px 8px rgba(0,0,0,.2);font-size:13px;font-weight:800;line-height:1;cursor:pointer}'+
+    '#ahx80fire svg{display:none}#ahx80fire span{font-size:13px;line-height:1}'+
+    '#ahx80fire::before{content:"";display:block;width:20px;height:22px;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%225.5%201.3%2013%2019.6%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23D5D9D7%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23BFC4C2%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath%20fill%3D%22url%28%23g%29%22%20d%3D%22M12%201.8c.5%202.9-.6%204.6-2%206.2C8.4%209.8%206.5%2011.7%206.5%2014.9A5.5%205.5%200%200012%2020.4a5.5%205.5%200%20005.5-5.5c0-2.4-1-4.3-2.4-5.8-.2%201.5-.9%202.6-2.1%203.1.5-3.8-.1-7.2-1-10.4z%22/%3E%3Cpath%20fill%3D%22%23fff%22%20d%3D%22M12%2012.6c.9%201%201.9%202%201.9%203.5a1.9%201.9%200%2001-3.8%200c0-1.5%201-2.5%201.9-3.5z%22/%3E%3C/svg%3E") no-repeat center/contain}'+
+    '#ahx80fire.half::before{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%225.5%201.3%2013%2019.6%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23D5D9D7%22/%3E%3Cstop%20offset%3D%22.52%22%20stop-color%3D%22%23D5D9D7%22/%3E%3Cstop%20offset%3D%22.52%22%20stop-color%3D%22%23FF9A2A%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23FF5A1F%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath%20fill%3D%22url%28%23g%29%22%20d%3D%22M12%201.8c.5%202.9-.6%204.6-2%206.2C8.4%209.8%206.5%2011.7%206.5%2014.9A5.5%205.5%200%200012%2020.4a5.5%205.5%200%20005.5-5.5c0-2.4-1-4.3-2.4-5.8-.2%201.5-.9%202.6-2.1%203.1.5-3.8-.1-7.2-1-10.4z%22/%3E%3Cpath%20fill%3D%22%23fff%22%20d%3D%22M12%2012.6c.9%201%201.9%202%201.9%203.5a1.9%201.9%200%2001-3.8%200c0-1.5%201-2.5%201.9-3.5z%22/%3E%3C/svg%3E")}'+
+    '#ahx80fire.full::before{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%225.5%201.3%2013%2019.6%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23FFB020%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23FF5A1F%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath%20fill%3D%22url%28%23g%29%22%20d%3D%22M12%201.8c.5%202.9-.6%204.6-2%206.2C8.4%209.8%206.5%2011.7%206.5%2014.9A5.5%205.5%200%200012%2020.4a5.5%205.5%200%20005.5-5.5c0-2.4-1-4.3-2.4-5.8-.2%201.5-.9%202.6-2.1%203.1.5-3.8-.1-7.2-1-10.4z%22/%3E%3Cpath%20fill%3D%22%23fff%22%20d%3D%22M12%2012.6c.9%201%201.9%202%201.9%203.5a1.9%201.9%200%2001-3.8%200c0-1.5%201-2.5%201.9-3.5z%22/%3E%3C/svg%3E");animation:ahx81glow 1.8s ease-in-out infinite}'+
+    '#ahx80fire.none span{color:#8a908d}'+
     '@keyframes ahx81glow{0%,100%{filter:drop-shadow(0 0 2px rgba(255,120,20,.55));transform:scale(1)}50%{filter:drop-shadow(0 0 8px rgba(255,140,30,.95));transform:scale(1.08)}}'+
     '#ahx78open img.ahx81logo{width:64px;height:64px;border-radius:16px;object-fit:cover;margin-bottom:6px}'+
     '.ahx81pick{position:relative}.ahx81list{margin-top:6px;border:1px solid var(--line2,rgba(127,127,127,.3));border-radius:14px;overflow:hidden;background:var(--card)}'+
@@ -10363,6 +10381,91 @@ window.AHX=(function(){
       wirePick(); orderReports();
     }catch(x){}
   },250);
+})();
+</script>
+<script>
+/* ===== V83 (1 Dec 2026) =====
+ * 1. Opening the app (signed in) gives half a flame for the day; doing a task lights it fully (the server decides).
+ *    The first time each day it is half, a small note under the flame says how to light it, with Learn more.
+ * 2. President / Master: "Leaders' app streaks" on the Ministry side: every leader's streak and today's flame.
+ */
+(function(){
+  function e(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
+  function pin(){ return (typeof PIN!=='undefined'&&PIN)?PIN:''; }
+  function day(){ var d=new Date(); return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(); }
+  function boss(){ var A=window.AHX_ACCESS; return !!(A&&A.master&&!A.guest); }
+  /* --- 0. the kept sign-in is also kept in a cookie, so the phone does not forget it (full storage, a cleared store) --- */
+  var SK='ahxStay77';
+  function ck(){ var m=document.cookie.match(/(?:^|;\s*)ahxStay77=([^;]+)/); return m?decodeURIComponent(m[1]):''; }
+  function ckSet(v,until){ try{ document.cookie=SK+'='+encodeURIComponent(v)+'; path=/; max-age='+Math.max(0,Math.floor((until-Date.now())/1000))+'; SameSite=Lax'+(location.protocol==='https:'?'; Secure':''); }catch(x){} }
+  function lsSafeSet(k,v){
+    try{ localStorage.setItem(k,v); return true; }catch(x){}
+    try{ for(var i=localStorage.length-1;i>=0;i--){ var key=localStorage.key(i); if(key&&key.indexOf('ahavah_snap_')===0)localStorage.removeItem(key); } localStorage.setItem(k,v); return true; }catch(x){ return false; }
+  }
+  (function restore(){                       // runs before the automatic sign-in looks for the key
+    try{
+      var have=localStorage.getItem(SK), c=ck();
+      if(!have&&c){ var o=JSON.parse(c); if(o&&o.k&&o.until>Date.now())lsSafeSet(SK,c); }
+    }catch(x){}
+  })();
+  setInterval(function(){                    // keep the cookie the same as the stored key; Sign out empties both
+    try{
+      var have=localStorage.getItem(SK), c=ck();
+      if(have&&have!==c){ var o=JSON.parse(have); if(o&&o.until)ckSet(have,o.until); }
+      else if(!have&&c&&typeof PIN!=='undefined'&&PIN&&String(PIN).indexOf('s|')!==0){ ckSet('',0); }
+    }catch(x){}
+  },1500);
+  if(typeof window.AHX_SIGNOUT==='function'){ var oSO=window.AHX_SIGNOUT; window.AHX_SIGNOUT=function(){ var r=oSO.apply(this,arguments); if(!(typeof PIN!=='undefined'&&PIN))ckSet('',0); return r; }; }
+
+  var st=document.createElement('style');
+  st.textContent='#ahx83tip{position:absolute;z-index:60;right:8px;top:58px;max-width:260px;background:#fff;color:#2b302e;border-radius:14px;padding:10px 12px;font-size:13px;line-height:1.4;box-shadow:0 6px 20px rgba(0,0,0,.28)}'+
+    '#ahx83tip:before{content:"";position:absolute;top:-6px;right:64px;width:12px;height:12px;background:#fff;transform:rotate(45deg)}'+
+    '#ahx83tip button{background:transparent;border:0;color:#0f6e56;font-weight:800;padding:4px 0 0;min-height:0;font-size:13px;cursor:pointer}'+
+    '.ahx83f{display:inline-block;width:14px;height:16px;vertical-align:-2px;border-radius:3px}.ahx83f.full{background:linear-gradient(#FFB020,#FF5A1F)}.ahx83f.half{background:linear-gradient(to top,#FF9A2A 50%,#D5D9D7 50%)}.ahx83f.none{background:#D5D9D7}';
+  document.head.appendChild(st);
+
+  /* --- 1. once a day: "I am open" --- */
+  var SENT='';
+  function visit(){
+    var p=pin(), A=window.AHX_ACCESS; if(!p||!A||A.guest)return;
+    var k=day()+'|'+p.length+'|'+p.slice(-6); if(SENT===k)return;
+    try{ if(localStorage.getItem('ahx83visit')===k){ SENT=k; return; } }catch(x){}
+    SENT=k;
+    google.script.run.withSuccessHandler(function(r){ if(r&&r.ok){ try{ localStorage.setItem('ahx83visit',k); }catch(x){} setTimeout(function(){ try{ AHX80.stk(); }catch(x){} },2500); } })
+      .withFailureHandler(function(){ SENT=''; }).noteVisitV83(p);
+  }
+  /* the small note under a half flame, once a day */
+  function tip(){
+    var b=document.getElementById('ahx80fire'); if(!b||!b.classList.contains('half'))return;
+    var k='ahx83tip|'+day(); try{ if(localStorage.getItem('ahx83tip')===k)return; localStorage.setItem('ahx83tip',k); }catch(x){ return; }
+    var head=b.parentNode; if(getComputedStyle(head).position==='static')head.style.position='relative';
+    var t=document.createElement('div'); t.id='ahx83tip'; t.setAttribute('role','status');
+    t.innerHTML='<b>Half a flame today.</b> Do one task to light it fully.<br><button type="button">Learn more ›</button>';
+    t.querySelector('button').onclick=function(){ t.remove(); try{ AHX80.streak(); }catch(x){} };
+    head.appendChild(t); setTimeout(function(){ if(t.parentNode)t.remove(); },9000);
+  }
+
+  /* --- 2. every leader's streak, for the President --- */
+  var L=null, AT=0, BUSY=false;
+  function load(){
+    if(BUSY||!boss()||!pin()||(L&&Date.now()-AT<5*60000))return;
+    BUSY=true;
+    google.script.run.withSuccessHandler(function(r){ BUSY=false; AT=Date.now(); L=(r&&r.leaders)?r:null; draw(); })
+      .withFailureHandler(function(){ BUSY=false; }).getStreaksV83(pin());
+  }
+  function draw(){
+    var v=document.getElementById('view-dashboard'), box=document.getElementById('ahx83stk');
+    if(!v||!boss()||!L){ if(box)box.remove(); return; }
+    if(!box){ box=document.createElement('div'); box.id='ahx83stk'; box.className='card'; var n=document.getElementById('needsCard'); v.insertBefore(box,n||null); }
+    var h='<div class="ahx5-head"><b>Leaders’ app streaks</b><span class="muted" style="font-size:12.5px">only you see this</span></div>'+
+      '<p class="muted" style="margin:0 0 6px;font-size:12.5px">Days lit by doing a task. Each week needs '+L.need+' such days. Today: <span class="ahx83f full"></span> task done · <span class="ahx83f half"></span> opened only · <span class="ahx83f none"></span> not yet.</p>'+
+      L.leaders.map(function(x){
+        return '<div class="ahx5-row"><span><b style="font-size:14.5px">'+e(x.name)+'</b><small>This week '+x.thisWeek+' of '+x.need+' days · last week '+x.lastWeek+'</small></span>'+
+          '<span style="display:flex;align-items:center;gap:8px;font-weight:800"><span class="ahx83f '+(x.today||'none')+'" title="Today"></span>'+x.streak+' day'+(x.streak===1?'':'s')+'</span></div>';
+      }).join('');
+    if(box.__h!==h){ box.__h=h; box.innerHTML=h; }
+  }
+  setInterval(function(){ try{ if(!pin()){ L=null; SENT=''; draw(); return; } visit(); tip(); load(); draw(); }catch(x){} },1000);
 })();
 </script>
 </body>
