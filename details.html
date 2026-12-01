@@ -282,5 +282,73 @@ start();
 })();
 
 </script>
+<script>
+/* V91 (1 Dec 2026): "Other ways to reach you" as one question with ticks (Snapchat, WhatsApp username).
+   Update your details: the two questions (Snapchat username, WhatsApp username) show as one; each box still saves
+   to its own People column after a leader passes it. "I can't find my name": the First Timers question gets the same
+   ticks, and a phone number OR one of the usernames is needed. */
+(function(){
+  function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
+  var st=document.createElement('style');
+  st.textContent='.v91tk{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}.v91tk label{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid rgba(127,127,127,.35);font-weight:700;cursor:pointer}'+
+    '.v91tk label.on{border-color:#5FD3A0;background:rgba(95,211,160,.14)}.v91fx{margin-top:6px}.v91fx input{width:100%}';
+  document.head.appendChild(st);
+  var KINDS=[['snap','Snapchat','Snapchat username',/^snapchat/i],['wa','WhatsApp username','WhatsApp username',/^whats\s*app\s*user/i]];
+  function ticks(cur){ return '<div class="v91tk">'+KINDS.map(function(k){ var on=!!cur[k[0]]; return '<label class="'+(on?'on':'')+'"><input type="checkbox" data-k="'+k[0]+'"'+(on?' checked':'')+'> '+k[1]+'</label>'; }).join('')+'</div>'; }
+
+  /* Update your details: merge the two boxes */
+  function mergeDetails(){
+    var qs=[].slice.call(document.querySelectorAll('#body .q')), found={};
+    qs.forEach(function(q){ var l=q.querySelector('.label'); if(!l)return; var t=l.textContent.trim(); KINDS.forEach(function(k){ if(k[3].test(t)&&q.querySelector('input'))found[k[0]]=q; }); });
+    var keys=Object.keys(found); if(!keys.length||document.getElementById('v91merge'))return;
+    var box=document.createElement('div'); box.className='q'; box.id='v91merge';
+    box.innerHTML='<div class="label">Other ways to reach you <span class="muted" style="font-weight:400">(not compulsory)</span></div><p class="help">Tick one or both, then type it in.</p>'+
+      ticks({})+KINDS.filter(function(k){ return found[k[0]]; }).map(function(k){ return '<div class="v91fx" data-f="'+k[0]+'" hidden></div>'; }).join('');
+    var firstQ=found.snap||found.wa; firstQ.parentNode.insertBefore(box,firstQ);
+    KINDS.forEach(function(k){
+      var q=found[k[0]]; if(!q){ var t=box.querySelector('input[data-k="'+k[0]+'"]'); if(t)t.parentNode.remove(); return; }
+      var inp=q.querySelector('input'); inp.placeholder='Your '+k[2]; inp.setAttribute('autocapitalize','off'); inp.setAttribute('autocorrect','off'); inp.setAttribute('spellcheck','false');
+      box.querySelector('[data-f="'+k[0]+'"]').appendChild(inp); q.style.display='none';
+    });
+    box.addEventListener('change',function(ev){
+      var c=ev.target; if(!c.matches('input[data-k]'))return; var f=box.querySelector('[data-f="'+c.getAttribute('data-k')+'"]'), inp=f&&f.querySelector('input');
+      c.parentNode.classList.toggle('on',c.checked); if(f)f.hidden=!c.checked; if(inp){ if(!c.checked)inp.value=''; else setTimeout(function(){ try{ inp.focus(); }catch(x){} },30); }
+    });
+  }
+
+  /* I can't find my name: the First Timers question */
+  var RQ=/^other ways to reach you/i;
+  function newcomer(){
+    var qs=[].slice.call(document.querySelectorAll('#body .q'));
+    qs.forEach(function(q){
+      var l=q.querySelector('.label'); if(!l||!RQ.test(l.textContent.trim())||q.querySelector('.v91tk'))return;
+      var inp=q.querySelector('input'); if(!inp)return; inp.type='hidden';
+      var hp=q.querySelector('.help'); if(hp)hp.textContent='Not compulsory. Tick one or both, then type it in.';
+      var w=document.createElement('div'); w.innerHTML=ticks({})+KINDS.map(function(k){ return '<div class="v91fx" data-f="'+k[0]+'" hidden><input data-v="'+k[0]+'" placeholder="Your '+k[2]+'" autocapitalize="off" autocorrect="off" spellcheck="false"></div>'; }).join('');
+      inp.parentNode.insertBefore(w,inp.nextSibling);
+      function sync(){ var parts=[]; KINDS.forEach(function(k){ var c=w.querySelector('input[data-k="'+k[0]+'"]'), v=w.querySelector('input[data-v="'+k[0]+'"]'), f=w.querySelector('[data-f="'+k[0]+'"]');
+        c.parentNode.classList.toggle('on',c.checked); f.hidden=!c.checked; if(c.checked&&v.value.trim())parts.push(k[2]+': '+v.value.trim().replace(/;/g,' ')); }); inp.value=parts.join('; '); }
+      w.addEventListener('change',function(ev){ sync(); if(ev.target.checked){ var v=w.querySelector('input[data-v="'+ev.target.getAttribute('data-k')+'"]'); if(v)setTimeout(function(){ try{ v.focus(); }catch(x){} },30); } });
+      w.addEventListener('input',sync);
+    });
+  }
+  if(typeof window.drawForm==='function'){ var oF=window.drawForm; window.drawForm=function(){ var r=oF.apply(this,arguments); try{ mergeDetails(); }catch(x){} return r; }; }
+  if(typeof window.drawNew==='function'){ var oN=window.drawNew; window.drawNew=function(){ var r=oN.apply(this,arguments); try{ newcomer(); }catch(x){} return r; }; }
+  if(typeof window.sendNew==='function'){
+    var oS=window.sendNew;
+    window.sendNew=function(){
+      try{
+        var N=DT.newcomer, ph=-1, rq=-1;
+        (N.questions||[]).forEach(function(q,i){ if(/^phone/i.test(q.title))ph=i; if(RQ.test(q.title))rq=i; });
+        if(ph!==-1&&rq!==-1){
+          var pv=String((document.getElementById('n_'+ph)||{}).value||'').trim(), rv=String((document.getElementById('n_'+rq)||{}).value||'').trim();
+          if(!pv&&!rv){ showErr('Please give a phone number. If you have none, tick Snapchat or WhatsApp username and type it.'); return; }
+        }
+      }catch(x){}
+      return oS.apply(this,arguments);
+    };
+  }
+})();
+</script>
 </body>
 </html>

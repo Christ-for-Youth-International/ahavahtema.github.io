@@ -11,16 +11,20 @@
     Promise.all(jobs).then(done,done); setTimeout(done,4000); }
   window.AHX_REPAIR=repair;
   if(/[?&]reset\b/.test(location.search)){ repair(); return; }
-  setTimeout(function(){
-    var p=document.getElementById('pinScreen'), a=document.getElementById('appScreen');
-    if((p&&p.offsetHeight)||(a&&a.offsetHeight))return;
+  // V90: any of the app's screens on show (sign-in, the app, the report form, the details page) means it opened.
+  function opened(){ return ['pinScreen','appScreen','formScreen','detailsScreen'].some(function(id){ var x=document.getElementById(id); return x&&x.offsetHeight>0; }); }
+  function check(){
+    if(opened())return;
+    if(document.hidden){ document.addEventListener('visibilitychange',function w(){ if(!document.hidden){ document.removeEventListener('visibilitychange',w); setTimeout(check,15000); } }); return; }
     var d=document.createElement('div');
     d.style.cssText='position:fixed;inset:0;z-index:99999;background:#0E1512;color:#E8EFEA;font:16px system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center';
     d.innerHTML='<b style="font-size:19px">Ahavah is taking long to open</b><span style="color:#9DB0A5;max-width:320px">Check your internet, then try again. If it keeps happening, tap Repair: it clears the app\u2019s copy on this phone (nothing in the Sheet is touched).</span>'+
       '<button style="min-height:48px;padding:0 22px;border-radius:999px;border:0;background:#5FD3A0;color:#0B1A13;font-weight:800;font-size:16px" onclick="location.reload()">Try again</button>'+
       '<button style="min-height:44px;padding:0 22px;border-radius:999px;border:1px solid #5FD3A0;background:transparent;color:#5FD3A0;font-weight:700;font-size:15px" onclick="AHX_REPAIR()">Repair the app</button>';
     (document.body||document.documentElement).appendChild(d);
-  },15000);
+    var t=setInterval(function(){ if(opened()){ clearInterval(t); if(d.parentNode)d.remove(); } },1000);   // it opened after all: the message goes
+  }
+  setTimeout(check,20000);
 })();
 </script>
 <script>if(/[?&]page=details\b/.test(location.search))location.replace('details.html'+location.search);</script>
@@ -7613,7 +7617,7 @@ window.AHX=(function(){
   function first(n){ return String(n||'').split(' ')[0]; }
   function snapBtn(h){ return h?'<a class="ahx5-wa" style="background:#FFFC00;color:#111" href="https://www.snapchat.com/add/'+encodeURIComponent(h)+'" target="_blank" rel="noopener" aria-label="Snapchat '+e5(h)+'">Snap</a>':''; }
   function waBtn(num,name){ if(!num)return ''; var u='https://wa.me/'+num; try{ if(typeof waLink==='function')u=waLink(num,'hello',name)||u; }catch(e){}
-    return '<a class="ahx5-wa" href="'+e5(u)+'" target="_blank" rel="noopener" aria-label="WhatsApp '+e5(name)+'">WhatsApp</a>'; }
+    return '<a class="ahx5-wa" href="'+e5(u)+'" target="_blank" rel="noopener" aria-label="Text '+e5(name)+'" data-ahx90name="'+e5(name)+'">Text</a>'; }
 
   var st=document.createElement('style');
   st.textContent=
@@ -7654,7 +7658,7 @@ window.AHX=(function(){
   }
 
   /* ---------------- a leader's Home ---------------- */
-  var MY=null, MY_LOADING=false, MY_FAILED=false, OPENC='', NEEDALL=false, MYFU_ALL=false;
+  var MY=null, MY_LOADING=false, MY_FAILED=false, OPENC='', NEEDALL=false, MYFU_ALL=false; var OPENR='';
   function mount(){
     var rep=document.getElementById('homeReport'); if(!rep)return false;
     if(!document.getElementById('ahxMyTop')){ var t=document.createElement('div'); t.id='ahxMyTop'; rep.parentNode.insertBefore(t,rep); }
@@ -7712,7 +7716,10 @@ window.AHX=(function(){
       list.map(function(p){
         return '<div class="ahx5-row"><span><b style="font-size:14.5px">'+e5(p.name)+'</b>'+(p.reached?' <span class="ahx5-pill ok" style="padding:2px 8px;font-size:11px">Reached</span>':'')+(p.six?' <span class="ahx5-pill warn" style="padding:2px 8px;font-size:11px">Six weeks</span>':'')+
           '<small>'+e5([p.stage,p.groups].filter(Boolean).join(' · '))+(p.wa?'':' · no number')+'</small></span>'+
-          '<span style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">'+waBtn(p.wa,p.name)+snapBtn(p.snap)+(p.reached?'':'<button type="button" class="ahx5-btn" style="background:var(--mint);color:var(--on-mint)" onclick="AHX_MY.called(\''+q5(p.name)+'\')">Called</button><button type="button" class="ahx5-btn" style="background:var(--mint);color:var(--on-mint)" onclick="AHX_MY.called(\''+q5(p.name)+'\',\'t\')">Texted</button>')+'</span></div>';
+          // V90: Call and Text reach the person (Text offers WhatsApp or Snapchat when they have both); Report says it is done.
+          '<span style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">'+(p.wa?'<a class="ahx5-wa" href="tel:+'+e5(p.wa)+'" data-ahx90name="'+e5(p.name)+'">Call</a>':'')+(p.wa?waBtn(p.wa,p.name):(p.snap?'<a class="ahx5-wa" href="https://www.snapchat.com/add/'+encodeURIComponent(p.snap)+'" target="_blank" rel="noopener" data-ahx90name="'+e5(p.name)+'">Text</a>':''))+
+          (p.reached?'':'<button type="button" class="ahx5-btn" style="background:var(--mint);color:var(--on-mint)" onclick="AHX_MY.report(\''+q5(p.name)+'\')" aria-expanded="'+(OPENR===p.name)+'">Report</button>')+'</span></div>'+
+          (OPENR===p.name&&!p.reached?'<div class="ahx90rep" role="group" aria-label="How you reached them"><span>How did you reach '+e5(String(p.name).split(' ')[0])+'?</span><button type="button" onclick="AHX_MY.called(\''+q5(p.name)+'\')">I called</button><button type="button" onclick="AHX_MY.called(\''+q5(p.name)+'\',\'t\')">I texted</button></div>':'');
       }).join('')+(f.people.length>list.length?'<button type="button" class="linkcenter" onclick="AHX_MY.fuAll()">Show all '+f.people.length+'</button>':'')+'</div>';
   }
   window.AHX_MYFUCARD=function(){ return MY?myFuCard(false):''; };
@@ -7836,12 +7843,14 @@ window.AHX=(function(){
     // V88: how = 't' for a text message (WhatsApp or SMS), anything else for a call. Both count as followed up.
     called:function(name,how){
       var p=MY&&MY.myFu&&MY.myFu.people.filter(function(x){ return x.name===name; })[0]; if(!p||p.reached)return;
-      var o=how==='t'?'Texted':'Called';
+      var o=how==='t'?'Texted':'Called'; OPENR='';
       p.reached=true; p.how=o; MY.myFu.reached++; draw(); try{ if(window.AHX_FUTOP)AHX_FUTOP(); }catch(e){} try{ if(window.AHX88_PERSON)AHX88_PERSON(); }catch(e){}
       var undo=function(m){ p.reached=false; p.how=''; MY.myFu.reached--; draw(); try{ if(window.AHX88_PERSON)AHX88_PERSON(); }catch(e){} alert(m); };
       google.script.run.withSuccessHandler(function(r){ if(!r||r.error){ undo((r&&r.error)||'Not saved.'); return; } toast('Saved: '+name+' · '+o.toLowerCase()); })
         .withFailureHandler(function(){ undo('That was not saved. Check your connection and try again.'); }).markMyFollowUpV65(PIN,name,o);
     },
+    report:function(name){ OPENR=(OPENR===name?'':name); draw(); try{ if(window.AHX_FUTOP)AHX_FUTOP(); }catch(e){} },
+    mineByWa:function(d){ d=String(d||''); return (MY&&MY.myFu&&MY.myFu.people.filter(function(x){ return x.wa&&String(x.wa)===d; })[0])||null; },
     mine:function(name){ var k=String(name||'').toLowerCase(); return (MY&&MY.myFu&&MY.myFu.people.filter(function(x){ return String(x.name).toLowerCase()===k; })[0])||null; },
     people:function(){ PEOPLE_MINE=true; try{ setPeopleFilter('all'); }catch(e){ showView('people'); } },
     go:function(id){ var x=document.getElementById(id); if(x)x.scrollIntoView({behavior:'smooth',block:'start'}); }
@@ -10597,7 +10606,7 @@ window.AHX=(function(){
     var own=box.querySelector('button[onclick*="PERSON_ASK=\'fu\'"],button[onclick*="PERSON_ASK=\'gq\'"]');
     if(!p||(own&&!p.reached)){ if(old)old.remove(); return; }
     var h=p.reached?'<b>Followed up this week</b><span class="ok">✓ '+e(p.how||'Done')+'</span>'
-      :'<b>Followed up '+e(String(p.name).split(' ')[0])+' this week?</b><span class="bt"><button type="button" onclick="AHX_MY.called(\''+String(p.name).replace(/\\/g,'\\\\').replace(/'/g,"\\'")+'\')">Called</button><button type="button" onclick="AHX_MY.called(\''+String(p.name).replace(/\\/g,'\\\\').replace(/'/g,"\\'")+'\',\'t\')">Texted</button></span>';
+      :'<b>Reached '+e(String(p.name).split(' ')[0])+' this week? Report it</b><span class="bt"><button type="button" onclick="AHX_MY.called(\''+String(p.name).replace(/\\/g,'\\\\').replace(/'/g,"\\'")+'\')">I called</button><button type="button" onclick="AHX_MY.called(\''+String(p.name).replace(/\\/g,'\\\\').replace(/'/g,"\\'")+'\',\'t\')">I texted</button></span>';
     if(!old){ old=document.createElement('div'); old.id='ahx88fu'; old.setAttribute('role','group'); old.setAttribute('aria-label','Follow-up this week');
       var act=box.querySelector('.pact'); if(act&&act.parentNode)act.parentNode.insertBefore(old,act.nextSibling); else box.insertBefore(old,box.firstChild); }
     if(old.__h!==h){ old.innerHTML=h; old.__h=h; }
@@ -10632,7 +10641,10 @@ window.AHX=(function(){
   var st=document.createElement('style');
   st.textContent='#ahx89h{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0 0}'+
     '#ahx89h a,#ahx89h button{min-height:44px;padding:0 16px;border-radius:22px;border:0;font:inherit;font-weight:800;display:inline-flex;align-items:center;gap:6px;cursor:pointer;text-decoration:none}'+
-    '#ahx89h .snap{background:#FFFC00;color:#111}#ahx89h .wau{background:var(--raised2,rgba(127,127,127,.14));color:var(--ink,inherit)}';
+    '#ahx89h .snap{background:#FFFC00;color:#111}#ahx89h .wau{background:var(--raised2,rgba(127,127,127,.14));color:var(--ink,inherit)}'+
+    '#ahx89h .ed{background:transparent;color:var(--mint);border:1px dashed var(--mint)}#ahx89h .hed{width:100%;display:flex;flex-direction:column;gap:10px;padding:12px;border-radius:16px;background:var(--raised2,rgba(127,127,127,.12))}'+
+    '#ahx89h .hed label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:700}#ahx89h .hed input{min-height:44px}#ahx89h .hed p{margin:0;font-size:12.5px;opacity:.75}#ahx89h .hed .er{color:var(--bad,#e5484d);opacity:1}'+
+    '#ahx89h .hb{display:flex;gap:8px}#ahx89h .sv{background:var(--mint);color:var(--on-mint)}';
   document.head.appendChild(st);
 
   var H={}, ASK={};
@@ -10645,17 +10657,39 @@ window.AHX=(function(){
     var x=H[k]||fromHome(nm);
     if(!H[k]&&!ASK[k]&&pin()){
       ASK[k]=1;
-      google.script.run.withSuccessHandler(function(r){ H[k]=(r&&!r.error)?{snap:r.snap||'',waUser:r.waUser||''}:{snap:'',waUser:''}; row(); })
+      google.script.run.withSuccessHandler(function(r){ H[k]=(r&&!r.error)?{snap:r.snap||'',waUser:r.waUser||'',can:!r.none}:{snap:'',waUser:''}; row(); })
         .withFailureHandler(function(){ ASK[k]=0; }).getHandlesV89(pin(),nm);
     }
-    if(!x||(!x.snap&&!x.waUser)){ if(old)old.remove(); return; }
-    var h=(x.snap?'<a class="snap" target="_blank" rel="noopener" href="https://www.snapchat.com/add/'+encodeURIComponent(x.snap)+'">Snapchat · '+e(x.snap)+'</a>':'')+
-      (x.waUser?'<button type="button" class="wau" data-u="'+e(x.waUser)+'">WhatsApp username: '+e(x.waUser)+' · Copy</button>':'');
+    var can=!!(H[k]&&H[k].can);
+    if(!x||(!x.snap&&!x.waUser&&!can)){ if(old)old.remove(); return; }
+    var h=EDIT===k?editHtml(x):(x.snap?'<a class="snap" target="_blank" rel="noopener" href="https://www.snapchat.com/add/'+encodeURIComponent(x.snap)+'">Snapchat · '+e(x.snap)+'</a>':'')+
+      (x.waUser?'<button type="button" class="wau" data-u="'+e(x.waUser)+'">WhatsApp username: '+e(x.waUser)+' · Copy</button>':'')+
+      (can?'<button type="button" class="ed" data-ed="1">'+(x.snap||x.waUser?'Change':'Add Snapchat or WhatsApp username')+'</button>':'');
     if(!old){ old=document.createElement('div'); old.id='ahx89h';
       var act=box.querySelector('.pact'); if(act&&act.parentNode)act.parentNode.insertBefore(old,act.nextSibling); else box.insertBefore(old,box.firstChild);
-      old.addEventListener('click',function(ev){ var b=ev.target.closest('button[data-u]'); if(!b)return; var u=b.getAttribute('data-u');
+      old.addEventListener('click',function(ev){
+        if(ev.target.closest('button[data-ed]')){ EDIT=String(nameNow()).toLowerCase(); old.__h=''; row(); var f=old.querySelector('input'); if(f)try{ f.focus(); }catch(y){} return; }
+        if(ev.target.closest('button[data-cancel]')){ EDIT=''; old.__h=''; row(); return; }
+        if(ev.target.closest('button[data-save]')){ saveEdit(old); return; }
+        var b=ev.target.closest('button[data-u]'); if(!b)return; var u=b.getAttribute('data-u');
         try{ navigator.clipboard.writeText(u).then(function(){ try{ showToast('Copied: '+u+' · paste it in WhatsApp search'); }catch(x){} }); }catch(x){} }); }
     if(old.__h!==h){ old.innerHTML=h; old.__h=h; }
+  }
+  // V91: leaders add or fix the usernames themselves (saved straight to People).
+  var EDIT='';
+  function editHtml(x){
+    return '<div class="hed"><label>Snapchat username<input data-f="snap" value="'+e(x.snap||'')+'" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="e.g. kofi_b"></label>'+
+      '<label>WhatsApp username<input data-f="wa" value="'+e(x.waUser||'')+'" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="e.g. kofi"></label>'+
+      '<p>Leave a box empty to remove it. Saved straight to People.</p><div class="hb"><button type="button" class="sv" data-save="1">Save</button><button type="button" class="wau" data-cancel="1">Cancel</button></div><p class="er" hidden></p></div>';
+  }
+  function saveEdit(box){
+    var nm=nameNow(), k=String(nm).toLowerCase(), sn=box.querySelector('input[data-f="snap"]').value.trim(), wu=box.querySelector('input[data-f="wa"]').value.trim();
+    var btn=box.querySelector('button[data-save]'), er=box.querySelector('.er'); btn.disabled=true; btn.textContent='Saving…'; er.hidden=true;
+    google.script.run.withSuccessHandler(function(r){
+      if(!r||r.error){ btn.disabled=false; btn.textContent='Save'; er.textContent=(r&&r.error)||'Not saved. Please try again.'; er.hidden=false; return; }
+      H[k]={snap:r.snap||'',waUser:r.waUser||'',can:true}; EDIT=''; box.__h=''; row();
+      try{ if(window.AHX90_RELOAD)AHX90_RELOAD(); }catch(y){} try{ showToast('Saved for '+nm); }catch(y){}
+    }).withFailureHandler(function(){ btn.disabled=false; btn.textContent='Save'; er.textContent='Not saved. Check your connection and try again.'; er.hidden=false; }).saveHandlesV91(pin(),nm,sn,wu);
   }
   window.AHX89_PERSON=row;
   if(typeof window.drawPerson==='function'){
@@ -10675,6 +10709,236 @@ window.AHX=(function(){
   }
   document.addEventListener('visibilitychange',function(){ if(!document.hidden){ LAST=0; try{ localStorage.removeItem('ahx89seen'); }catch(x){} setTimeout(seen,1500); } });
   setInterval(function(){ try{ seen(); }catch(x){} },5000);
+})();
+</script>
+<script>
+/* ===== V90 (1 Dec 2026) =====
+ * 1. CALL OR TEXT. Every "WhatsApp" button to a person reads "Text". For someone who also has Snapchat or a WhatsApp
+ *    username, Text opens a small choice: WhatsApp, Snapchat, or copy their WhatsApp username.
+ * 2. REPORT. Reaching someone and reporting it are two steps. After you Call or Text one of your own people and come
+ *    back to the app, it asks "Did you reach them?" (I called / I texted / Not yet). The Report button does the same.
+ * 3. FIRST TIMERS: one question, "Other ways to reach you": tick Snapchat and/or WhatsApp username, type each.
+ * 4. OPENING: Home stays still while it is put together (a soft placeholder), then shows once, settled.
+ * 5. A crisper look on screen (never on printed pages).
+ */
+(function(){
+  function e(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
+  function pin(){ return (typeof PIN!=='undefined'&&PIN)?PIN:''; }
+  function first(n){ return String(n||'').split(' ')[0]; }
+  var st=document.createElement('style');
+  st.textContent='@media screen{'+
+    /* the sheet */
+    '#ahx90sheet{position:fixed;inset:0;z-index:9000;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.42);animation:ahx90fade .18s ease-out}'+
+    '#ahx90sheet .sh{width:100%;max-width:520px;background:var(--surface,var(--card,#17211C));color:var(--text,inherit);border-radius:24px 24px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -10px 40px rgba(0,0,0,.35);animation:ahx90rise .24s cubic-bezier(.2,.8,.2,1)}'+
+    '#ahx90sheet .gr{width:40px;height:5px;border-radius:3px;background:rgba(127,127,127,.35);margin:0 auto 12px}'+
+    '#ahx90sheet h3{margin:0 0 4px;font-size:18px;font-weight:800}#ahx90sheet p{margin:0 0 14px;font-size:13.5px;opacity:.75}'+
+    '#ahx90sheet .op{display:flex;align-items:center;gap:12px;width:100%;min-height:54px;margin:0 0 8px;padding:0 16px;border-radius:16px;border:0;font:inherit;font-size:16px;font-weight:800;cursor:pointer;text-align:left;background:var(--raised2,rgba(127,127,127,.14));color:inherit}'+
+    '#ahx90sheet .op.wa{background:#25D366;color:#06210f}#ahx90sheet .op.sn{background:#FFFC00;color:#111}#ahx90sheet .op.pr{background:var(--mint);color:var(--on-mint)}'+
+    '#ahx90sheet .op small{display:block;font-weight:600;font-size:12.5px;opacity:.75}#ahx90sheet .x{background:transparent;text-align:center;justify-content:center;font-weight:700;opacity:.8}'+
+    '.ahx90rep{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:-2px 0 10px;padding:10px 12px;border-radius:14px;background:var(--mint-tint,rgba(95,211,160,.12))}'+
+    '.ahx90rep span{flex:1 1 150px;font-size:13.5px;font-weight:700}.ahx90rep button{min-height:40px;padding:0 14px;border-radius:999px;border:0;background:var(--mint);color:var(--on-mint);font:inherit;font-weight:800;font-size:13.5px;cursor:pointer}'+
+    /* first timers: other ways to reach you */
+    '.ahx90reach .tk{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}.ahx90reach .tk label{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--line,rgba(127,127,127,.3));font-weight:700;cursor:pointer}'+
+    '.ahx90reach .tk label.on{background:var(--mint-tint,rgba(95,211,160,.14));border-color:var(--mint)}.ahx90reach .fx{margin-top:6px}.ahx90reach .fx input{width:100%}'+
+    /* opening: hold still, then show once */
+    '#view-dashboard.ahx90-settle>*:not(.ahx90skel){opacity:0!important}'+
+    '.ahx90skel{display:flex;flex-direction:column;gap:12px;padding:4px 0}.ahx90skel i{display:block;height:92px;border-radius:22px;background:linear-gradient(100deg,rgba(127,127,127,.10) 30%,rgba(127,127,127,.20) 50%,rgba(127,127,127,.10) 70%);background-size:300% 100%;animation:ahx90sh 1.2s linear infinite}'+
+    '.ahx90skel i:nth-child(1){height:72px}.ahx90skel i:nth-child(3){height:140px}'+
+    '#view-dashboard.ahx90-in>.card,#view-dashboard.ahx90-in>div>.card{animation:ahx90up .42s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--ahx90i,0)*45ms)}'+
+    /* crisper look */
+    '#appScreen .card{border:1px solid rgba(127,127,127,.10);box-shadow:inset 0 1px 0 rgba(255,255,255,.045),0 12px 32px -18px rgba(0,0,0,.45)}'+
+    '#appScreen .ahx5-count,#appScreen .ahx5-pill{font-variant-numeric:tabular-nums}'+
+    '#appScreen button,#appScreen .ahx5-wa,#appScreen .btnlike,#appScreen .actbtn{transition:transform .12s ease,filter .12s ease,background-color .2s ease}'+
+    '#appScreen button:active,#appScreen .ahx5-wa:active,#appScreen .btnlike:active,#appScreen .actbtn:active{transform:scale(.97);filter:brightness(1.06)}'+
+    '#appScreen{background-image:radial-gradient(900px 340px at 50% -160px,rgba(95,211,160,.10),transparent 70%);background-repeat:no-repeat}'+
+    '@keyframes ahx90up{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}'+
+    '@keyframes ahx90fade{from{opacity:0}to{opacity:1}}@keyframes ahx90rise{from{transform:translateY(30px)}to{transform:none}}@keyframes ahx90sh{from{background-position:100% 0}to{background-position:0 0}}'+
+    '@media (prefers-reduced-motion:reduce){#view-dashboard.ahx90-in>.card,#view-dashboard.ahx90-in>div>.card,#ahx90sheet,#ahx90sheet .sh{animation:none!important}.ahx90skel i{animation:none}}'+
+    '}';
+  document.head.appendChild(st);
+
+  /* ---------- who can be texted how ---------- */
+  var MAPW={}, MAPN={}, LOADED='';
+  function setMap(list){ MAPW={}; MAPN={}; (list||[]).forEach(function(p){ if(p.wa)MAPW[String(p.wa)]=p; MAPN[String(p.name).toLowerCase()]=p; }); }
+  try{ var c=JSON.parse(localStorage.getItem('ahx90map')||'null'); if(c&&c.people)setMap(c.people); }catch(x){}
+  function loadMap(){
+    var p=pin(); if(!p||LOADED===p)return; LOADED=p;
+    google.script.run.withSuccessHandler(function(r){ if(r&&r.people){ setMap(r.people); try{ localStorage.setItem('ahx90map',JSON.stringify({people:r.people})); }catch(x){} } })
+      .withFailureHandler(function(){ LOADED=''; }).getContactMapV90(p);
+  }
+  window.AHX90_RELOAD=function(){ LOADED=''; try{ localStorage.removeItem('ahx90map'); }catch(x){} loadMap(); };
+  function myPeople(){ try{ var M=window.AHX_MY&&AHX_MY.mine; return M; }catch(x){ return null; } }
+  function nameForDigits(d){
+    if(MAPW[d])return MAPW[d].name;
+    try{ var el=document.querySelector('[data-ahx90name][href*="'+d+'"]'); if(el)return el.getAttribute('data-ahx90name'); }catch(x){}
+    return '';
+  }
+
+  // The person a phone link in a list belongs to: the row's "open this person" name, else its bold name.
+  function nameNear(el){
+    var n=el, k=0;
+    while(n&&n!==document.body&&k++<3){
+      var o=n.querySelector&&n.querySelector('[onclick*="openPerson"]'), oc=o?o.getAttribute('onclick')||'':'';
+      if(!o&&n.getAttribute&&/openPerson/.test(n.getAttribute('onclick')||''))oc=n.getAttribute('onclick');
+      var m=oc.match(/openPerson\(\s*'((?:[^'\\]|\\.)*)'/); if(m)return m[1].replace(/\\'/g,"'");
+      n=n.parentNode;
+    }
+    var r=el.closest('.irow,.ahx5-row,.row,li'), b=r&&r.querySelector('b'); return b?b.textContent.trim():'';
+  }
+  /* ---------- the sheet ---------- */
+  function close(){ var s=document.getElementById('ahx90sheet'); if(s)s.remove(); }
+  function sheet(title,sub,opts){
+    close();
+    var s=document.createElement('div'); s.id='ahx90sheet'; s.setAttribute('role','dialog'); s.setAttribute('aria-modal','true'); s.setAttribute('aria-label',title);
+    s.innerHTML='<div class="sh"><div class="gr"></div><h3>'+e(title)+'</h3>'+(sub?'<p>'+e(sub)+'</p>':'')+
+      opts.map(function(o,i){ return '<button type="button" class="op '+(o.cls||'')+'" data-i="'+i+'">'+o.html+'</button>'; }).join('')+
+      '<button type="button" class="op x" data-i="-1">Cancel</button></div>';
+    s.addEventListener('click',function(ev){
+      if(ev.target===s){ close(); return; }
+      var b=ev.target.closest('button[data-i]'); if(!b)return; var i=+b.getAttribute('data-i'); close(); if(i>=0&&opts[i].go)opts[i].go();
+    });
+    document.body.appendChild(s);
+    var f=s.querySelector('.op'); if(f)try{ f.focus(); }catch(x){}
+  }
+  document.addEventListener('keydown',function(ev){ if(ev.key==='Escape')close(); });
+
+  /* ---------- reached them? (after Call or Text) ---------- */
+  var PEND=null;
+  function remember(name,how){ if(!name)return; PEND={name:name,how:how,at:Date.now()}; try{ sessionStorage.setItem('ahx90pend',JSON.stringify(PEND)); }catch(x){} }
+  try{ PEND=JSON.parse(sessionStorage.getItem('ahx90pend')||'null'); }catch(x){}
+  function askReached(){
+    var p=PEND; if(!p||Date.now()-p.at>3*3600000){ PEND=null; return; }
+    if(Date.now()-p.at<2500)return;                         // came straight back: nothing happened yet
+    var M=myPeople(), me=M&&M(p.name), A=window.AHX_ACCESS||{};
+    // V91: anyone who may record follow-ups (Follow-up tab) is asked too, not only for their own people.
+    var other=!me&&typeof window.fuMark==='function'&&(A.master||(A.areas&&A.areas.followup));
+    if((!me&&!other)||(me&&me.reached)){ PEND=null; try{ sessionStorage.removeItem('ahx90pend'); }catch(x){} return; }
+    PEND=null; try{ sessionStorage.removeItem('ahx90pend'); }catch(x){}
+    var call=p.how==='call', who=me?me.name:p.name;
+    function save(t){ if(me)AHX_MY.called(who,t?'t':''); else { try{ window.fuMark(who,t?'Texted':'Called','',A.name||''); }catch(x){ alert('That was not saved. Open Follow-up and tap Called or texted.'); } } }
+    var opts=[{cls:call?'pr':'',html:'I called '+e(first(p.name))+'<small>Saved as Called this week</small>',go:function(){ save(false); }},
+              {cls:call?'':'pr',html:'I texted '+e(first(p.name))+'<small>Saved as Texted this week</small>',go:function(){ save(true); }},
+              {html:'Not yet<small>Nothing is saved</small>'}];
+    if(!call)opts=[opts[1],opts[0],opts[2]];
+    sheet('Did you reach '+first(p.name)+'?','Reporting it marks them followed up this week, with you as the one who did it.',opts);
+  }
+  document.addEventListener('visibilitychange',function(){ if(!document.hidden)setTimeout(askReached,600); });
+  window.addEventListener('focus',function(){ setTimeout(askReached,600); });
+
+  /* ---------- catching every Call and Text ---------- */
+  document.addEventListener('click',function(ev){
+    var el=ev.target.closest&&ev.target.closest('a[href^="tel:"],a[href*="wa.me/"],[onclick*="waOpen"]'); if(!el||el.__ahx90go)return;
+    var href=el.getAttribute('href')||'', oc=el.getAttribute('onclick')||'', nm=el.getAttribute('data-ahx90name')||'';
+    if(/^tel:/.test(href)){
+      var d=href.replace(/[^0-9]/g,'');
+      if(!nm&&el.id==='pCall'){ try{ nm=PERSON_REC.person.name; }catch(x){} }
+      if(!nm)nm=nameNear(el);
+      if(!nm){ var M=myPeople(); nm=nameForDigits(d); if(!nm&&M){ try{ var hit=(window.AHX_MY&&AHX_MY.mineByWa)?AHX_MY.mineByWa(d):null; if(hit)nm=hit.name; }catch(x){} } }
+      remember(nm,'call'); return;
+    }
+    var m=href.match(/wa\.me\/(\d{6,})/)||oc.match(/waOpen\(\s*'(\d{6,})'(?:\s*,\s*'([^']*)')?/); if(!m)return;
+    var digits=m[1]; if(!nm&&m[2])nm=m[2].replace(/\\'/g,"'");
+    if(!nm&&el.id==='pWa'){ try{ nm=PERSON_REC.person.name; }catch(x){} }
+    var x=MAPW[digits]||(nm&&MAPN[String(nm).toLowerCase()])||null; if(!nm&&x)nm=x.name;
+    remember(nm,'text');
+    if(!x||(!x.snap&&!x.waUser))return;                      // only WhatsApp: straight there
+    ev.preventDefault(); ev.stopImmediatePropagation();
+    var opts=[{cls:'wa',html:'WhatsApp<small>+'+e(digits)+'</small>',go:function(){
+      if(href&&/wa\.me/.test(href)){ window.open(href,'_blank','noopener'); }
+      else { el.__ahx90go=true; try{ el.click(); }finally{ el.__ahx90go=false; } }
+    }}];
+    if(x.snap)opts.push({cls:'sn',html:'Snapchat<small>'+e(x.snap)+'</small>',go:function(){ window.open('https://www.snapchat.com/add/'+encodeURIComponent(x.snap),'_blank','noopener'); }});
+    if(x.waUser)opts.push({html:'Copy WhatsApp username<small>'+e(x.waUser)+' · paste it in WhatsApp search</small>',go:function(){ try{ navigator.clipboard.writeText(x.waUser); }catch(y){} try{ showToast('Copied: '+x.waUser); }catch(y){} }});
+    sheet('Text '+first(nm||x.name),'Choose how to reach them.',opts);
+  },true);
+
+  /* ---------- "WhatsApp" -> "Text" on buttons to a person ---------- */
+  function relabel(){
+    var els=document.querySelectorAll('a[href*="wa.me/"],[onclick*="waOpen"]');
+    for(var i=0;i<els.length;i++){
+      var el=els[i]; if(el.__ahx90l)continue;
+      var href=el.getAttribute('href')||'', oc=el.getAttribute('onclick')||'';
+      if(!/wa\.me\/\d{6,}/.test(href)&&!/waOpen\(\s*'\d{6,}'/.test(oc))continue;
+      for(var n=el.firstChild;n;n=n.nextSibling){ if(n.nodeType===3&&n.nodeValue.trim()==='WhatsApp'){ n.nodeValue=n.nodeValue.replace('WhatsApp','Text'); } }
+      if(el.textContent.trim()==='WhatsApp')el.textContent='Text';
+      el.__ahx90l=true;
+    }
+  }
+
+  /* ---------- First Timers: one question, "Other ways to reach you" ---------- */
+  var RQ=/^other ways to reach you/i, KINDS=[['snap','Snapchat','Snapchat username'],['wa','WhatsApp username','WhatsApp username']];
+  function parse(v){ var o={snap:'',wa:''}, s=String(v||''); var a=s.match(/snap(?:chat)?[^:]*:\s*([^;]+)/i); if(a)o.snap=a[1].trim(); var b=s.match(/whats\s*app[^:]*:\s*([^;]+)/i); if(b)o.wa=b[1].trim(); return o; }
+  function reachWidgets(){
+    var boxes=document.querySelectorAll('#rfBody .rf-q');
+    for(var i=0;i<boxes.length;i++){
+      var box=boxes[i], lab=box.querySelector('.rf-label'); if(!lab||!RQ.test(lab.textContent.trim())||box.querySelector('.ahx90reach'))continue;
+      var inp=box.querySelector('input'); if(!inp)continue;
+      inp.type='hidden';
+      var hp=box.querySelector('.rf-help'); if(hp)hp.textContent='Not compulsory. Tick one or both, then type it in.';
+      var cur=parse(inp.value), w=document.createElement('div'); w.className='ahx90reach';
+      w.innerHTML='<div class="tk">'+KINDS.map(function(k){ var on=!!cur[k[0]]; return '<label class="'+(on?'on':'')+'"><input type="checkbox" data-k="'+k[0]+'"'+(on?' checked':'')+'> '+k[1]+'</label>'; }).join('')+'</div>'+
+        KINDS.map(function(k){ return '<div class="fx" data-f="'+k[0]+'"'+(cur[k[0]]?'':' hidden')+'><input data-v="'+k[0]+'" placeholder="Your '+k[2]+'" autocapitalize="off" autocorrect="off" spellcheck="false" value="'+e(cur[k[0]])+'"></div>'; }).join('');
+      inp.parentNode.insertBefore(w,inp.nextSibling);
+      (function(w,inp){
+        function sync(){
+          var parts=[];
+          KINDS.forEach(function(k){ var on=w.querySelector('input[data-k="'+k[0]+'"]').checked, v=w.querySelector('input[data-v="'+k[0]+'"]').value.trim().replace(/[;]/g,' ');
+            w.querySelector('[data-f="'+k[0]+'"]').hidden=!on; w.querySelector('input[data-k="'+k[0]+'"]').parentNode.classList.toggle('on',on);
+            if(on&&v)parts.push(k[2]+': '+v); });
+          inp.value=parts.join('; '); try{ rfChanged(); }catch(x){}
+        }
+        w.addEventListener('change',function(ev){ if(ev.target.matches('input[data-k]')){ sync(); if(ev.target.checked){ var f=w.querySelector('input[data-v="'+ev.target.getAttribute('data-k')+'"]'); if(f)setTimeout(function(){ try{ f.focus(); }catch(x){} },30); } } });
+        w.addEventListener('input',sync);
+      })(w,inp);
+    }
+  }
+  // V91: a first timer gives a phone number, or, if they have none, a Snapchat or WhatsApp username.
+  if(typeof window.rfValidate==='function'){
+    var oV=window.rfValidate;
+    window.rfValidate=function(){
+      var bad=oV.apply(this,arguments)||[];
+      try{
+        var sec=rfSec(), qs=sec.questions||[], ph=-1, rq=-1;
+        qs.forEach(function(q,i){ if(q.role==='phone'||/^phone number$/i.test(q.title))ph=i; if(RQ.test(q.title))rq=i; });
+        if(ph!==-1&&rq!==-1&&rfBlank(RF_ANS[qs[ph].title])&&rfBlank(RF_ANS[qs[rq].title])){
+          bad.push('Please give a phone number. If you have none, tick Snapchat or WhatsApp username under it and type it.');
+          var bx=document.getElementById('rfq_'+ph+'_box'); if(bx)bx.classList.add('bad');
+        }
+      }catch(x){}
+      return bad;
+    };
+  }
+  if(typeof window.renderRF==='function'){
+    var oRF=window.renderRF;
+    window.renderRF=function(){ var r=oRF.apply(this,arguments); try{ reachWidgets(); }catch(x){} return r; };
+  }
+
+  /* ---------- opening: hold Home still, then show it once ---------- */
+  var SETTLED=false;
+  function settle(){
+    var v=document.getElementById('view-dashboard'), app=document.getElementById('appScreen');
+    if(SETTLED||!v||!app||!app.offsetHeight)return false;
+    SETTLED=true;
+    if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)return true;
+    var sk=document.createElement('div'); sk.className='ahx90skel'; sk.setAttribute('aria-hidden','true'); sk.innerHTML='<i></i><i></i><i></i>';
+    v.insertBefore(sk,v.firstChild); v.classList.add('ahx90-settle'); v.setAttribute('aria-busy','true');
+    var t0=Date.now(), quiet=null, done=false;
+    function release(){
+      if(done)return; done=true; try{ ob.disconnect(); }catch(x){}
+      if(sk.parentNode)sk.remove(); v.classList.remove('ahx90-settle'); v.removeAttribute('aria-busy');
+      var cards=v.querySelectorAll(':scope>.card,:scope>div>.card'); for(var i=0;i<cards.length;i++)cards[i].style.setProperty('--ahx90i',Math.min(i,8));
+      v.classList.add('ahx90-in'); setTimeout(function(){ v.classList.remove('ahx90-in'); },1200);
+    }
+    function poke(){ clearTimeout(quiet); var wait=Math.max(450,700-(Date.now()-t0)); quiet=setTimeout(release,wait); }
+    var ob=new MutationObserver(function(ms){ for(var i=0;i<ms.length;i++){ if(ms[i].target!==sk&&!sk.contains(ms[i].target)){ poke(); return; } } });
+    ob.observe(v,{childList:true,subtree:true,characterData:true});
+    poke(); setTimeout(release,3500);
+    return true;
+  }
+  var tries=0, iv=setInterval(function(){ if(settle()||++tries>600)clearInterval(iv); },50);
+
+  setInterval(function(){ try{ if(pin())loadMap(); else LOADED=''; relabel(); }catch(x){} },1200);
+  try{ new MutationObserver(function(){ clearTimeout(relabel.t); relabel.t=setTimeout(relabel,60); }).observe(document.body,{childList:true,subtree:true}); }catch(x){}
 })();
 </script>
 </body>
