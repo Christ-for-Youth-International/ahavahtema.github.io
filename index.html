@@ -9723,7 +9723,7 @@ window.AHX=(function(){
     '#ahx80ov{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center}'+
     '#ahx80ov .sh{background:var(--card,#1c1f1e);color:var(--text);width:100%;max-width:520px;border-radius:22px 22px 0 0;padding:20px 18px 26px;max-height:88vh;overflow:auto}'+
     '.ahx80days{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin:12px 0}.ahx80days span{text-align:center;font-size:11.5px;color:var(--muted);font-weight:700}'+
-    '.ahx80days i{display:block;height:34px;border-radius:10px;background:var(--raised2);margin-bottom:4px}.ahx80days i.on{background:#ff9a3c;box-shadow:0 0 10px rgba(255,140,40,.6)}.ahx80days i.half{background:linear-gradient(to top,#ff9a3c 50%,var(--raised2) 50%)}.ahx80days i.today{outline:2px solid var(--mint);outline-offset:1px}'+
+    '.ahx80days i{display:block;height:34px;border-radius:10px;background:var(--raised2);margin-bottom:4px}.ahx80days i.on{background:#ff9a3c;box-shadow:0 0 10px rgba(255,140,40,.6)}.ahx80days i.half{background:linear-gradient(to top,#ff9a3c 50%,var(--raised2) 50%)}.ahx84em{display:inline-block;position:relative;line-height:1}.ahx84em.off{filter:grayscale(1);opacity:.45}.ahx84em.glow{filter:drop-shadow(0 0 10px rgba(255,140,30,.9))}.ahx84em .g{filter:grayscale(1);opacity:.4}.ahx84em .c{position:absolute;left:0;top:0;clip-path:inset(50% 0 0 0)}.ahx80days i.today{outline:2px solid var(--mint);outline-offset:1px}'+
     /* the leader Home */
     '.ahx80sec{background:var(--card);border-radius:18px;margin:0 0 10px;overflow:hidden}'+
     '.ahx80sh{display:flex;align-items:center;gap:10px;width:100%;min-height:56px;padding:10px 14px;background:transparent;border:0;color:var(--text);text-align:left;font:inherit;cursor:pointer;border-radius:0}'+
@@ -9799,11 +9799,12 @@ window.AHX=(function(){
     if(STK_BUSY||!pin()||!(isLeader()||MYd()))return;
     if(!force&&STK&&Date.now()-STK_AT<3*60000)return;
     STK_BUSY=true;
-    run().withSuccessHandler(function(r){ STK_BUSY=false; STK_AT=Date.now(); STK=(r&&!r.error&&!r.none)?r:null; fire(); })
+    run().withSuccessHandler(function(r){ STK_BUSY=false; STK_AT=Date.now(); if(r&&!r.error&&!r.none){ STK=r; try{ localStorage.setItem('ahx84stk',JSON.stringify({p:String(pin()).slice(-10),s:r})); }catch(x){} } else if(r&&r.none)STK=null; fire(); })
       .withFailureHandler(function(){ STK_BUSY=false; }).getMyStreakV80(pin());
   }
   function stkSoon(){ setTimeout(function(){ stkLoad(true); },5000); }
   function fire(){
+    if(!STK&&pin()){ try{ var c=JSON.parse(localStorage.getItem('ahx84stk')||'null'); if(c&&c.p===String(pin()).slice(-10))STK=c.s; }catch(x){} }   // V84: shown at once from this phone
     var head=document.querySelector('#view-dashboard .pagehead'), b=document.getElementById('ahx80fire');
     var show=!!(STK&&head&&P('hStreak')&&(isLeader()||MYd()));
     if(!show){ if(b)b.remove(); return; }
@@ -9856,25 +9857,21 @@ window.AHX=(function(){
       S.myfu={t:'My people to follow up',v:M.myFu.reached+' of '+M.myFu.total,c:M.myFu.reached>=M.myFu.total?'g-good':'g-warn',
         b:AHX_MYFUCARD()+'<button type="button" class="secondary full" style="margin-top:10px" onclick="showView(\'followup\')">Open Follow-up</button>'};
     }
-    // V82: my growth. Only their own work, never other leaders: where they are, why, and the next step.
+    // V84: my growth, short. Only their own work.
     var p=M.perf;
     if(p&&P('hPerf')){
-      var lw=p.lastWeek, tw=p.thisWeek||null, G=window.AHX_G?AHX_G():80, Aa=window.AHX_A?AHX_A():50, x=lw.pct;
-      var lvl=x===null||x===undefined?['Getting started','Your first full week will show here. Every task you tick and every person you reach counts.','']:
-        (x>=100?['Faithful','You did everything you were given last week. “Well done, good and faithful servant” (Matthew 25:21).','g-good']:
-        (x>=G?['Growing strong','You did most of what you were given. A little more and you are there.','g-good']:
-        (x>=Aa?['Growing','You are on your way. Pick the next task at the top and do it today.','g-warn']:
-        ['Let’s grow','A fresh week is a fresh start. One task and one call today makes a difference.','g-warn'])));
-      var why=[]; if(lw.tasks)why.push(lw.tasksDone+' of '+lw.tasks+' task'+(lw.tasks===1?'':'s')+' done'); if(lw.people)why.push(lw.reached+' of '+lw.people+' '+(lw.people===1?'person':'people')+' reached');
+      var lw=p.lastWeek, G=window.AHX_G?AHX_G():80, Aa=window.AHX_A?AHX_A():50, x=lw.pct;
+      var lvl=x===null||x===undefined?['Getting started','Your first week shows here soon.','']:
+        (x>=100?['Faithful','You did all you were given. Keep it up!','g-good']:
+        (x>=G?['Growing strong','Almost all done. Push a little more.','g-good']:
+        (x>=Aa?['Growing','Good start. Push a little more this week.','g-warn']:
+        ['Let\u2019s grow','You have tasks waiting. You can do it!','g-warn'])));
+      var lastLine=[lw.tasks?lw.tasksDone+'/'+lw.tasks+' tasks':'',lw.people?lw.reached+'/'+lw.people+' people':''].filter(Boolean).join(' · ');
       var leftT=(M.tasks||[]).filter(function(t){ return !t.done; }).length, leftP=M.myFu?Math.max(0,M.myFu.total-M.myFu.reached):0;
-      var stk=STK?(STK.streak!=null?STK.streak:0):null;
+      var nowLine=leftT||leftP?[leftT?leftT+' task'+(leftT===1?'':'s'):'',leftP?leftP+' '+(leftP===1?'person':'people'):''].filter(Boolean).join(' · ')+' to go':'All done!';
       S.grow={t:'My growth',v:lvl[0],c:lvl[2],
-        b:'<p style="margin:0 0 8px;font-size:14.5px;line-height:1.5">'+e(lvl[1])+'</p>'+
-          (why.length?'<div class="caps" style="margin:8px 0 0">Why: last week</div><p style="margin:2px 0 0;font-size:14px">'+e(why.join(' and '))+(x!==null&&x!==undefined?' ('+x+'%).':'.')+'</p>':'')+
-          '<div class="caps" style="margin:12px 0 0">Your next step this week</div><p style="margin:2px 0 0;font-size:14px">'+
-            (leftT||leftP?e([leftT?leftT+' task'+(leftT===1?'':'s')+' left':'',leftP?leftP+' '+(leftP===1?'person':'people')+' to reach':''].filter(Boolean).join(' and '))+'. They are at the top, under Needs you now.':'All done for now. Thank you!')+'</p>'+
-          (stk!==null?'<p class="muted" style="margin:10px 0 0;font-size:13px">App streak: '+stk+' day'+(stk===1?'':'s')+'. Tap the flame at the top to see how to keep it.</p>':'')+
-          '<p class="muted" style="margin:10px 0 0;font-size:12.5px">This is only about you, measured against what you were given. Nobody else sees it except the President.</p>'};
+        b:'<p style="margin:0 0 8px;font-size:15px;font-weight:700">'+e(lvl[1])+'</p>'+
+          '<div class="ahx5-grid" style="grid-template-columns:1fr 1fr"><div class="ahx5-box"><b style="font-size:17px">'+e(lastLine||'—')+'</b><small>Last week</small></div><div class="ahx5-box"><b style="font-size:17px">'+e(nowLine)+'</b><small>This week</small></div></div>'};
     }
     // how am I doing
     if(p&&P('hPerf')){
@@ -9948,7 +9945,7 @@ window.AHX=(function(){
         '<span><b>'+e(t.text)+'</b><small>'+e(t.kind==='event'?t.list+' · '+t.section+(t.due?' · '+t.due:''):'Weekly prep · '+t.section)+'</small></span></label>';
     }).join('');
     if(M.tasks.length>SHOW)h+='<button type="button" class="linkcenter" style="width:100%" onclick="AHX80.tasksAll()">'+(TASKS_ALL?'Show fewer tasks':'Show all '+M.tasks.length+' tasks ('+(M.tasks.length-SHOW)+' more)')+'</button>';
-    var TS=3, dl=TODO_ALL?M.todo:M.todo.slice(0,TS);
+    var TS=0, dl=TODO_ALL?M.todo:M.todo.slice(0,TS);
     if(M.todo.length)h+='<div class="caps" style="margin:12px 0 0">To do</div>'+dl.map(function(t,i){ return todoRow(t,i); }).join('');
     if(M.todo.length>TS)h+='<button type="button" class="linkcenter" style="width:100%" onclick="AHX80.todoAll()">'+(TODO_ALL?'Show fewer':'Show all '+M.todo.length+' to do items')+'</button>';
     if(!allT&&!M.todo.length)h+='<p class="muted" style="margin:4px 0">Nothing needs you right now.</p>';
@@ -9962,6 +9959,7 @@ window.AHX=(function(){
   }
   function starHtml(M){
     if(!P('hStar')||!M.star||!M.star.names||!M.star.names.length)return '';
+    if(isBoss()||M.starShown!==true)return '';   // V84: the President sees it on the Ministry side; leaders only when LeaderOfWeekShown = Yes
     var me=M.star.names.indexOf(M.name)!==-1;
     return '<div class="card" style="display:flex;gap:12px;align-items:center;border:1px solid var(--mint)"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="var(--mint)" stroke-width="2" stroke-linejoin="round" aria-hidden="true" style="flex:0 0 30px"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>'+
       '<span><b style="font-size:15px">'+(me?'You are leader of the week!':'Leader of the week: '+e(M.star.names.join(' and ')))+'</b><small style="display:block;font-size:12.5px;color:var(--muted)">'+M.star.pct+'% of last week’s work done'+(me?'. Thank you.':'. Can you match it this week?')+'</small></span></div>';
@@ -10003,7 +10001,7 @@ window.AHX=(function(){
   function drawTodo(){
     var v=document.getElementById('view-checks'); if(!v)return;
     var lead=isLeader(), M=MYd(), box=document.getElementById('ahx80todo');
-    document.documentElement.classList.toggle('ahx80lt',lead&&!P('todo'));
+    document.documentElement.classList.toggle('ahx80lt',lead);
     if(!lead||!M){ if(box)box.remove(); return; }
     if(!box){ box=document.createElement('div'); box.id='ahx80todo'; var hd=v.querySelector('.pagehead'); hd.parentNode.insertBefore(box,hd.nextSibling); }
     var done=M.tasks.filter(function(t){return t.done;}).length, h='<div class="card"><div class="ahx5-head"><b>My tasks this week</b>'+(M.tasks.length?'<span class="ahx5-count'+(done>=M.tasks.length?' ok':'')+'">'+done+' of '+M.tasks.length+' done</span>':'')+'</div>'+
@@ -10023,7 +10021,7 @@ window.AHX=(function(){
   var MIN_SECS=[['pulse','#ahx74pulse','This week at a glance'],['grades','#ahx77grades','Leaders’ grades'],['boss','#ahxBoss','My work and the leaders'],['ministry','#ahxMinistry','How the ministry is doing'],
     ['newp','#ahx75new','New people · first six weeks'],['ft','#ahxFT69','First timers waiting'],['needs','#needsCard','Needs you now'],['cons','#ahxConsCard','Consistent people'],['figs','#homeTiles','Figures'],['stk','#ahx83stk','Leaders\u2019 app streaks']];
   var MIN_KEYS=MIN_SECS.map(function(s){ return s[0]; });
-  var FOLD=lsG('ahx80fold',null)||{grades:1,boss:1,ministry:1,newp:1,ft:1,needs:1,cons:1,figs:1,stk:1}; if(FOLD.stk===undefined)FOLD.stk=1;
+  var FOLD=lsG('ahx84fold',null)||{pulse:1,grades:1,boss:1,ministry:1,newp:1,ft:1,needs:1,cons:1,figs:1,stk:1}; if(FOLD.stk===undefined)FOLD.stk=1;
   (function(){ var css=''; MIN_SECS.forEach(function(s){ css+='html.ahx80min.ahx80f-'+s[0]+':not(.ahx80arrm) '+s[1]+'{max-height:150px!important;overflow:hidden!important;-webkit-mask-image:linear-gradient(#000 55%,transparent);mask-image:linear-gradient(#000 55%,transparent)}'+(s[0]==='figs'?'html.ahx80min.ahx80f-figs #homeAllFigs{display:none!important}':''); });
     css+='html.ahx80min.ahx80arrm [data-ahx80min]{display:none!important}.ahx80mm{display:none}html.ahx80min:not(.ahx80arrm) .ahx80mm.has{display:block;width:100%;margin:-4px 0 12px;background:transparent;border:0;color:var(--mint);font-weight:700;font-size:14px;min-height:40px;cursor:pointer}';
     var s2=document.createElement('style'); s2.textContent=css; document.head.appendChild(s2); })();
@@ -10039,7 +10037,7 @@ window.AHX=(function(){
     var keys=ordered('min',MIN_KEYS), arr=ARR.min, vis=keys.filter(function(k){ return shown(v.querySelector(MIN_SECS[MIN_KEYS.indexOf(k)][1])); });
     keys.forEach(function(k,ix){
       var s=MIN_SECS[MIN_KEYS.indexOf(k)], el=v.querySelector(s[1]), b=document.getElementById('ahx80bar-'+k), has=shown(el);
-      if(!b){ b=document.createElement('button'); b.type='button'; b.id='ahx80bar-'+k; b.className='ahx80bar'; b.onclick=function(){ if(!ARR.min){ FOLD[k]=FOLD[k]?0:1; lsS('ahx80fold',FOLD); minTick(); } }; v.appendChild(b); }
+      if(!b){ b=document.createElement('button'); b.type='button'; b.id='ahx80bar-'+k; b.className='ahx80bar'; b.onclick=function(){ if(!ARR.min){ FOLD[k]=FOLD[k]?0:1; lsS('ahx84fold',FOLD); minTick(); } }; v.appendChild(b); }
       var o=String(10+ix*3);
       if(b.style.order!==o)b.style.order=o;
       if(el&&el.style.order!==String(11+ix*3))el.style.order=String(11+ix*3);
@@ -10048,7 +10046,7 @@ window.AHX=(function(){
       var hb=has&&arr;   // the title bars show only while arranging
       if(b.classList.contains('has')!==hb)b.classList.toggle('has',hb);
       var mm=document.getElementById('ahx80mm-'+k);
-      if(!mm){ mm=document.createElement('button'); mm.type='button'; mm.id='ahx80mm-'+k; mm.className='ahx80mm'; mm.onclick=function(){ FOLD[k]=FOLD[k]?0:1; lsS('ahx80fold',FOLD); minTick(); }; v.appendChild(mm); }
+      if(!mm){ mm=document.createElement('button'); mm.type='button'; mm.id='ahx80mm-'+k; mm.className='ahx80mm'; mm.onclick=function(){ FOLD[k]=FOLD[k]?0:1; lsS('ahx84fold',FOLD); minTick(); }; v.appendChild(mm); }
       if(mm.style.order!==String(12+ix*3))mm.style.order=String(12+ix*3);
       var tall=!!(el&&el.scrollHeight>165), mh=has&&tall;
       if(mm.classList.contains('has')!==mh)mm.classList.toggle('has',mh);
@@ -10131,21 +10129,17 @@ window.AHX=(function(){
   window.AHX80={
     streak:function(){
       var s=STK; if(!s)return;
-      var n=s.streak!=null?s.streak:s.weeks, names=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'], left=Math.max(0,s.need-s.thisWeek), half=s.half||[];
-      sheet('<div style="display:flex;align-items:center;gap:10px"><span style="font-size:34px;line-height:1">🔥</span><div><b style="font-size:20px">'+n+' day'+(n===1?'':'s')+'</b>'+
-        '<div class="muted" style="font-size:13px">Your app streak</div></div></div>'+
+      var n=s.streak!=null?s.streak:s.weeks, names=['M','T','W','T','F','S','S'], half=s.half||[];
+      function row(icon,t,v){ return '<div style="display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;background:var(--raised);margin:6px 0">'+icon+'<b style="flex:1;font-size:15px">'+t+'</b><b style="font-size:16px;color:var(--mint)">'+v+'</b></div>'; }
+      function em(st,sz){ return st==='half'?'<span class="ahx84em" style="font-size:'+sz+'px"><span class="g">🔥</span><span class="c">🔥</span></span>':'<span class="ahx84em '+(st||'')+'" style="font-size:'+sz+'px">🔥</span>'; }
+      var F=em('',26), H=em('half',26);
+      sheet('<div style="text-align:center">'+em(s.todayDone?'glow':(s.todayHalf?'half':'off'),64)+''+
+        '<b style="display:block;font-size:26px;margin-top:4px">'+n+' day'+(n===1?'':'s')+'</b>'+
+        '<div class="muted" style="font-size:13px">'+(s.todayDone?'Today is lit':(s.todayHalf?'Do one task to light today':'Do one task today'))+'</div></div>'+
         '<div class="ahx80days">'+s.days.map(function(on,i){ return '<span><i class="'+(on?'on':(half[i]?'half':''))+(i===s.today?' today':'')+'"></i>'+names[i]+'</span>'; }).join('')+'</div>'+
-        '<p style="margin:0 0 10px;font-weight:700">'+(s.todayDone?'Today’s flame is lit. Well done!':(s.todayHalf?'Half a flame today: do one task to light it fully.':'Do one task today to light today’s flame.'))+' '+
-          (left?'This week: '+s.thisWeek+' of '+s.need+' days.':'This week is safe ('+s.thisWeek+' days).')+'</p>'+
-        '<div class="caps" style="margin:12px 0 4px">How it works</div>'+
-        '<ul style="margin:0 0 8px 18px;padding:0;font-size:14px;line-height:1.6">'+
-        '<li><b>Opening the app</b> gives half a flame for the day. It does not add to your number.</li>'+
-        '<li><b>Doing a task</b> (anything real) lights the full flame and adds 1. Ten tasks in one day still count as 1 day.</li>'+
-        '<li>A day ends at midnight. Missing a day does not break your streak.</li>'+
-        '<li>Each week (Monday to Sunday) needs at least <b>'+s.need+' full days</b>. A finished week with fewer puts the streak back to 0.</li></ul>'+
-        '<div class="caps" style="margin:12px 0 4px">What counts as a task</div>'+
-        '<p style="margin:0 0 8px;font-size:14px;line-height:1.5">Tick a task, mark a person as called in Follow-up, send a report, change a person’s details or add someone to your group, mark a To do item done. The streak is there to help you serve, not to collect points for opening the app.</p>'+
-        '<p class="muted" style="margin:0;font-size:13px;line-height:1.5">The facts are on the Sheet (ChangeLog, FollowUpLog and AppVisits). Only you and the President see your streak.</p>');
+        row(H,'Open the app','½')+row(F,'Do one task','+1')+
+        row('<span style="font-size:24px">📅</span>',s.need+' days a week','keeps it')+
+        '<p class="muted" style="margin:10px 0 0;font-size:12.5px;text-align:center">Many tasks in a day still count as 1. Only you and the President see this.</p>');
     },
     stk:function(){ stkLoad(true); },
     tick:function(i,on){ if(window.AHX_MY){ AHX_MY.tick(i,on); stkSoon(); setTimeout(drawTodo,50); } },
@@ -10170,7 +10164,7 @@ window.AHX=(function(){
       ORD[side]=o; lsS('ahx80ord',ORD);
       if(side==='me')drawMe(); else minTick();
     },
-    foldAll:function(){ var all=MIN_KEYS.every(function(k){ return FOLD[k]; }); MIN_KEYS.forEach(function(k){ FOLD[k]=all?0:1; }); lsS('ahx80fold',FOLD); minTick(); },
+    foldAll:function(){ var all=MIN_KEYS.every(function(k){ return FOLD[k]; }); MIN_KEYS.forEach(function(k){ FOLD[k]=all?0:1; }); lsS('ahx84fold',FOLD); minTick(); },
     add:function(gi,pi,btn){
       var M=MYd(), g=M&&M.could[gi], p=g&&g.people[pi]; if(!p)return;
       function go(replace){
@@ -10198,7 +10192,7 @@ window.AHX=(function(){
     try{
       if(!pin()){ STK=null; var b=document.getElementById('ahx80fire'); if(b)b.remove(); return; }
       ordLoad(); stkLoad(false); fire(); leaderBar(); watchMe(); minTick(); community();
-      if(typeof CURRENT_VIEW!=='undefined'&&CURRENT_VIEW==='checks')drawTodo(); else document.documentElement.classList.toggle('ahx80lt',isLeader()&&!P('todo'));
+      if(typeof CURRENT_VIEW!=='undefined'&&CURRENT_VIEW==='checks')drawTodo(); else document.documentElement.classList.toggle('ahx80lt',isLeader());
     }catch(x){}
   },900);
 })();
@@ -10218,12 +10212,13 @@ window.AHX=(function(){
 
   var st=document.createElement('style');
   st.textContent=
-    '#ahx80fire{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-width:46px;height:46px;padding:0 7px;margin:0 6px 0 auto;border-radius:999px;background:#fff;color:#3f4442;border:1.5px solid rgba(0,0,0,.08);box-shadow:0 2px 8px rgba(0,0,0,.2);font-size:13px;font-weight:800;line-height:1;cursor:pointer}'+
-    '#ahx80fire svg{display:none}#ahx80fire span{font-size:13px;line-height:1}'+
-    '#ahx80fire::before{content:"";display:block;width:20px;height:22px;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%225.5%201.3%2013%2019.6%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23D5D9D7%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23BFC4C2%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath%20fill%3D%22url%28%23g%29%22%20d%3D%22M12%201.8c.5%202.9-.6%204.6-2%206.2C8.4%209.8%206.5%2011.7%206.5%2014.9A5.5%205.5%200%200012%2020.4a5.5%205.5%200%20005.5-5.5c0-2.4-1-4.3-2.4-5.8-.2%201.5-.9%202.6-2.1%203.1.5-3.8-.1-7.2-1-10.4z%22/%3E%3Cpath%20fill%3D%22%23fff%22%20d%3D%22M12%2012.6c.9%201%201.9%202%201.9%203.5a1.9%201.9%200%2001-3.8%200c0-1.5%201-2.5%201.9-3.5z%22/%3E%3C/svg%3E") no-repeat center/contain}'+
-    '#ahx80fire.half::before{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%225.5%201.3%2013%2019.6%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23D5D9D7%22/%3E%3Cstop%20offset%3D%22.52%22%20stop-color%3D%22%23D5D9D7%22/%3E%3Cstop%20offset%3D%22.52%22%20stop-color%3D%22%23FF9A2A%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23FF5A1F%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath%20fill%3D%22url%28%23g%29%22%20d%3D%22M12%201.8c.5%202.9-.6%204.6-2%206.2C8.4%209.8%206.5%2011.7%206.5%2014.9A5.5%205.5%200%200012%2020.4a5.5%205.5%200%20005.5-5.5c0-2.4-1-4.3-2.4-5.8-.2%201.5-.9%202.6-2.1%203.1.5-3.8-.1-7.2-1-10.4z%22/%3E%3Cpath%20fill%3D%22%23fff%22%20d%3D%22M12%2012.6c.9%201%201.9%202%201.9%203.5a1.9%201.9%200%2001-3.8%200c0-1.5%201-2.5%201.9-3.5z%22/%3E%3C/svg%3E")}'+
-    '#ahx80fire.full::before{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%225.5%201.3%2013%2019.6%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23FFB020%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23FF5A1F%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath%20fill%3D%22url%28%23g%29%22%20d%3D%22M12%201.8c.5%202.9-.6%204.6-2%206.2C8.4%209.8%206.5%2011.7%206.5%2014.9A5.5%205.5%200%200012%2020.4a5.5%205.5%200%20005.5-5.5c0-2.4-1-4.3-2.4-5.8-.2%201.5-.9%202.6-2.1%203.1.5-3.8-.1-7.2-1-10.4z%22/%3E%3Cpath%20fill%3D%22%23fff%22%20d%3D%22M12%2012.6c.9%201%201.9%202%201.9%203.5a1.9%201.9%200%2001-3.8%200c0-1.5%201-2.5%201.9-3.5z%22/%3E%3C/svg%3E");animation:ahx81glow 1.8s ease-in-out infinite}'+
-    '#ahx80fire.none span{color:#8a908d}'+
+    '#view-dashboard .pagehead #ahx80fire,#ahx80fire{display:inline-flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;flex:0 0 auto!important;position:relative!important;gap:0!important;min-width:46px!important;width:auto!important;max-width:72px!important;height:46px!important;min-height:46px!important;padding:0 6px!important;margin:0 6px 0 auto!important;border-radius:999px!important;background:#fff!important;color:#3f4442!important;border:1.5px solid rgba(0,0,0,.08)!important;box-shadow:0 2px 8px rgba(0,0,0,.2)!important;font-size:12.5px!important;font-weight:800!important;line-height:1!important;cursor:pointer;transform:none!important;transition:none!important}'+
+    '#ahx80fire svg{display:none!important}#ahx80fire span{font-size:12.5px!important;line-height:1!important;margin-top:1px}'+
+    '#ahx80fire::before{content:"🔥";display:block;font-size:20px;line-height:22px;height:22px;background:none!important;filter:grayscale(1);opacity:.45}'+
+    '#ahx80fire.full::before{filter:drop-shadow(0 0 5px rgba(255,140,30,.85));opacity:1;animation:ahx84glow 2.4s ease-in-out infinite}'+
+    '#ahx80fire.half::after{content:"🔥";position:absolute;top:5px;left:50%;transform:translateX(-50%);font-size:20px;line-height:22px;height:22px;clip-path:inset(50% 0 0 0)}'+
+    '@keyframes ahx84glow{0%,100%{filter:drop-shadow(0 0 3px rgba(255,140,30,.6))}50%{filter:drop-shadow(0 0 8px rgba(255,150,40,1))}}'+
+    '#ahx80fire.none span{color:#8a908d!important}'+
     '@keyframes ahx81glow{0%,100%{filter:drop-shadow(0 0 2px rgba(255,120,20,.55));transform:scale(1)}50%{filter:drop-shadow(0 0 8px rgba(255,140,30,.95));transform:scale(1.08)}}'+
     '#ahx78open img.ahx81logo{width:64px;height:64px;border-radius:16px;object-fit:cover;margin-bottom:6px}'+
     '.ahx81pick{position:relative}.ahx81list{margin-top:6px;border:1px solid var(--line2,rgba(127,127,127,.3));border-radius:14px;overflow:hidden;background:var(--card)}'+
@@ -10355,13 +10350,7 @@ window.AHX=(function(){
     google.script.run.withSuccessHandler(function(r){ if(r&&r.error){ alert(r.error==='wrong_pin'?'Only the President can set this.':r.error); return; } try{ showToast(v?'Community link saved':'Community link removed'); }catch(x){} try{ AHX75.reload(); }catch(x){} })
       .withFailureHandler(function(){ alert('Not saved. Check your connection and try again.'); }).updateSetting(pin(),'CommunityLink',v);
   };
-  setInterval(function(){
-    var box=document.getElementById('ahx75new'), N=window.AHX75&&AHX75.data&&AHX75.data(), A=window.AHX_ACCESS;
-    if(!box||!N||!A||!A.master)return;
-    var b=box.querySelector('.ahx82link'), want=N.community?'Change the WhatsApp community link':'Add your WhatsApp community link (so “Invite to the community” appears)';
-    if(!b){ b=document.createElement('button'); b.type='button'; b.className='linkcenter ahx82link'; b.style.cssText='width:100%;margin-top:6px'; b.onclick=function(){ AHX82_LINK(); }; box.appendChild(b); }
-    if(b.textContent!==want)b.textContent=want;
-  },700);
+  // V84: no button on Home; the link is set in Settings (app or Sheet).
 
   /* --- 5. "You invited them" --- */
   if(typeof window.AHX_MYFUCARD==='function'){
@@ -10420,7 +10409,7 @@ window.AHX=(function(){
   var st=document.createElement('style');
   st.textContent='#ahx83tip{position:absolute;z-index:60;right:8px;top:58px;max-width:260px;background:#fff;color:#2b302e;border-radius:14px;padding:10px 12px;font-size:13px;line-height:1.4;box-shadow:0 6px 20px rgba(0,0,0,.28)}'+
     '#ahx83tip:before{content:"";position:absolute;top:-6px;right:64px;width:12px;height:12px;background:#fff;transform:rotate(45deg)}'+
-    '#ahx83tip button{background:transparent;border:0;color:#0f6e56;font-weight:800;padding:4px 0 0;min-height:0;font-size:13px;cursor:pointer}'+
+    '#ahx83tip button{background:transparent;border:0;color:#0f6e56;font-weight:800;padding:0 0 0 4px;min-height:0;font-size:13px;cursor:pointer}'+
     '.ahx83f{display:inline-block;width:14px;height:16px;vertical-align:-2px;border-radius:3px}.ahx83f.full{background:linear-gradient(#FFB020,#FF5A1F)}.ahx83f.half{background:linear-gradient(to top,#FF9A2A 50%,#D5D9D7 50%)}.ahx83f.none{background:#D5D9D7}';
   document.head.appendChild(st);
 
@@ -10434,15 +10423,17 @@ window.AHX=(function(){
     google.script.run.withSuccessHandler(function(r){ if(r&&r.ok){ try{ localStorage.setItem('ahx83visit',k); }catch(x){} setTimeout(function(){ try{ AHX80.stk(); }catch(x){} },2500); } })
       .withFailureHandler(function(){ SENT=''; }).noteVisitV83(p);
   }
-  /* the small note under a half flame, once a day */
+  /* V84: a gentle nudge to the flame, once a week (the first time the app opens that week) */
+  function week(){ var d=new Date(); d.setHours(0,0,0,0); d.setDate(d.getDate()-((d.getDay()+6)%7)); return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(); }
   function tip(){
-    var b=document.getElementById('ahx80fire'); if(!b||!b.classList.contains('half'))return;
-    var k='ahx83tip|'+day(); try{ if(localStorage.getItem('ahx83tip')===k)return; localStorage.setItem('ahx83tip',k); }catch(x){ return; }
+    var b=document.getElementById('ahx80fire'); if(!b||document.getElementById('ahx83tip'))return;
+    var k='w|'+week(); try{ if(localStorage.getItem('ahx84nudge')===k)return; localStorage.setItem('ahx84nudge',k); }catch(x){ return; }
     var head=b.parentNode; if(getComputedStyle(head).position==='static')head.style.position='relative';
     var t=document.createElement('div'); t.id='ahx83tip'; t.setAttribute('role','status');
-    t.innerHTML='<b>Half a flame today.</b> Do one task to light it fully.<br><button type="button">Learn more ›</button>';
+    t.innerHTML='Your streak lives here 🔥 <button type="button">Have a look ›</button>';
     t.querySelector('button').onclick=function(){ t.remove(); try{ AHX80.streak(); }catch(x){} };
-    head.appendChild(t); setTimeout(function(){ if(t.parentNode)t.remove(); },9000);
+    t.onclick=function(ev){ if(ev.target===t)t.remove(); };
+    head.appendChild(t); setTimeout(function(){ if(t.parentNode)t.remove(); },7000);
   }
 
   /* --- 2. every leader's streak, for the President --- */
@@ -10466,6 +10457,81 @@ window.AHX=(function(){
     if(box.__h!==h){ box.__h=h; box.innerHTML=h; }
   }
   setInterval(function(){ try{ if(!pin()){ L=null; SENT=''; draw(); return; } visit(); tip(); load(); draw(); }catch(x){} },1000);
+})();
+</script>
+<script>
+/* ===== V84 (1 Dec 2026) =====
+ * 1. Tapping Home (bottom bar) always opens the Me side, even when you are already on Home.
+ * 2. Leaders: To do always opens, and shows only their own tasks and items; the badge counts only theirs.
+ * 3. Settings: "What makes the leader of the week" is ticked (Tasks, Follow-up, Streak), not typed;
+ *    "Leaders see the leader of the week" is Yes / No; "App streak: days needed" is a choice.
+ */
+(function(){
+  function A(){ return window.AHX_ACCESS||null; }
+  function isLeader(){ var a=A(); return !!(a&&!a.master&&!a.guest); }
+  function MY(){ try{ var m=window.AHX_PERSONAL&&AHX_PERSONAL(); return (m&&m.tasks)?m:null; }catch(x){ return null; } }
+
+  /* --- 1. Home → Me --- */
+  if(typeof window.navGo==='function'){
+    var oNG=window.navGo;
+    window.navGo=function(tab){
+      var r=oNG.apply(this,arguments);
+      if(tab==='home'){ try{ if(window.AHX74&&document.getElementById('ahx74sw'))AHX74.side('me'); }catch(x){} try{ window.scrollTo(0,0); }catch(x){} }
+      return r;
+    };
+  }
+
+  /* --- 2. a leader's To do: always open, only their own --- */
+  if(typeof window.showView==='function'){
+    var oSV=window.showView;
+    window.showView=function(n){
+      var a=A();
+      if(n==='checks'&&isLeader()&&a){
+        var had=a.areas||null; a.areas=Object.assign({},had||{},{todo:true});
+        try{ return oSV.apply(this,arguments); } finally { a.areas=had; }
+      }
+      return oSV.apply(this,arguments);
+    };
+  }
+  function mine(){ var M=MY(); if(!M)return null; return M.tasks.filter(function(t){ return !t.done; }).length+(M.todo||[]).length; }
+  if(typeof window.updateBubble==='function'){
+    var oUB=window.updateBubble;
+    window.updateBubble=function(){
+      var r=oUB.apply(this,arguments);
+      try{ if(isLeader()){ var n=mine(), b=document.getElementById('notifBadge'); if(b&&n!==null){ if(n>0){ b.textContent=n>99?'99+':n; b.classList.remove('hidden'); } else b.classList.add('hidden'); } } }catch(x){}
+      return r;
+    };
+  }
+  setInterval(function(){ try{ if(isLeader()&&typeof updateBubble==='function')updateBubble(); }catch(x){} },3000);
+
+  /* --- 3. tick choices for the leader-of-the-week settings --- */
+  var CHOICES={
+    LeaderOfWeekCounts:{multi:true,opts:['Tasks','Follow-up','Streak']},
+    LeaderOfWeekShown:{multi:false,opts:['Yes','No']},
+    StreakMinDays:{multi:false,opts:['1','2','3','4','5']}
+  };
+  if(typeof window.openSettingModal==='function'){
+    var oOSM=window.openSettingModal;
+    window.openSettingModal=function(name,value){
+      var r=oOSM.apply(this,arguments);
+      try{
+        var box=document.getElementById('sm_value'), old=document.getElementById('ahx84ch'); if(old)old.remove();
+        if(box)box.style.display='';
+        var c=CHOICES[name]; if(!c||!box)return r;
+        box.style.display='none';
+        var cur=String(value==null?'':value).toLowerCase(), w=document.createElement('div'); w.id='ahx84ch';
+        w.innerHTML=c.opts.map(function(o){
+          var on=c.multi?cur.indexOf(o.toLowerCase().replace('-',''))!==-1||cur.indexOf(o.toLowerCase())!==-1:cur===o.toLowerCase();
+          return '<label class="ahx-opt" style="display:flex;align-items:center;gap:10px;padding:12px 14px;border:1px solid rgba(127,127,127,.3);border-radius:14px;margin:6px 0;cursor:pointer">'+
+            '<input type="'+(c.multi?'checkbox':'radio')+'" name="ahx84ch" value="'+o+'"'+(on?' checked':'')+' style="width:22px;height:22px;accent-color:var(--mint)"> <b>'+o+'</b></label>';
+        }).join('');
+        box.parentNode.insertBefore(w,box);
+        function sync(){ var v=[].filter.call(w.querySelectorAll('input'),function(i){ return i.checked; }).map(function(i){ return i.value; }); box.value=v.join(', '); }
+        w.addEventListener('change',sync); sync();
+      }catch(x){}
+      return r;
+    };
+  }
 })();
 </script>
 </body>
