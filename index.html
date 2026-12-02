@@ -10474,6 +10474,22 @@ window.AHX=(function(){
     head.appendChild(t); setTimeout(function(){ if(t.parentNode)t.remove(); },7000);
   }
 
+  // V93: every 3 days, on a day with no task done yet, a short reminder that only tasks grow the streak.
+  var HINT_T0=0, HINT_DONE=false;
+  function hint(){
+    var b=document.getElementById('ahx80fire'); if(HINT_DONE||!b||!b.offsetHeight||document.getElementById('ahx83tip'))return;
+    if(b.classList.contains('full')){ HINT_T0=0; return; }               // today already lit by a task
+    var now=Date.now(); if(!HINT_T0){ HINT_T0=now; return; } if(now-HINT_T0<2500)return;   // let the flame settle first
+    try{ if(now-Number(localStorage.getItem('ahx93hint')||0)<3*86400000){ HINT_DONE=true; return; } localStorage.setItem('ahx93hint',String(now)); }catch(x){ return; }
+    HINT_DONE=true;
+    var head=b.parentNode; if(getComputedStyle(head).position==='static')head.style.position='relative';
+    var t=document.createElement('div'); t.id='ahx83tip'; t.setAttribute('role','status');
+    t.innerHTML='Do a task to grow your streak 🔥 <button type="button">How ›</button>';
+    t.querySelector('button').onclick=function(){ t.remove(); try{ AHX80.streak(); }catch(x){} };
+    t.onclick=function(ev){ if(ev.target===t)t.remove(); };
+    head.appendChild(t); setTimeout(function(){ if(t.parentNode)t.remove(); },7000);
+  }
+
   /* --- 2. every leader's streak, for the President --- */
   var L=null, AT=0, BUSY=false;
   function load(){
@@ -10502,7 +10518,7 @@ window.AHX=(function(){
       }).join('');
     if(box.__h!==h){ box.__h=h; box.innerHTML=h; }
   }
-  setInterval(function(){ try{ if(!pin()){ L=null; SENT=''; draw(); return; } visit(); tip(); load(); draw(); }catch(x){} },1000);
+  setInterval(function(){ try{ if(!pin()){ L=null; SENT=''; draw(); return; } visit(); tip(); hint(); load(); draw(); }catch(x){} },1000);
 })();
 </script>
 <script>
