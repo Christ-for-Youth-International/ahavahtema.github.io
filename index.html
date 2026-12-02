@@ -11260,7 +11260,14 @@ window.AHX=(function(){
   function draw(){
     var on=total()>0, f=on&&fresh();
     var fire=document.getElementById('ahx80fire'), h=document.getElementById('ahx94');
-    if(!on||!fire){ if(h)h.remove(); } else { h=sprout('ahx94',''); if(h.nextSibling!==fire)fire.parentNode.insertBefore(h,fire); paint(h,f); }
+    var home=document.querySelector('#view-dashboard .pagehead');
+    if(!on||(!fire&&!home)){ if(h)h.remove(); }
+    else {
+      h=sprout('ahx94','');
+      if(fire){ if(h.nextSibling!==fire)fire.parentNode.insertBefore(h,fire); }
+      else if(h.parentNode!==home||h.nextSibling){ h.style.marginRight='0'; home.appendChild(h); }   // V94c: no flame for this person: the sprout still shows, at the end of the heading
+      paint(h,f);
+    }
     [['ahx94f','#view-followup .pagehead'],['ahx94t','#view-checks .pagehead']].forEach(function(x){
       var head=document.querySelector(x[1]), b=document.getElementById(x[0]);
       if(!on||!head){ if(b)b.remove(); return; }
