@@ -10941,5 +10941,223 @@ window.AHX=(function(){
   try{ new MutationObserver(function(){ clearTimeout(relabel.t); relabel.t=setTimeout(relabel,60); }).observe(document.body,{childList:true,subtree:true}); }catch(x){}
 })();
 </script>
+<script>
+/* ===== V92 (1 Dec 2026): SEARCH IN MORE =====
+ * A search bar in More, right under your name and Sign out. Type a word: a list drops down with every
+ * setting (even ones inside set-up pages), every screen and every tool that matches. Tap one to go straight there.
+ * Each person finds only what they may open (their own views and screens; settings only for full access).
+ * Its own tick in Who sees what: "More: search bar" (on for everyone to start with).
+ */
+(function(){
+  function e(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
+  function A(){ return window.AHX_ACCESS||null; }
+  function master(){ var a=A(); return !!(a&&a.master); }
+  function P(k){ var a=A(); if(!a||a.guest)return false; if(a.master)return true; return !!(a.parts&&a.parts[k]); }
+  function anyP(){ for(var i=0;i<arguments.length;i++)if(P(arguments[i]))return true; return false; }
+  function allowed(){ var a=A(); if(!a||a.guest)return false; if(a.master)return true; return !(a.parts&&a.parts.search===false); }
+  function later(fn,ms){ setTimeout(function(){ try{ fn(); }catch(x){} },ms||60); }
+
+  var st=document.createElement('style');
+  st.textContent='@media screen{'+
+    '#ahx92{position:relative;margin:0 0 14px}'+
+    '#ahx92 .bar{display:flex;align-items:center;gap:10px;min-height:50px;padding:0 14px;border-radius:16px;background:var(--surface,var(--card,rgba(127,127,127,.10)));border:1px solid rgba(127,127,127,.18);transition:border-color .15s,box-shadow .15s}'+
+    '#ahx92 .bar:focus-within{border-color:var(--mint);box-shadow:0 0 0 3px rgba(95,211,160,.18)}'+
+    '#ahx92 svg{flex:none;opacity:.7}#ahx92 input{flex:1;min-width:0;border:0!important;background:transparent!important;box-shadow:none!important;outline:none;font:inherit;font-size:16px;padding:12px 0;color:inherit}'+
+    '#ahx92 .clr{border:0;background:transparent;color:inherit;opacity:.6;font-size:20px;min-width:44px;min-height:44px;cursor:pointer}'+
+    '#ahx92 .dd{margin-top:8px;border-radius:16px;overflow:hidden;background:var(--surface,var(--card,#17211C));border:1px solid rgba(127,127,127,.18);box-shadow:0 14px 34px -16px rgba(0,0,0,.5)}'+
+    '#ahx92 .it{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:10px 14px;border:0;border-top:1px solid rgba(127,127,127,.12);background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer}'+
+    '#ahx92 .it:first-child{border-top:0}#ahx92 .it.on,#ahx92 .it:hover{background:rgba(95,211,160,.10)}'+
+    '#ahx92 .it .tx{flex:1;min-width:0}#ahx92 .it b{display:block;font-size:15px}#ahx92 .it small{display:block;font-size:12.5px;opacity:.7;margin-top:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'+
+    '#ahx92 .it mark{background:transparent;color:var(--mint);font-weight:800}'+
+    '#ahx92 .tag{flex:none;font-size:11px;font-weight:800;letter-spacing:.02em;padding:4px 8px;border-radius:999px;background:rgba(127,127,127,.14)}#ahx92 .tag.s{background:rgba(95,211,160,.16);color:var(--mint)}'+
+    '#ahx92 .hint{padding:12px 14px;font-size:13.5px;opacity:.75}#ahx92 .hint button{border:0;background:rgba(127,127,127,.14);color:inherit;font:inherit;font-size:13px;font-weight:700;border-radius:999px;padding:6px 12px;margin:6px 6px 0 0;cursor:pointer;min-height:36px}'+
+    '#ahx92 .more{width:100%;min-height:46px;border:0;border-top:1px solid rgba(127,127,127,.12);background:transparent;color:var(--mint);font:inherit;font-weight:800;cursor:pointer}'+
+    '}';
+  document.head.appendChild(st);
+
+  /* ---------- what can be found ---------- */
+  var CAT_NAME={people:'People and membership',followup:'Follow-up and messages',reminders:'Reminders and events',form:'Report form',finance:'Finance',app:'Access, app and Sheet',other:'Other settings'};
+  function F(t,d,where,kw,go,ok){ return {t:t,d:d,w:where,kw:kw||'',go:go,ok:ok}; }
+  function home(){ try{ showView('dashboard'); }catch(x){} }
+  function people(f){ return function(){ try{ setPeopleFilter(f); }catch(x){ showView('people'); } }; }
+  function fu(t){ return function(){ try{ showView('followup'); }catch(x){} later(function(){ fuTab(t); },80); }; }
+  function hub(c){ return function(){ AHX_HUB.open(c); }; }
+  function features(){
+    var L=[
+      F('Home','Your page: what needs you now','','start main page',home,true),
+      F('Send a report','The form you fill in after a meeting','More','report form meeting attendance submit',function(){ openReportForm(); },true),
+      F('Arrange my Home','Choose the order of the sections on your Home','Home','order sections move',function(){ home(); later(function(){ AHX80.arrange('me'); },250); },!master()),
+      F('My app streak','Your flame: days you used the app','Home','flame fire streak days',function(){ AHX80.streak(); },!!window.AHX80),
+      F('Ministry view','How the whole ministry is doing','Home','ministry thriving overview president',function(){ home(); later(function(){ AHX74.side('min'); },200); },master()&&!!window.AHX74),
+      F('Refresh','Show the latest from the database','More','reload update latest',function(){ refreshApp(); },true),
+      F('Guide','How the app works','More','help how manual',function(){ moreGo('guide'); },true),
+      F('Sign out','Leave the app on this phone','More','log out exit',function(){ AHX_SIGNOUT(); },true),
+      F('People','Everyone you may look at','People','members list names',function(){ showView('people'); },anyP('peopleMine','peopleAll')),
+      F('Everyone','The whole People list','People','all names',people('all'),P('peopleAll')),
+      F('Members','Only the members','People','membership',people('members'),anyP('peopleMine','peopleAll')),
+      F('First timers','New people and their forms','People','new visitors first time',people('firsttimers'),anyP('firstTimers','peopleAll')),
+      F('First timers’ forms','Pass, join or reject the forms waiting','People','forms waiting pass reject join',function(){ AHX_FT.open(); },P('firstTimers')&&!!window.AHX_FT),
+      F('Birthdays','Whose birthday is coming','People','birthday dob born',function(){ showView('bdays'); },anyP('peopleMine','peopleAll')),
+      F('Left or travelled','People who left the branch or travelled','People','left branch travelled status',people('status'),P('peopleAll')),
+      F('Could join','People who could join a group','People','could join suggest group likes',function(){ showView('couldjoin'); },anyP('groups','hCould')),
+      F('Follow-up','Who to call or text this week','Follow-up','call text whatsapp follow up',function(){ showView('followup'); },anyP('fuMine','fuGroups','fuAll')),
+      F('This week','Follow-up for this week','Follow-up','week calls',fu('week'),anyP('fuMine','fuGroups','fuAll')),
+      F('Six weeks','New people in their first six weeks','Follow-up','six weeks window new',fu('window'),anyP('fuMine','fuGroups','fuAll')),
+      F('Gone quiet','People who stopped coming','Follow-up','quiet absent missing stopped',fu('quiet'),anyP('fuGroups','fuAll')),
+      F('Follow-up history','Every call and text recorded','Follow-up','history log calls',fu('history'),anyP('fuMine','fuGroups','fuAll')),
+      F('To do','Your items to check','To do','checks tasks missing details',function(){ showView('checks'); },P('todo')),
+      F('Groups and leaders','Every group and who leads it','More','groups departments peer family heads',function(){ showView('groups'); },P('groups')),
+      F('Leaders','Every leader and their groups','More','leaders heads',function(){ showView('leaders'); },P('groups')),
+      F('Event prep lists','The checklist for each programme','More','events prep checklist programme weekly prep',function(){ moreGo('events'); },P('events')),
+      F('Figures and graphs','Attendance figures and graphs','More','figures graphs charts attendance numbers',function(){ showView('figures'); },P('figures')),
+      F('Finance report','The monthly report, ready to print','More','finance money offering tithe expense report print',function(){ moreGo('finance'); },P('finance')),
+      F('Finance snapshot','Money at a glance','More','finance balance snapshot',function(){ showView('finsnap'); },P('finance')),
+      F('Consistent people','Who came most, month by month','More','consistent faithful attendance',function(){ AHX_CONS.open(); },anyP('hConsistent')&&!!window.AHX_CONS)
+    ];
+    if(master())L=L.concat([
+      F('Passwords and access','Each person: password, roles, what they see, their tasks','More','password access pin roles views who sees what permission',function(){ AHX_ACC.open(); },true),
+      F('Who sees what','Roles and each person’s views','More › Passwords and access','views roles titles permission',function(){ AHX_WHO.open(); },!!window.AHX_WHO),
+      F('Links to share','The app, the report form, the details page, guest links','More','link share url',function(){ AHX_LINKS.open(); },!!window.AHX_LINKS),
+      F('Guest view links','Look-only links that end','More › Access, app and Sheet','guest link view only',function(){ AHX_GUESTS.open(); },!!window.AHX_GUESTS),
+      F('Refresh for everyone','Work everything out again now','More','refresh rebuild latest',function(){ AHX.refresh(); },true),
+      F('Print reports','Ministry, people, finance or everything','More','print pdf report',function(){ AHX.open(); },true),
+      F('Name spellings','Join two spellings of one name','More › People and membership','names spelling correct duplicate',function(){ moreGo('names'); },true),
+      F('Group guide','What each group does and who could join it','More › People and membership','group guide likes',function(){ moreGo('groupguide'); },true),
+      F('“Update your details” page','The members’ own page: questions, open or closed','More › People and membership','details page link questions update',function(){ moreGo('detailslink'); },true),
+      F('Phone alerts','A daily alert on the phones you choose','More › Follow-up and messages','alerts notifications phone',function(){ moreGo('alerts'); },true),
+      F('Form editor','Change the questions on the report form','More › Report form','form questions edit',function(){ moreGo('formeditor'); },true),
+      F('Open the Google Sheet','The workbook itself','More › Access, app and Sheet','sheet google spreadsheet workbook',function(){ AHX.sheet(); },true),
+      F('Make a copy for another branch','An empty copy of this workbook, ready to hand over','More › Access, app and Sheet','copy branch kit',function(){ AHX_KIT.open(); },!!window.AHX_KIT),
+      F('Correct a finance amount','Change an amount that was sent wrong','More › Finance','finance correct amount edit',function(){ AHX_FIN70.open(); },!!window.AHX_FIN70),
+      F('Light or dark','Light, dark or match the phone','More › Access, app and Sheet','theme dark light mode colour',hub('app'),true),
+      F('Back up now','A copy of the whole Sheet to the backups folder','More › Access, app and Sheet','backup copy',hub('app'),true),
+      F('Rebuild from RAW','After correcting a report by hand on RAW','More › Access, app and Sheet','rebuild raw',hub('app'),true)
+    ]).concat(Object.keys(CAT_NAME).filter(function(k){ return k!=='other'; }).map(function(k){
+      return F(CAT_NAME[k],'Its tools and settings','More › Set up','set up settings '+k,hub(k),true);
+    }));
+    return L.filter(function(x){ return x.ok; });
+  }
+  function settings(){
+    if(!master())return [];
+    var out=[], rows=null;
+    try{ rows=SET_ROWS||(SNAP&&SNAP.settings&&SNAP.settings.settingsRows)||null; }catch(x){}
+    var M={}; try{ M=SETTING_META||{}; }catch(x){}
+    if(rows)rows.forEach(function(r){
+      var m=M[r.SettingName], g=m?m[0]:'other'; if(g==='system')return;
+      out.push({t:m?m[1]:r.SettingName,d:m?m[2]:(r.WhatItDoes||''),w:'Setting · '+(CAT_NAME[g]||'Settings'),kw:r.SettingName+' '+String(r.Value==null?'':r.Value),s:true,
+        go:(function(n){ return function(){ try{ openSettingByName(n); }catch(x){ hub('app')(); } }; })(r.SettingName)});
+    });
+    try{ Object.keys(LISTS||{}).forEach(function(k){ out.push({t:listName(k)+' choices',d:(LISTS[k]||[]).slice(0,5).join(', '),w:'Setting · '+CAT_NAME.people,kw:k+' list choices dropdown',s:true,go:(function(k){ return function(){ openListModal(k); }; })(k)}); }); }catch(x){}
+    return out;
+  }
+  var SET_ASKED=false;
+  function needSettings(){
+    if(!master()||SET_ASKED)return; var have=false; try{ have=!!(SET_ROWS||(SNAP&&SNAP.settings&&SNAP.settings.settingsRows)); }catch(x){}
+    if(have)return; SET_ASKED=true;
+    try{ google.script.run.withSuccessHandler(function(d){ if(d&&!d.error){ try{ SET_ROWS=d.settingsRows||[]; LISTS=d.lists||LISTS; }catch(x){} if(Q)draw(); } }).getAllSettingsForScreen(PIN); }catch(x){}
+  }
+
+  /* ---------- matching ---------- */
+  function words(s){ return String(s||'').toLowerCase().replace(/[“”’‘]/g,'').split(/[^a-z0-9]+/).filter(Boolean); }
+  function score(it,q){
+    var qw=words(q); if(!qw.length)return 0;
+    var tw=words(it.t), dw=words(it.d), ow=words(it.kw+' '+it.w), total=0;
+    for(var i=0;i<qw.length;i++){
+      var w=qw[i], best=0;
+      tw.forEach(function(x,j){ if(x===w)best=Math.max(best,j===0?12:10); else if(x.indexOf(w)===0)best=Math.max(best,j===0?9:7); });
+      if(!best)ow.forEach(function(x){ if(x===w)best=Math.max(best,5); else if(x.indexOf(w)===0)best=Math.max(best,4); });
+      if(!best)dw.forEach(function(x){ if(x.indexOf(w)===0)best=Math.max(best,3); });
+      if(!best&&w.length>=4&&(it.t+' '+it.d+' '+it.kw).toLowerCase().indexOf(w)!==-1)best=1;
+      if(!best)return 0; total+=best;
+    }
+    return total+(it.s?0:0.5);
+  }
+  function hi(t,q){
+    var s=e(t); words(q).forEach(function(w){ if(w.length<2)return; s=s.replace(new RegExp('(^|[^a-z0-9])('+w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')','ig'),'$1<mark>$2</mark>'); });
+    return s;
+  }
+
+  /* ---------- the bar and its drop-down ---------- */
+  var Q='', OPEN=false, SEL=0, ALL=false, LIST=[];
+  function results(){
+    var items=features().concat(settings()), out=[];
+    items.forEach(function(it){ var sc=score(it,Q); if(sc)out.push([sc,it]); });
+    out.sort(function(a,b){ return b[0]-a[0]||a[1].t.localeCompare(b[1].t); });
+    return out.map(function(x){ return x[1]; });
+  }
+  function draw(){
+    var box=document.getElementById('ahx92'); if(!box)return;
+    var dd=box.querySelector('.dd'), inp=box.querySelector('input'), clr=box.querySelector('.clr');
+    clr.hidden=!Q;
+    if(!OPEN){ dd.hidden=true; inp.setAttribute('aria-expanded','false'); return; }
+    var h='';
+    if(!Q.trim()){
+      var tips=master()?['password','birthday','finance','WhatsApp','form','streak']:['birthday','follow-up','report','streak','people'];
+      h='<div class="hint">Type a word: a setting, a screen or a tool. Try:<br>'+tips.map(function(t){ return '<button type="button" data-tip="'+e(t)+'">'+e(t)+'</button>'; }).join('')+'</div>';
+      LIST=[];
+    } else {
+      LIST=results(); if(master())needSettings();
+      var shown=ALL?LIST:LIST.slice(0,8);
+      if(SEL>=shown.length)SEL=0;
+      h=shown.length?shown.map(function(it,i){
+        return '<button type="button" role="option" id="ahx92o'+i+'" class="it'+(i===SEL?' on':'')+'" data-i="'+i+'" aria-selected="'+(i===SEL)+'"><span class="tx"><b>'+hi(it.t,Q)+'</b><small>'+e(it.w?it.w+(it.d?' · ':''):'')+e(it.d||'')+'</small></span><span class="tag'+(it.s?' s':'')+'">'+(it.s?'Setting':'Open')+'</span></button>';
+      }).join('')+(LIST.length>shown.length?'<button type="button" class="more" data-all="1">Show all '+LIST.length+' results</button>':'')
+      :'<div class="hint">Nothing called “'+e(Q.trim())+'” that you can open. Try another word.</div>';
+    }
+    dd.innerHTML=h; dd.hidden=false; inp.setAttribute('aria-expanded','true');
+    if(LIST.length)inp.setAttribute('aria-activedescendant','ahx92o'+SEL); else inp.removeAttribute('aria-activedescendant');
+  }
+  function go(i){
+    var it=LIST[i]; if(!it)return;
+    OPEN=false; ALL=false; var box=document.getElementById('ahx92'); if(box){ try{ box.querySelector('input').blur(); }catch(x){} }
+    draw();
+    try{ it.go(); }catch(x){ try{ showToast('That could not be opened here.'); }catch(y){} }
+  }
+  function build(){
+    var w=document.createElement('div'); w.id='ahx92';
+    w.innerHTML='<div class="bar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>'+
+      '<input type="search" role="combobox" aria-autocomplete="list" aria-controls="ahx92dd" aria-expanded="false" aria-label="Search settings and the app" placeholder="Search settings and the app" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">'+
+      '<button type="button" class="clr" aria-label="Clear the search" hidden>×</button></div><div class="dd" id="ahx92dd" role="listbox" aria-label="Results" hidden></div>';
+    var inp=w.querySelector('input');
+    inp.value=Q;
+    inp.addEventListener('input',function(){ Q=inp.value; OPEN=true; SEL=0; ALL=false; draw(); });
+    inp.addEventListener('focus',function(){ OPEN=true; draw(); });
+    inp.addEventListener('keydown',function(ev){
+      var n=Math.min(LIST.length,ALL?LIST.length:8);
+      if(ev.key==='ArrowDown'&&n){ ev.preventDefault(); SEL=(SEL+1)%n; draw(); }
+      else if(ev.key==='ArrowUp'&&n){ ev.preventDefault(); SEL=(SEL-1+n)%n; draw(); }
+      else if(ev.key==='Enter'&&n){ ev.preventDefault(); go(SEL); }
+      else if(ev.key==='Escape'){ OPEN=false; draw(); }
+    });
+    w.querySelector('.clr').addEventListener('click',function(){ Q=''; inp.value=''; SEL=0; OPEN=true; draw(); try{ inp.focus(); }catch(x){} });
+    w.querySelector('.dd').addEventListener('mousedown',function(ev){ ev.preventDefault(); });   // keep the keyboard up while tapping a result
+    w.querySelector('.dd').addEventListener('click',function(ev){
+      var t=ev.target.closest('[data-tip]'); if(t){ Q=t.getAttribute('data-tip'); inp.value=Q; SEL=0; draw(); try{ inp.focus(); }catch(x){} return; }
+      if(ev.target.closest('[data-all]')){ ALL=true; draw(); return; }
+      var b=ev.target.closest('[data-i]'); if(b)go(+b.getAttribute('data-i'));
+    });
+    return w;
+  }
+  document.addEventListener('click',function(ev){ var b=document.getElementById('ahx92'); if(OPEN&&b&&!b.contains(ev.target)){ OPEN=false; draw(); } });
+
+  /* ---------- placing it under your name and Sign out ---------- */
+  function place(){
+    var el=document.getElementById('moreList'); if(!el)return;
+    var have=document.getElementById('ahx92');
+    if(!allowed()){ if(have)have.remove(); return; }
+    var who=document.getElementById('ahxWhoCard');
+    if(have&&have.parentNode===el&&(!who||who.nextSibling===have))return;
+    if(!have)have=build();
+    if(who&&who.parentNode===el)el.insertBefore(have,who.nextSibling); else el.insertBefore(have,el.firstChild);
+    draw();
+  }
+  if(typeof window.renderMore==='function'){
+    var oRM=window.renderMore;
+    window.renderMore=function(){ var r=oRM.apply(this,arguments); try{ place(); }catch(x){} return r; };
+  }
+  setInterval(function(){ try{ if(typeof CURRENT_VIEW!=='undefined'&&CURRENT_VIEW==='more')place(); }catch(x){} },700);
+  window.AHX92={ place:place };
+})();
+</script>
 </body>
 </html>
