@@ -11184,7 +11184,8 @@ window.AHX=(function(){
 /* ===== V94 (2 Dec 2026): WINS — the sprout by the flame =====
  * A small sprout beside the streak flame. A dot on it means good news. Tap: "Your week" — short lines of what
  * your calls and tasks did. First open of a new week: a small toast "Your work mattered · See", once.
- * Nothing to show = no sprout at all (only good news, never an empty score).
+ * V94d: the sprout shows for every leader it is switched on for; with nothing yet it opens a kind "Every call is a seed".
+ * Each leader can be ticked one by one in Motivation and streaks.
  * Settings: More › Set up › Motivation and streaks. Per person: "Home: my wins (sprout)" in Who sees what.
  * Also: every setting is put in the set-up page where you would look for it first.
  */
@@ -11226,7 +11227,7 @@ window.AHX=(function(){
     '.ahx94b i{position:absolute;top:3px;right:3px;width:10px;height:10px;border-radius:50%;background:#e5484d;box-shadow:0 0 0 2px var(--bg,#0E1512)}'+
     '.pagehead .ahx94b.side{margin:0 0 0 auto}.ahx94b.side + .helpbtn{margin-left:8px!important}'+
     '#view-dashboard .pagehead .helpbtn{display:none!important}'+
-    '#ahx94{margin:0 8px 0 auto}#ahx94 + #ahx80fire{margin-left:0!important;margin-right:0!important}'+
+    '#view-dashboard .pagehead #ahx94{margin:0 6px 0 auto!important}#view-dashboard .pagehead #ahx94 + #ahx80fire{margin-left:0!important;margin-right:0!important}'+
     '#ahx94sheet .sh{max-height:82vh;overflow:auto}#ahx94sheet .wk{font-size:12px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;opacity:.6;margin:14px 0 6px}'+
     '#ahx94sheet .wn{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;background:rgba(95,211,160,.10);margin-bottom:8px}'+
     '#ahx94sheet .wn .em{font-size:22px;flex:none}#ahx94sheet .wn b{display:block;font-size:15px}#ahx94sheet .wn small{display:block;font-size:12.5px;opacity:.7}'+
@@ -11245,6 +11246,7 @@ window.AHX=(function(){
   function total(){ return W&&!W.none&&!W.off?count(W.this)+count(W.last):0; }
   function stamp(){ return W?(W.week+'|'+W.this.came.length+'|'+W.this.tasks.length+'|'+W.last.came.length+'|'+W.last.tasks.length):''; }
   function load(){
+    if(!W&&pin()){ try{ var c2=JSON.parse(localStorage.getItem('ahx94w')||'null'); if(c2&&c2.p===String(pin()).slice(-10)){ W=c2.w; draw(); } }catch(x){} }   // V94d: shown at once from this phone
     if(BUSY||!pin()||(W&&Date.now()-AT<10*60000))return;
     BUSY=true;
     google.script.run.withSuccessHandler(function(r){
@@ -11258,7 +11260,7 @@ window.AHX=(function(){
   function sprout(id,cls){ var b=document.getElementById(id); if(!b){ b=document.createElement('button'); b.type='button'; b.id=id; b.className='ahx94b'+(cls?' '+cls:''); b.onclick=open; } return b; }
   function paint(b,f){ var h='🌱'+(f?'<i aria-hidden="true"></i>':''); if(b.__h!==h){ b.__h=h; b.innerHTML=h; } b.setAttribute('aria-label','Your wins'+(f?': new':'')); }
   function draw(){
-    var on=total()>0, f=on&&fresh();
+    var on=!!(W&&!W.none&&!W.off), f=total()>0&&fresh();   // V94d: the sprout is there for everyone it is switched on for; the dot only with news
     var fire=document.getElementById('ahx80fire'), h=document.getElementById('ahx94');
     var home=document.querySelector('#view-dashboard .pagehead');
     if(!on||(!fire&&!home)){ if(h)h.remove(); }
@@ -11307,8 +11309,9 @@ window.AHX=(function(){
     var s=document.createElement('div'); s.id='ahx94sheet'; s.setAttribute('role','dialog'); s.setAttribute('aria-modal','true'); s.setAttribute('aria-label','Your wins');
     s.style.cssText='position:fixed;inset:0;z-index:9000;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.42)';
     var body=(count(W.this)?'<div class="wk">This week</div>'+lines(W.this):'')+(count(W.last)?'<div class="wk">Last week</div>'+lines(W.last):'');
+    if(!body)body='<div class="wn"><span class="em">🌱</span><div><b>Every call is a seed</b><small>When someone you reach comes, or your tasks are done, it shows here.</small></div></div>';
     s.innerHTML='<div class="sh" style="width:100%;max-width:520px;background:var(--surface,var(--card,#17211C));border-radius:24px 24px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom))">'+
-      '<div style="width:40px;height:5px;border-radius:3px;background:rgba(127,127,127,.35);margin:0 auto 12px"></div><h3 style="margin:0;font-size:19px;font-weight:800">Your work mattered 🌱</h3>'+body+
+      '<div style="width:40px;height:5px;border-radius:3px;background:rgba(127,127,127,.35);margin:0 auto 12px"></div><h3 style="margin:0;font-size:19px;font-weight:800">'+(total()?'Your work mattered 🌱':'Your wins 🌱')+'</h3>'+body+
       '<button type="button" data-x="1" style="width:100%;min-height:50px;margin-top:10px;border:0;border-radius:16px;background:var(--mint);color:var(--on-mint);font:inherit;font-weight:800;cursor:pointer">Keep going</button></div>';
     s.addEventListener('click',function(ev){ if(ev.target===s||ev.target.closest('[data-x]'))s.remove(); });
     document.body.appendChild(s); draw();
@@ -11320,8 +11323,47 @@ window.AHX=(function(){
     try{ if(localStorage.getItem('ahx94toast')===W.week)return; localStorage.setItem('ahx94toast',W.week); }catch(x){ return; }
     pop();
   }
+  /* ---------- 3. Motivation and streaks page: each leader's sprout and flame, ticked one by one ---------- */
+  var WHO=null, WHO_BUSY=false, WHO_T=null, WHO_DIRTY={}, WHO_MSG='';
+  function eff(u,k){ return Object.prototype.hasOwnProperty.call(u.overrides||{},k)?!!u.overrides[k]:!!(u.base||{})[k]; }
+  function whoBox(){
+    var A=window.AHX_ACCESS; if(!A||!A.master||window.AHX_CAT!=='motivation')return;
+    var g=document.getElementById('sg-motivation'), box=document.getElementById('ahx94who');
+    if(!g){ if(box)box.remove(); return; }
+    if(!box){ box=document.createElement('div'); box.id='ahx94who'; box.className='card'; box.style.cssText='margin:0 0 14px;padding:14px';
+      g.parentNode.insertBefore(box,g);
+      box.addEventListener('change',function(ev){ var c=ev.target; if(!c.matches('input[data-u]'))return; var u=WHO.users.filter(function(x){ return x.id===c.getAttribute('data-u'); })[0]; if(!u)return;
+        u.overrides=u.overrides||{}; u.overrides[c.getAttribute('data-k')]=c.checked; WHO_DIRTY[u.id]=true; WHO_MSG='Saving…'; paintWho(); clearTimeout(WHO_T); WHO_T=setTimeout(saveWho,800); }); }
+    if(!WHO&&!WHO_BUSY){ WHO_BUSY=true; google.script.run.withSuccessHandler(function(r){ WHO_BUSY=false; if(r&&!r.error){ WHO=r; paintWho(); } }).withFailureHandler(function(){ WHO_BUSY=false; }).getWhoSeesV57(pin()); }
+    paintWho();
+  }
+  function paintWho(){
+    var box=document.getElementById('ahx94who'); if(!box)return;
+    var h='<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><b style="font-size:16px">Each leader</b><small style="opacity:.7">'+e(WHO_MSG)+'</small></div>'+
+      '<p style="margin:4px 0 10px;font-size:13px;opacity:.75">Tick or untick for one person. The two settings below switch it for everyone.</p>';
+    if(!WHO){ box.innerHTML=h+'<p style="opacity:.7">Loading…</p>'; return; }
+    h+='<div style="display:grid;grid-template-columns:minmax(0,1fr) 64px 64px;gap:6px 8px;align-items:center"><span></span><b style="text-align:center;font-size:12px">🌱 Wins</b><b style="text-align:center;font-size:12px">🔥 Streak</b>';
+    WHO.users.filter(function(u){ return u.on!==false; }).forEach(function(u){
+      h+='<span style="font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+e(u.label)+(u.full?' <small style="opacity:.6;font-weight:600">full access</small>':'')+'</span>';
+      ['hWins','hStreak'].forEach(function(k){ h+=u.full?'<span style="text-align:center">✓</span>':'<label style="display:flex;justify-content:center;min-height:44px;align-items:center"><input type="checkbox" data-u="'+e(u.id)+'" data-k="'+k+'"'+(eff(u,k)?' checked':'')+' aria-label="'+(k==='hWins'?'Wins':'Streak')+' for '+e(u.label)+'" style="width:22px;height:22px"></label>'; });
+    });
+    h+='</div>';
+    if(box.__h!==h){ box.__h=h; box.innerHTML=h; }
+  }
+  function saveWho(){
+    var ids=Object.keys(WHO_DIRTY); if(!ids.length)return; WHO_DIRTY={};
+    google.script.run.withSuccessHandler(function(r){ if(r&&!r.error){ WHO=r; WHO_MSG='Saved'; } else WHO_MSG='Not saved: '+((r&&r.error)||'try again'); paintWho(); setTimeout(function(){ WHO_MSG=''; paintWho(); },2500); })
+      .withFailureHandler(function(){ WHO_MSG='Not saved. Check your connection.'; paintWho(); })
+      .saveWhoSeesV57(pin(),{users:WHO.users.filter(function(u){ return ids.indexOf(u.id)!==-1; }).map(function(u){ return {id:u.id,overrides:u.overrides||{}}; })});
+  }
+  if(typeof window.drawSettings==='function'){
+    var oDS=window.drawSettings;
+    window.drawSettings=function(){ var r=oDS.apply(this,arguments); try{ if(window.AHX_CAT==='motivation')WHO=null; whoBox(); }catch(x){} return r; };
+  }
+
   window.AHX94={ open:open };
-  setInterval(function(){ try{ if(!pin()){ W=null; ['ahx94','ahx94f','ahx94t'].forEach(function(id){ var b=document.getElementById(id); if(b)b.remove(); }); return; } load(); draw(); }catch(x){} },1500);
+  function tick(){ try{ if(!pin()){ W=null; ['ahx94','ahx94f','ahx94t'].forEach(function(id){ var b=document.getElementById(id); if(b)b.remove(); }); return; } load(); draw(); }catch(x){} }
+  setInterval(tick,1500); [150,500,900].forEach(function(t){ setTimeout(tick,t); });   // V94d: shows within a moment of signing in, not after 1.5 s
   document.addEventListener('visibilitychange',function(){ if(!document.hidden)AT=0; });
 })();
 </script>
