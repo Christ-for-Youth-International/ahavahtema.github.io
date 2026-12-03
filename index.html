@@ -858,6 +858,45 @@
   </style>
 </head>
 <body>
+<!-- V96 (3 Dec 2026): the opening screen, from the very first moment, while a kept sign-in opens the app.
+     Logo, "Opening…", your name and today's word. It goes when Home is ready, or when the password is needed. -->
+<div id="ahxBoot" aria-live="polite" style="display:none"></div>
+<script>
+(function(){
+  try{
+    if(/[?&](page|g|guest)=/.test(location.search))return;
+    var o=JSON.parse(localStorage.getItem('ahxStay77')||'null'); if(!o||!o.k||!(o.until>Date.now()))return;
+    var b=JSON.parse(localStorage.getItem('ahxBrand71')||'null')||{}, w=null;
+    try{ var S=JSON.parse(localStorage.getItem('ahx95')||'null'); if(S&&S.on!==false&&S.list&&S.list.length){ var d=new Date(), n=Math.floor((new Date(d.getFullYear(),d.getMonth(),d.getDate())-new Date(d.getFullYear(),0,1))/864e5)+1, day=((n-1)%365)+1;
+      var h=null; for(var i=0;i<S.list.length;i++)if(Number(S.list[i][0])===day){h=S.list[i];break;} h=h||S.list[(day-1)%S.list.length]; if(h)w={t:h[1],by:h[2]}; } }catch(x){}
+    function e(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
+    var el=document.getElementById('ahxBoot');
+    var css='#ahxBoot{position:fixed;inset:0;z-index:99990;display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;background:#0E1512;color:#E8EFEA;font-family:inherit;transition:opacity .25s}'+
+      '#ahxBoot.out{opacity:0;pointer-events:none}#ahxBoot img{width:72px;height:72px;border-radius:18px;object-fit:cover}'+
+      '#ahxBoot i{width:32px;height:32px;border-radius:50%;border:3px solid rgba(255,255,255,.14);border-top-color:#5FD3A0;animation:ahxBootSpin .8s linear infinite}'+
+      '@keyframes ahxBootSpin{to{transform:rotate(360deg)}}#ahxBoot b{font-size:17px}#ahxBoot small{font-size:13px;color:#9DB0A5}'+
+      '#ahxBoot .w{max-width:320px;margin-top:14px;text-align:center}#ahxBoot .w .l{font-size:11.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#5FD3A0}'+
+      '#ahxBoot .w q{display:block;font-family:Georgia,"Times New Roman",serif;font-style:italic;font-size:15px;line-height:1.45;margin:6px 0 4px;quotes:"“" "”"}#ahxBoot .w span{font-size:12.5px;color:#9DB0A5}'+
+      '@media (prefers-reduced-motion:reduce){#ahxBoot i{animation:none}}';
+    var st=document.createElement('style'); st.textContent=css; document.head.appendChild(st);
+    el.innerHTML=(b.logo?'<img alt="" src="'+e(b.logo)+'">':'<img alt="" id="ahxBootLogo" style="visibility:hidden">')+'<i aria-hidden="true"></i><b>Opening…</b>'+(o.name?'<small>'+e(o.name)+'</small>':'')+
+      (w?'<div class="w"><div class="l">Today’s word</div><q>'+e(String(w.t).replace(/^[“"]|[”"]$/g,''))+'</q><span>'+e(w.by)+'</span></div>':'');
+    el.style.display='flex';
+    var t0=Date.now(), done=false;
+    function bye(){ if(done)return; done=true; el.classList.add('out'); setTimeout(function(){ if(el.parentNode)el.parentNode.removeChild(el); },300); clearInterval(tm); }
+    var tm=setInterval(function(){
+      var im=document.getElementById('ahxBootLogo'), pl=document.getElementById('pinLogo'); if(im&&pl&&pl.src){ im.src=pl.src; im.style.visibility='visible'; im.removeAttribute('id'); }
+      var app=document.getElementById('appScreen'), err=document.getElementById('pinError');
+      var open=app&&!app.classList.contains('hidden')&&getComputedStyle(app).display!=='none';
+      if(open){ if(!el.__seen)el.__seen=Date.now(); if(Date.now()-el.__seen>350)bye(); return; }   // Home has had a moment to draw
+      if(err&&!err.classList.contains('hidden')&&err.textContent.trim())return bye();              // the password is needed
+      if(Date.now()-t0>45000)bye();
+    },120);
+    window.AHX_BOOT_BYE=bye;
+  }catch(x){ var d0=document.getElementById('ahxBoot'); if(d0)d0.style.display='none'; }
+})();
+</script>
+
 
   <div id="pinScreen" class="screen">
     <div class="pin-brand">
@@ -11421,6 +11460,7 @@ window.AHX=(function(){
     '#ahx95line{display:flex;align-items:center;gap:8px;margin-top:10px;padding:0 4px 0 10px;min-height:44px;border-radius:12px;border:1px solid var(--line,rgba(127,127,127,.25));cursor:pointer}'+
     '#ahx95line.new{background:rgba(95,211,160,.12);border-color:rgba(95,211,160,.35)}'+
     '#ahx95line .ic{flex:none;font-size:16px}#ahx95line .ahx95w{flex:1;min-width:0;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'+
+    '#ahx95line .more{display:none;flex:none;font-size:12.5px;font-weight:800;color:var(--mint,#5FD3A0);white-space:nowrap}#ahx95line.cut .more{display:inline}'+
     '#ahx95line button{flex:none;width:40px;height:40px;border:0;border-radius:50%;background:transparent;color:var(--mint,#5FD3A0);cursor:pointer;display:flex;align-items:center;justify-content:center}'+
     '#ahx95sheet .ahx95w{font-size:19px;margin:12px 0 10px}#ahx95sheet .by{font-size:14px;opacity:.75}'+
     '#ahx95note{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:8100;max-width:calc(100vw - 32px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:11px 18px;border-radius:999px;font-weight:700;font-size:15px;background:var(--surface,var(--card,#17211C));color:var(--text,#E8EFEA);box-shadow:0 12px 30px -10px rgba(0,0,0,.55);border:1px solid rgba(95,211,160,.35);animation:ahx95in .25s ease-out;pointer-events:none}'+
@@ -11452,9 +11492,10 @@ window.AHX=(function(){
       card.appendChild(line);
     }
     var seen=lsG('ahx95seen')===w.key;
-    var lh='<span class="ic" aria-hidden="true">📖</span><span class="ahx95w">“'+e(w.t.replace(/^[“"]|[”"]$/g,''))+'”</span><button type="button" aria-label="Share today’s word">'+SHARE_SVG+'</button>';
+    var lh='<span class="ic" aria-hidden="true">📖</span><span class="ahx95w">“'+e(w.t.replace(/^[“"]|[”"]$/g,''))+'”</span><span class="more">Read ›</span><button type="button" aria-label="Share today’s word">'+SHARE_SVG+'</button>';
     if(line.__h!==lh){ line.__h=lh; line.innerHTML=lh; line.setAttribute('aria-label','Today’s word: '+w.by+'. Open'); }
     line.classList.toggle('new',!seen);
+    var tx=line.querySelector('.ahx95w'); if(tx){ line.classList.remove('cut'); line.classList.toggle('cut',tx.scrollWidth>tx.clientWidth+1); }   // V95b: "Read ›" only when the word is cut short
   }
   function open(){
     var w=today(); if(!w)return; lsS('ahx95seen',w.key); paint();
@@ -11474,19 +11515,22 @@ window.AHX=(function(){
   }
 
   /* ---------- task notes ---------- */
-  var BEFORE=null, NT=null;
-  function group(el){
-    var p=el.closest('#weeklyPrep'); if(p)return {box:p,items:'.prep-item',done:function(x){ return x.classList.contains('done'); }};
-    var lab=el.closest('label.ahx5-task'); if(lab)return {box:lab.parentNode,items:'label.ahx5-task',done:function(x){ var c=x.querySelector('input'); return !!(c&&c.checked); }};
-    return null;
+  var NT=null;
+  // V96b: read the count the screen itself shows ("1 of 4 done"), because the list is drawn again when a box is ticked.
+  function num(el){ var m=el&&String(el.textContent||'').match(/(\d+)\s*of\s*(\d+)/); return m?{d:+m[1],t:+m[2]}:null; }
+  function counter(target){
+    if(target.closest('#weeklyPrep'))return function(){ return num(document.getElementById('prepCount')); };
+    var all=[].slice.call(document.querySelectorAll('.ahx5-count')), card=target.closest('.card'), own=card&&card.querySelector('.ahx5-count');
+    var ix=all.indexOf(own), inMy=!!target.closest('#ahxMy');
+    return function(){ var el=inMy?document.querySelector('#ahxMy .ahx5-count'):(ix>=0?document.querySelectorAll('.ahx5-count')[ix]:null); return num(el); };
   }
-  function tally(g){ var it=[].slice.call(g.box.querySelectorAll(g.items)); return {d:it.filter(g.done).length,t:it.length}; }
+  function pick(a){ return a[Math.floor(Math.random()*a.length)]; }
   function words(d,t){
-    if(d>=t)return ['✅ All done. Well done.','✅ All done this week. Well done.','✅ Every task done. Thank you for serving.'][Math.floor(Math.random()*3)];
-    if(t-d===1)return '✅ Only one left. Finish strong.';
-    if(d===1)return '✅ One down. Keep going.';
-    if(d*2===t||(d*2>t&&(d-1)*2<t))return '✅ Halfway there. Keep going.';
-    return '✅ '+d+' of '+t+' done. '+(d%2?'Keep going.':'Nice work.');
+    if(d>=t)return pick(['✅ All done. Well done.','✅ All done this week. Well done.','✅ Every task done. Thank you for serving.','✅ All done. Well done, good and faithful servant.']);
+    if(t-d===1)return pick(['✅ Only one left. Finish strong.','✅ One more and you’re done.']);
+    if(d===1)return pick(['✅ One down. Keep going.','✅ Good start. Keep going.']);
+    if(d*2===t||(d*2>t&&(d-1)*2<t))return pick(['✅ Halfway there. Keep going.','✅ Halfway done. Keep it up.']);
+    return '✅ '+d+' of '+t+' done. '+pick(['Keep going.','Nice work.','You’re moving.','Keep it up.']);
   }
   function note(txt){
     var n=document.getElementById('ahx95note'); if(n)n.remove(); clearTimeout(NT);
@@ -11494,21 +11538,45 @@ window.AHX=(function(){
     n=document.createElement('div'); n.id='ahx95note'; n.setAttribute('role','status'); n.textContent=txt;
     document.body.appendChild(n); NT=setTimeout(function(){ if(n.parentNode)n.remove(); },2500);
   }
-  document.addEventListener('pointerdown',function(ev){ var g=ev.target.closest&&group(ev.target); BEFORE=g?{box:g.box,c:tally(g)}:null; },true);
-  function after(ev){
-    if(!S.notes||!ev.target.closest)return;
-    var g=group(ev.target); if(!g)return;
-    var b=(BEFORE&&BEFORE.box===g.box)?BEFORE.c:null; BEFORE=null;
-    setTimeout(function(){
-      var box=g.box.isConnected?g.box:(g.box.id?document.getElementById(g.box.id):null); if(!box)return;
-      var c=tally({box:box,items:g.items,done:g.done}); if(!c.t)return;
-      if(b&&c.d<=b.d)return;                        // unticked: nothing to say
-      if(!b&&ev.type==='change'&&!ev.target.checked)return;
-      note(words(c.d,c.t));
-    },120);
+  function after(target,ticked){
+    if(!S.notes)return;
+    var get=counter(target), b=get();
+    [150,600].forEach(function(ms,n){ setTimeout(function(){
+      if(get.done)return;
+      var c=get(); if(!c&&!b)return;
+      var t=(c||b).t, d=c?c.d:0;
+      if(b&&d<=b.d){ if(n===0)return; if(!ticked)return; d=b.d+1; }      // the count has not moved yet: count the tick ourselves
+      if(!ticked&&b&&d<b.d)return;
+      get.done=true; if(!t||d<1)return; note(words(Math.min(d,t),t));
+    },ms); });
   }
-  document.addEventListener('change',function(ev){ if(ev.target.matches&&ev.target.matches('label.ahx5-task input'))after(ev); },true);
-  document.addEventListener('click',function(ev){ if(ev.target.closest&&ev.target.closest('#weeklyPrep .prep-item'))after(ev); },true);
+  document.addEventListener('change',function(ev){ var x=ev.target; if(x&&x.matches&&x.matches('label.ahx5-task input')&&x.checked)after(x,true); },true);
+  document.addEventListener('click',function(ev){ var it=ev.target.closest&&ev.target.closest('#weeklyPrep .prep-item'); if(it&&!it.classList.contains('done'))after(it,true); },true);
+
+  /* ---------- V96b: pull a bottom sheet down to close it (the small bar at the top) ---------- */
+  var SW=null;
+  document.addEventListener('touchstart',function(ev){
+    var ov=ev.target.closest&&ev.target.closest('#ahx94sheet,#ahx95sheet,#ahx90sheet'); if(!ov||ev.touches.length!==1)return;
+    var pan=ov.firstElementChild; if(!pan||!pan.contains(ev.target))return;
+    var y=ev.touches[0].clientY, top=pan.getBoundingClientRect().top;
+    if(pan.scrollTop>0&&y-top>56)return;                       // reading a long sheet: scroll, don't close
+    SW={ov:ov,pan:pan,y0:y,t0:Date.now(),dy:0};
+  },{passive:true});
+  document.addEventListener('touchmove',function(ev){
+    if(!SW)return; var dy=ev.touches[0].clientY-SW.y0; SW.dy=dy;
+    if(dy>0){ SW.pan.style.transition='none'; SW.pan.style.transform='translateY('+dy+'px)'; if(ev.cancelable)ev.preventDefault(); }
+  },{passive:false});
+  document.addEventListener('touchend',function(){
+    if(!SW)return; var w=SW; SW=null;
+    var fast=w.dy>40&&(Date.now()-w.t0)<250;
+    w.pan.style.transition='transform .2s ease-out';
+    if(w.dy>110||fast){ w.pan.style.transform='translateY(100%)'; setTimeout(function(){ if(w.ov.parentNode)w.ov.remove(); },190); }
+    else w.pan.style.transform='';
+  });
+  document.addEventListener('click',function(ev){   // a tap on the bar closes too
+    var ov=ev.target.closest&&ev.target.closest('#ahx94sheet,#ahx95sheet,#ahx90sheet'); if(!ov)return;
+    var bar=ev.target; if(bar.classList.contains('gr')||(bar.style&&bar.style.width==='40px'&&bar.style.height==='5px'))ov.remove();
+  },true);
 
   window.AHX95={ open:open, share:share, today:today };
   paint(); load();
