@@ -11718,45 +11718,46 @@ window.AHX=(function(){
   var st=document.createElement('style');
   st.textContent=
     '#ahx97{position:fixed;inset:0;z-index:9500;background:#050B08;color:#fff;overflow:hidden;user-select:none;-webkit-user-select:none;font-family:-apple-system,"SF Pro Display","Inter","Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}'+
-    '#ahx97 .bg{position:absolute;inset:-10%}#ahx97 .bg svg{width:100%;height:100%;display:block}'+
-    '#ahx97 .drift{width:100%;height:100%;animation:ahx97drift 18s ease-in-out infinite alternate}'+
+    '#ahx97{touch-action:none;overscroll-behavior:contain}'+
+    '#ahx97 .qbg{position:absolute;inset:-10%;background-size:cover;background-position:center;transition:background-image .3s;will-change:transform;animation:ahx97drift 18s ease-in-out infinite alternate}'+
     '@keyframes ahx97drift{from{transform:translate3d(-3%,-2%,0) scale(1.04)}to{transform:translate3d(3%,2%,0) scale(1.1)}}'+
-    '#ahx97 .shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.25) 0%,rgba(0,0,0,0) 30%,rgba(0,0,0,.15) 55%,rgba(0,0,0,.72) 100%)}'+
-    '#ahx97 .bars{position:absolute;top:calc(14px + env(safe-area-inset-top));left:16px;right:16px;display:flex;gap:5px;z-index:5}'+
-    '#ahx97 .bars i{flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,.28)}#ahx97 .bars i.on{background:#fff}'+
-    '#ahx97 .rb{position:absolute;top:calc(34px + env(safe-area-inset-top));width:52px;height:52px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.12);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);color:#fff;display:flex;align-items:center;justify-content:center;z-index:6;cursor:pointer;padding:0}'+
-    '#ahx97 .rb.l{left:16px}#ahx97 .rb.r{right:16px;font-size:26px;line-height:1}'+
-    '#ahx97 .stage{position:absolute;inset:0}'+
-    '#ahx97 .icon{position:absolute;top:calc(118px + env(safe-area-inset-top));left:0;right:0;display:flex;justify-content:center;z-index:4}'+
-    '#ahx97 .icon svg{width:62px;height:62px;stroke:#fff;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}'+
-    '#ahx97 .txt{position:absolute;left:30px;right:30px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:4;max-width:560px;animation:ahx97up .7s cubic-bezier(.2,.8,.2,1) both}'+
-    '@media (min-width:640px){#ahx97 .txt{left:50%;transform:translateX(-50%);width:560px}#ahx97 .center .txt{transform:translateX(-50%)}}'+
-    '#ahx97 .center .txt{top:0;bottom:0;display:flex;flex-direction:column;justify-content:center;text-align:center}'+
+    '#ahx97 .qshade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.25) 0%,rgba(0,0,0,0) 30%,rgba(0,0,0,.15) 55%,rgba(0,0,0,.72) 100%)}'+
+    '#ahx97 .qdots{position:absolute;right:16px;bottom:calc(34px + env(safe-area-inset-bottom));z-index:6;display:flex;flex-direction:column;align-items:center;gap:7px;padding:12px 9px;border-radius:999px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}'+
+    '#ahx97 .qdots i{display:block;width:7px;height:7px;border-radius:4px;background:#fff;transition:height .3s,opacity .3s}#ahx97 .qdots i.on{height:30px}'+
+    '#ahx97 .qrb{position:absolute;top:calc(34px + env(safe-area-inset-top));width:52px;height:52px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.12);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);color:#fff;display:flex;align-items:center;justify-content:center;z-index:6;cursor:pointer;padding:0}'+
+    '#ahx97 .qrb.ql{left:16px}#ahx97 .qrb.qr{right:16px;font-size:26px;line-height:1}'+
+    '#ahx97 .qstage{position:absolute;inset:0}'+
+    '#ahx97 .qicon{position:absolute;top:calc(118px + env(safe-area-inset-top));left:0;right:0;display:flex;justify-content:center;z-index:4}'+
+    '#ahx97 .qicon svg{width:62px;height:62px;stroke:#fff;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}'+
+    '#ahx97 .qtxt{position:absolute;left:30px;right:30px;bottom:calc(150px + env(safe-area-inset-bottom));z-index:4;max-width:560px;animation:ahx97up .45s cubic-bezier(.2,.8,.2,1) both}#ahx97 .qback .qtxt{animation-name:ahx97dn}'+
+    '@keyframes ahx97dn{from{opacity:0;translate:0 -26px}to{opacity:1;translate:0 0}}#ahx97 .qwait .qsub{opacity:.6}'+
+    '@media (min-width:640px){#ahx97 .qtxt{left:50%;transform:translateX(-50%);width:560px}#ahx97 .qcenter .qtxt{transform:translateX(-50%)}}'+
+    '#ahx97 .qcenter .qtxt{top:0;bottom:0;display:flex;flex-direction:column;justify-content:center;text-align:center}'+
     '@keyframes ahx97up{from{opacity:0;translate:0 26px}to{opacity:1;translate:0 0}}'+
-    '#ahx97 .eb{font-size:16px;font-weight:700;margin-bottom:10px;opacity:.95}'+
-    '#ahx97 .big{font-size:118px;font-weight:900;line-height:.92;letter-spacing:-.04em}'+
-    '#ahx97 .word{font-size:54px;font-weight:850;line-height:1.02;letter-spacing:-.025em;overflow-wrap:anywhere}'+
-    '#ahx97 .h1{font-size:42px;font-weight:850;line-height:1.08;letter-spacing:-.025em;overflow-wrap:anywhere}'+
-    '#ahx97 .sub{font-size:18px;line-height:1.5;opacity:.85;margin-top:14px;max-width:34ch}#ahx97 .center .sub{margin-left:auto;margin-right:auto}'+
-    '#ahx97 .small{font-size:13.5px;opacity:.65;margin-top:14px}'+
-    '#ahx97 .chip{display:inline-block;margin:16px auto 0;padding:9px 18px;border:1px solid rgba(255,255,255,.35);border-radius:999px;font-size:15px;background:rgba(255,255,255,.08)}'+
-    '#ahx97 .verse{font-family:"New York","Iowan Old Style",Georgia,"Times New Roman",serif;font-size:34px;line-height:1.25;font-weight:500}'+
-    '#ahx97 .ref{font-size:16px;font-weight:700;opacity:.85;margin-top:18px}'+
-    '#ahx97 .faces{display:flex;margin-top:22px}'+
-    '#ahx97 .faces span{width:60px;height:60px;border-radius:50%;margin-right:-12px;border:3px solid rgba(5,11,8,.6);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:21px;color:#062217;flex:none}'+
-    '#ahx97 .months{display:grid;grid-template-columns:repeat(12,1fr);gap:6px;margin-top:22px}'+
-    '#ahx97 .months b{display:block;height:44px;border-radius:9px;background:rgba(255,255,255,.1)}'+
-    '#ahx97 .months small{display:block;text-align:center;font-size:11px;opacity:.7;margin-top:5px;font-weight:600}'+
-    '#ahx97 .grid{display:grid;grid-template-columns:1fr 1fr;gap:18px 14px;margin-top:22px}'+
-    '#ahx97 .grid small{display:block;font-size:14px;opacity:.8;font-weight:600}#ahx97 .grid b{display:block;font-size:44px;font-weight:900;letter-spacing:-.03em;line-height:1.05}'+
-    '#ahx97 .btn{display:block;width:100%;margin-top:24px;padding:19px;border:0;border-radius:999px;background:#F2F5F3;color:#06130D;font:inherit;font-weight:800;font-size:18px;cursor:pointer}'+
-    '#ahx97 .btn.o{background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.35);margin-top:12px}'+
-    '#ahx97 .brand{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:700;opacity:.9;margin-bottom:18px}#ahx97 .center .brand{justify-content:center}'+
-    '#ahx97 .brand i{width:26px;height:26px;border-radius:8px;background:#5FD3A0 center/cover no-repeat;display:inline-block}'+
-    '#ahx97 .who{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}#ahx97 .who button{padding:9px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.1);color:#fff;font:inherit;font-weight:700;font-size:14px;cursor:pointer;min-height:40px}'+
-    '#ahx97 .hint{position:absolute;bottom:calc(30px + env(safe-area-inset-bottom));left:0;right:0;text-align:center;font-size:13px;opacity:.55;z-index:4}'+
-    '@media (max-height:700px){#ahx97 .big{font-size:92px}#ahx97 .word{font-size:44px}#ahx97 .h1{font-size:34px}#ahx97 .verse{font-size:28px}#ahx97 .icon{display:none}}'+
-    '@media (prefers-reduced-motion:reduce){#ahx97 .drift,#ahx97 .txt{animation:none}}'+
+    '#ahx97 .qeb{font-size:16px;font-weight:700;margin-bottom:10px;opacity:.95}'+
+    '#ahx97 .qbig{font-size:118px;font-weight:900;line-height:.92;letter-spacing:-.04em}'+
+    '#ahx97 .qword{font-size:54px;font-weight:850;line-height:1.02;letter-spacing:-.025em;overflow-wrap:anywhere}'+
+    '#ahx97 .qh1{font-size:42px;font-weight:850;line-height:1.08;letter-spacing:-.025em;overflow-wrap:anywhere}'+
+    '#ahx97 .qsub{font-size:18px;line-height:1.5;opacity:.85;margin-top:14px;max-width:34ch}#ahx97 .qcenter .qsub{margin-left:auto;margin-right:auto}'+
+    '#ahx97 .qsmall{font-size:13.5px;opacity:.65;margin-top:14px}'+
+    '#ahx97 .qchip{display:inline-block;margin:16px auto 0;padding:9px 18px;border:1px solid rgba(255,255,255,.35);border-radius:999px;font-size:15px;background:rgba(255,255,255,.08)}'+
+    '#ahx97 .qverse{font-family:"New York","Iowan Old Style",Georgia,"Times New Roman",serif;font-size:34px;line-height:1.25;font-weight:500}'+
+    '#ahx97 .qref{font-size:16px;font-weight:700;opacity:.85;margin-top:18px}'+
+    '#ahx97 .qfaces{display:flex;margin-top:22px}'+
+    '#ahx97 .qfaces span{width:60px;height:60px;border-radius:50%;margin-right:-12px;border:3px solid rgba(5,11,8,.6);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:21px;color:#062217;flex:none}'+
+    '#ahx97 .qmonths{display:grid;grid-template-columns:repeat(12,1fr);gap:6px;margin-top:22px}'+
+    '#ahx97 .qmonths b{display:block;height:44px;border-radius:9px;background:rgba(255,255,255,.1)}'+
+    '#ahx97 .qmonths small{display:block;text-align:center;font-size:11px;opacity:.7;margin-top:5px;font-weight:600}'+
+    '#ahx97 .qgrid{display:grid;grid-template-columns:1fr 1fr;gap:18px 14px;margin-top:22px}'+
+    '#ahx97 .qgrid small{display:block;font-size:14px;opacity:.8;font-weight:600}#ahx97 .qgrid b{display:block;font-size:44px;font-weight:900;letter-spacing:-.03em;line-height:1.05}'+
+    '#ahx97 .qbtn{display:block;width:100%;margin-top:24px;padding:19px;border:0;border-radius:999px;background:#F2F5F3;color:#06130D;font:inherit;font-weight:800;font-size:18px;cursor:pointer}'+
+    '#ahx97 .qbtn.o{background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.35);margin-top:12px}'+
+    '#ahx97 .qbrand{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:700;opacity:.9;margin-bottom:18px}#ahx97 .qcenter .qbrand{justify-content:center}'+
+    '#ahx97 .qbrand i{width:26px;height:26px;border-radius:8px;background:#5FD3A0 center/cover no-repeat;display:inline-block}'+
+    '#ahx97 .qwho{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}#ahx97 .qwho button{padding:9px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.1);color:#fff;font:inherit;font-weight:700;font-size:14px;cursor:pointer;min-height:40px}'+
+    '#ahx97 .qhint{display:block;margin-top:22px;font-size:14px;opacity:.6;font-weight:600}'+
+    '@media (max-height:700px){#ahx97 .qbig{font-size:92px}#ahx97 .qword{font-size:44px}#ahx97 .qh1{font-size:34px}#ahx97 .qverse{font-size:28px}#ahx97 .qicon{display:none}}'+
+    '@media (prefers-reduced-motion:reduce){#ahx97 .qbg,#ahx97 .qtxt{animation:none}}'+
     /* Home card and the rows on the Me and Ministry sides */
     '#ahx100home{position:relative;overflow:hidden;display:block;width:100%;text-align:left;border:0;padding:0;margin:0 0 14px;border-radius:22px;cursor:pointer;color:#fff;font:inherit;min-height:132px;background:#03140D}'+
     '#ahx100home .bgh{position:absolute;inset:0}#ahx100home .bgh svg{width:100%;height:100%;display:block}'+
@@ -11803,18 +11804,18 @@ window.AHX=(function(){
     home:'<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>',
     cross:'<path d="M12 3v18M7 8h10"/>'
   };
-  function ic(k){ return '<div class="icon" aria-hidden="true"><svg viewBox="0 0 24 24">'+IC[k]+'</svg></div>'; }
+  function ic(k){ return '<div class="qicon" aria-hidden="true"><svg viewBox="0 0 24 24">'+IC[k]+'</svg></div>'; }
   var FACE=['#5FD3A0','#F2B65A','#7CC8E0','#F09A8C','#B9E36B'];
   function faces(names,total){
     names=(names||[]).filter(Boolean); if(!names.length)return '';
     var h=names.map(function(n,i){ return '<span style="background:'+FACE[i%FACE.length]+'">'+e(String(n).charAt(0).toUpperCase())+'</span>'; }).join('');
     if(total>names.length)h+='<span style="background:#fff;font-size:17px">+'+(total-names.length)+'</span>';
-    return '<div class="faces" aria-hidden="true">'+h+'</div>';
+    return '<div class="qfaces" aria-hidden="true">'+h+'</div>';
   }
   function strip(vals,glow){
     vals=vals||[]; var max=0; vals.forEach(function(v){ if(v&&v>max)max=v; });
     if(!max)return '';
-    return '<div class="months" aria-hidden="true">'+MON.map(function(m,i){ var v=vals[i];
+    return '<div class="qmonths" aria-hidden="true">'+MON.map(function(m,i){ var v=vals[i];
       return '<div><b style="background:'+(v?'rgba('+glow+','+(.2+.8*v/max).toFixed(2)+')':'rgba(255,255,255,.08)')+'"></b><small>'+m.charAt(0)+'</small></div>'; }).join('')+'</div>';
   }
   function num(n){ return Number(n||0).toLocaleString(); }
@@ -11847,52 +11848,57 @@ window.AHX=(function(){
   function cardsFor(d){
     var C=[], y=d.year, P=persOf(d);
     function add(p,h,center,hint){ C.push({p:p,h:h,center:!!center,hint:hint||''}); }
+    if(d.kind==='ministry'&&d.__wait){ add('night','<div class="qtxt"><div class="qbrand"><i></i>Ahavah Tema · '+y+'</div><div class="qh1">What has God done in Ahavah Tema this year?</div><div class="qsub">Getting the year ready…</div></div>',1); return C; }
     if(d.kind==='ministry'){
       var since=[d.attSince,d.fuSince].filter(Boolean).sort()[0];
-      add('night','<div class="txt"><div class="brand"><i></i>Ahavah Tema · '+y+'</div><div class="h1">What has God done in Ahavah Tema this year?</div><div class="sub">Meetings, calls, tasks and people. One year, card by card.</div>'+
-        (since?'<div class="small">Counted from what the app has kept, since '+monthOf(since)+'.</div>':'')+'</div>',1,'Tap to begin');
-      if(d.meetings)add('green',ic('cal')+'<div class="txt"><div class="eb">We gathered</div><div class="big">'+num(d.meetings)+'</div><div class="word">Meetings</div><div class="sub">With '+num(d.avg)+' people on average each time.</div></div>');
-      if(d.biggest)add('teal',ic('people')+'<div class="txt"><div class="eb">Our biggest meeting</div><div class="big">'+num(d.biggest.n)+'</div><div class="word">People</div><div class="sub">On '+e(d.biggest.date)+'. A full room.</div></div>');
-      if(d.newPeople)add('moss',ic('sprout')+'<div class="txt"><div class="eb">New faces</div><div class="big">'+num(d.newPeople)+'</div><div class="word">New people came</div><div class="sub">'+num(d.cameBack)+' of them came back at least once more.</div></div>');
-      if(d.contacts)add('teal',ic('phone')+'<div class="txt"><div class="eb">We reached out</div><div class="big">'+num(d.contacts)+'</div><div class="word">Calls & texts</div><div class="sub">'+num(d.reached)+' people reached'+(d.came?', and '+num(d.came)+' came to a meeting within two weeks.':'.')+'</div></div>');
-      if(d.consistent)add('rose',ic('star')+'<div class="txt"><div class="eb">They kept coming</div><div class="big">'+num(d.consistent)+'</div><div class="word">Consistent people</div>'+faces(d.consistentNames,d.consistent)+'<div class="sub">'+e((d.consistentNames||[]).slice(0,3).join(', '))+(d.consistent>3?' and others':'')+' came to most meetings since they first came this year.</div></div>');
-      if(d.tasks||(d.topLeaders&&d.topLeaders.length))add('green',ic('check')+'<div class="txt"><div class="eb">The team</div><div class="big">'+num(d.tasks)+'</div><div class="word">Tasks done</div>'+
-        (d.topLeaders&&d.topLeaders.length?faces(d.topLeaders.map(function(l){ return l.name; }),0)+'<div class="sub">By '+num(d.leaderCount)+' leaders. Most faithful: '+e(d.topLeaders.map(function(l){ return String(l.name).split(' ')[0]; }).join(', '))+'.</div>':'<div class="sub">By '+num(d.leaderCount)+' leaders.</div>')+'</div>');
-      if(d.bestMonth)add('green',ic('bars')+'<div class="txt"><div class="eb">Our strongest month</div><div class="word" style="font-size:'+fit(d.bestMonth.month,60,48)+'px">'+e(d.bestMonth.month)+'</div>'+strip(d.months,'95,211,160')+'<div class="sub">'+num(d.bestMonth.avg)+' people on average at each meeting. Brighter means more people.</div></div>');
-      if(d.grow)add('moss',ic('grow')+'<div class="txt"><div class="eb">Next year, let’s grow in</div><div class="h1">'+e(d.grow.t)+'</div><div class="sub">Done in '+d.grow.pct+'% of the weeks across the team. A clear place to start.</div></div>');
-      add('gold',ic(P.icon)+'<div class="txt"><div class="eb">This year, Ahavah Tema was…</div><div class="word" style="font-size:'+fit(P.name,62,46)+'px">'+e(P.name)+'</div><div class="sub">'+e(P.line)+'</div></div>',1);
-      add('gold',ic('quill')+'<div class="txt"><div class="eb" style="opacity:.8">A verse for our year</div><div class="verse">'+e(P.verse)+'</div><div class="ref">'+e(P.ref)+'</div></div>',1);
-      add('night','<div class="txt"><div class="brand"><i></i>Ahavah Tema in '+y+'</div><div class="eb">This year, we were…</div><div class="word" style="font-size:'+fit(P.name,48,40)+'px">'+e(P.name)+'</div><div class="grid">'+
+      add('night','<div class="qtxt"><div class="qbrand"><i></i>Ahavah Tema · '+y+'</div><div class="qh1">What has God done in Ahavah Tema this year?</div><div class="qsub">Meetings, calls, tasks and people. One year, card by card.</div>'+
+        (since?'<div class="qsmall">Counted from what the app has kept, since '+monthOf(since)+'.</div>':'')+'</div>',1,'Swipe up or tap to begin');
+      if(d.meetings)add('green',ic('cal')+'<div class="qtxt"><div class="qeb">We gathered</div><div class="qbig">'+num(d.meetings)+'</div><div class="qword">Meetings</div><div class="qsub">With '+num(d.avg)+' people on average each time.</div></div>');
+      if(d.biggest)add('teal',ic('people')+'<div class="qtxt"><div class="qeb">Our biggest meeting</div><div class="qbig">'+num(d.biggest.n)+'</div><div class="qword">People</div><div class="qsub">On '+e(d.biggest.date)+'. A full room.</div></div>');
+      if(d.newPeople)add('moss',ic('sprout')+'<div class="qtxt"><div class="qeb">New faces</div><div class="qbig">'+num(d.newPeople)+'</div><div class="qword">New people came</div><div class="qsub">'+num(d.cameBack)+' of them came back at least once more.</div></div>');
+      if(d.contacts)add('teal',ic('phone')+'<div class="qtxt"><div class="qeb">We reached out</div><div class="qbig">'+num(d.contacts)+'</div><div class="qword">Calls & texts</div><div class="qsub">'+num(d.reached)+' people reached'+(d.came?', and '+num(d.came)+' came to a meeting within two weeks.':'.')+'</div></div>');
+      if(d.consistent)add('rose',ic('star')+'<div class="qtxt"><div class="qeb">They kept coming</div><div class="qbig">'+num(d.consistent)+'</div><div class="qword">Consistent people</div>'+faces(d.consistentNames,d.consistent)+'<div class="qsub">'+e((d.consistentNames||[]).slice(0,3).join(', '))+(d.consistent>3?' and others':'')+' came to most meetings since they first came this year.</div></div>');
+      if(d.tasks||(d.topLeaders&&d.topLeaders.length))add('green',ic('check')+'<div class="qtxt"><div class="qeb">The team</div><div class="qbig">'+num(d.tasks)+'</div><div class="qword">Tasks done</div>'+
+        (d.topLeaders&&d.topLeaders.length?faces(d.topLeaders.map(function(l){ return l.name; }),0)+'<div class="qsub">By '+num(d.leaderCount)+' leaders. Most faithful: '+e(d.topLeaders.map(function(l){ return String(l.name).split(' ')[0]; }).join(', '))+'.</div>':'<div class="qsub">By '+num(d.leaderCount)+' leaders.</div>')+'</div>');
+      if(d.bestMonth)add('green',ic('bars')+'<div class="qtxt"><div class="qeb">Our strongest month</div><div class="qword" style="font-size:'+fit(d.bestMonth.month,60,48)+'px">'+e(d.bestMonth.month)+'</div>'+strip(d.months,'95,211,160')+'<div class="qsub">'+num(d.bestMonth.avg)+' people on average at each meeting. Brighter means more people.</div></div>');
+      if(d.grow)add('moss',ic('grow')+'<div class="qtxt"><div class="qeb">Next year, let’s grow in</div><div class="qh1">'+e(d.grow.t)+'</div><div class="qsub">Done in '+d.grow.pct+'% of the weeks across the team. A clear place to start.</div></div>');
+      add('gold',ic(P.icon)+'<div class="qtxt"><div class="qeb">This year, Ahavah Tema was…</div><div class="qword" style="font-size:'+fit(P.name,62,46)+'px">'+e(P.name)+'</div><div class="qsub">'+e(P.line)+'</div></div>',1);
+      add('gold',ic('quill')+'<div class="qtxt"><div class="qeb" style="opacity:.8">A verse for our year</div><div class="qverse">'+e(P.verse)+'</div><div class="qref">'+e(P.ref)+'</div></div>',1);
+      add('night','<div class="qtxt"><div class="qbrand"><i></i>Ahavah Tema in '+y+'</div><div class="qeb">This year, we were…</div><div class="qword" style="font-size:'+fit(P.name,48,40)+'px">'+e(P.name)+'</div><div class="qgrid">'+
         '<div><small>Meetings</small><b>'+num(d.meetings)+'</b></div><div><small>New people</small><b>'+num(d.newPeople)+'</b></div><div><small>Calls & texts</small><b>'+num(d.contacts)+'</b></div><div><small>Tasks done</small><b>'+num(d.tasks)+'</b></div></div>'+
-        '<button type="button" class="btn" data-share="1">Share our year</button>'+
-        (d.people&&d.people.length?'<div class="who" aria-label="Each leader’s review">'+d.people.map(function(n){ return '<button type="button" data-who="'+e(n)+'">'+e(String(n).split(' ')[0])+'</button>'; }).join('')+'</div>':'')+'</div>');
-      add('green',ic('cross')+'<div class="txt"><div class="eb">As the year comes to a close…</div><div class="h1">Celebrate what God has done.</div><div class="sub">“The LORD has done great things for us, and we are glad.” Psalm 126:3</div><button type="button" class="btn" data-close="1">Amen</button></div>',1);
+        '<button type="button" class="qbtn" data-share="1">Share our year</button>'+
+        (d.people&&d.people.length?'<div class="qwho" aria-label="Each leader’s review">'+d.people.map(function(n){ return '<button type="button" data-who="'+e(n)+'">'+e(String(n).split(' ')[0])+'</button>'; }).join('')+'</div>':'')+'</div>');
+      add('green',ic('cross')+'<div class="qtxt"><div class="qeb">As the year comes to a close…</div><div class="qh1">Celebrate what God has done.</div><div class="qsub">“The LORD has done great things for us, and we are glad.” Psalm 126:3</div><button type="button" class="qbtn" data-close="1">Amen</button></div>',1);
+      return C;
+    }
+    if(d.__wait){
+      add('night','<div class="qtxt"><div class="qbrand"><i></i>Ahavah Tema · '+y+'</div><div class="qh1">What has God done through '+(d.byBoss?'them':'you')+' this year?</div><div class="qsub">Getting '+(d.byBoss?'their':'your')+' year ready…</div></div>',1);
       return C;
     }
     var mine=!d.byBoss, You=mine?'You':e(d.first), you=mine?'you':e(d.first), your=mine?'your':e(d.first)+'’s';
     var since2=[d.fuSince,d.tasksSince,d.since].filter(Boolean).sort()[0];
-    add('night','<div class="txt"><div class="brand"><i></i>Ahavah Tema · '+y+'</div><div class="h1">What has God done through '+you+' this year?</div><div class="sub">'+(mine?'One year. Many people. Ready for your year, '+e(d.first)+'?':'Here is '+your+' year, card by card.')+'</div>'+
-      (since2?'<div class="small">Counted from '+monthOf(since2)+', when the app started keeping '+(mine?'your':'their')+' record.</div>':'')+'</div>',1,'Tap to begin');
-    if(d.weeksActive)add('green',ic('cal')+'<div class="txt"><div class="eb">'+You+' showed up for</div><div class="big">'+num(d.weeksActive)+'</div><div class="word">Week'+(d.weeksActive===1?'':'s')+'</div><div class="sub">Not just a number, but a rhythm.</div></div>');
-    if(d.contacts)add('teal',ic('phone')+'<div class="txt"><div class="eb">'+You+' reached out</div><div class="big">'+num(d.contacts)+'</div><div class="word">Calls & texts</div><div class="sub">To '+num(d.reached)+' different '+(d.reached===1?'person':'people')+'. Every one of them was a choice to care.</div></div>');
-    if(d.came)add('moss',ic('people')+'<div class="txt"><div class="eb">After '+you+' reached them</div><div class="big">'+num(d.came)+'</div><div class="word">'+(d.came===1?'Person came':'People came')+'</div>'+faces(d.cameNames,d.came)+
-      '<div class="sub">'+e((d.cameNames||[]).join(', '))+(d.came>(d.cameNames||[]).length?' and others':'')+' came to church within two weeks of '+your+' call.</div></div>');
-    if(d.most){ var mf=String(d.most.name).split(' ')[0]; add('rose',ic('heart')+'<div class="txt"><div class="eb">The person '+you+' checked on most</div><div class="word" style="font-size:'+fit(mf,72,52)+'px">'+e(mf)+'</div><div class="sub">'+d.most.n+' calls and texts this year. Someone noticed '+e(mf)+'.</div></div>'); }
-    if(d.bestMonth)add('green',ic('bars')+'<div class="txt"><div class="eb">'+(mine?'Your':'Their')+' strongest month</div><div class="word" style="font-size:'+fit(d.bestMonth.month,60,48)+'px">'+e(d.bestMonth.month)+'</div>'+strip(d.months,'95,211,160')+'<div class="sub">Brighter means a stronger month.</div></div>');
-    if(d.faithful)add('teal',ic('check')+'<div class="txt"><div class="eb">'+(mine?'Your':'Their')+' most faithful task</div><div class="h1">'+e(d.faithful.t)+'</div><div class="sub">Done in '+d.faithful.done+' of '+d.faithful.of+' weeks the app has kept.</div></div>');
-    if(d.grow)add('moss',ic('grow')+'<div class="txt"><div class="eb">Next year, grow in</div><div class="h1">'+e(d.grow.t)+'</div><div class="sub">'+d.grow.done+' of '+d.grow.of+' weeks so far. One more week a month makes a real difference.</div></div>');
+    add('night','<div class="qtxt"><div class="qbrand"><i></i>Ahavah Tema · '+y+'</div><div class="qh1">What has God done through '+you+' this year?</div><div class="qsub">'+(mine?'One year. Many people. Ready for your year, '+e(d.first)+'?':'Here is '+your+' year, card by card.')+'</div>'+
+      (since2?'<div class="qsmall">Counted from '+monthOf(since2)+', when the app started keeping '+(mine?'your':'their')+' record.</div>':'')+'</div>',1,'Swipe up or tap to begin');
+    if(d.weeksActive)add('green',ic('cal')+'<div class="qtxt"><div class="qeb">'+You+' showed up for</div><div class="qbig">'+num(d.weeksActive)+'</div><div class="qword">Week'+(d.weeksActive===1?'':'s')+'</div><div class="qsub">Not just a number, but a rhythm.</div></div>');
+    if(d.contacts)add('teal',ic('phone')+'<div class="qtxt"><div class="qeb">'+You+' reached out</div><div class="qbig">'+num(d.contacts)+'</div><div class="qword">Calls & texts</div><div class="qsub">To '+num(d.reached)+' different '+(d.reached===1?'person':'people')+'. Every one of them was a choice to care.</div></div>');
+    if(d.came)add('moss',ic('people')+'<div class="qtxt"><div class="qeb">After '+you+' reached them</div><div class="qbig">'+num(d.came)+'</div><div class="qword">'+(d.came===1?'Person came':'People came')+'</div>'+faces(d.cameNames,d.came)+
+      '<div class="qsub">'+e((d.cameNames||[]).join(', '))+(d.came>(d.cameNames||[]).length?' and others':'')+' came to church within two weeks of '+your+' call.</div></div>');
+    if(d.most){ var mf=String(d.most.name).split(' ')[0]; add('rose',ic('heart')+'<div class="qtxt"><div class="qeb">The person '+you+' checked on most</div><div class="qword" style="font-size:'+fit(mf,72,52)+'px">'+e(mf)+'</div><div class="qsub">'+d.most.n+' calls and texts this year. Someone noticed '+e(mf)+'.</div></div>'); }
+    if(d.bestMonth)add('green',ic('bars')+'<div class="qtxt"><div class="qeb">'+(mine?'Your':'Their')+' strongest month</div><div class="qword" style="font-size:'+fit(d.bestMonth.month,60,48)+'px">'+e(d.bestMonth.month)+'</div>'+strip(d.months,'95,211,160')+'<div class="qsub">Brighter means a stronger month.</div></div>');
+    if(d.faithful)add('teal',ic('check')+'<div class="qtxt"><div class="qeb">'+(mine?'Your':'Their')+' most faithful task</div><div class="qh1">'+e(d.faithful.t)+'</div><div class="qsub">Done in '+d.faithful.done+' of '+d.faithful.of+' weeks the app has kept.</div></div>');
+    if(d.grow)add('moss',ic('grow')+'<div class="qtxt"><div class="qeb">Next year, grow in</div><div class="qh1">'+e(d.grow.t)+'</div><div class="qsub">'+d.grow.done+' of '+d.grow.of+' weeks so far. One more week a month makes a real difference.</div></div>');
     var sh=shareLine(d);
-    add('gold',ic(P.icon)+'<div class="txt"><div class="eb">This year, '+you+' '+(mine?'were':'was')+'…</div><div class="word" style="font-size:'+fit(P.name,66,50)+'px">'+e(P.name)+'</div>'+(sh?'<div><span class="chip">'+e(sh)+'</span></div>':'')+'<div class="sub">'+e(mine?P.line:P.line.replace(/\bYou\b/g,d.first).replace(/\byour\b/g,'their').replace(/\byou\b/g,'they'))+'</div></div>',1);
-    add('gold',ic('quill')+'<div class="txt"><div class="eb" style="opacity:.8">A verse for '+(mine?'your':'their')+' year</div><div class="verse">'+e(P.verse)+'</div><div class="ref">'+e(P.ref)+'</div></div>',1);
+    add('gold',ic(P.icon)+'<div class="qtxt"><div class="qeb">This year, '+you+' '+(mine?'were':'was')+'…</div><div class="qword" style="font-size:'+fit(P.name,66,50)+'px">'+e(P.name)+'</div>'+(sh?'<div><span class="qchip">'+e(sh)+'</span></div>':'')+'<div class="qsub">'+e(mine?P.line:P.line.replace(/\bYou\b/g,d.first).replace(/\byour\b/g,'their').replace(/\byou\b/g,'they'))+'</div></div>',1);
+    add('gold',ic('quill')+'<div class="qtxt"><div class="qeb" style="opacity:.8">A verse for '+(mine?'your':'their')+' year</div><div class="qverse">'+e(P.verse)+'</div><div class="qref">'+e(P.ref)+'</div></div>',1);
     var g=[];
     if(d.contacts)g.push(['Calls & texts',num(d.contacts)]); if(d.came)g.push(['People came',num(d.came)]);
     if(d.weeksActive)g.push(['Weeks showing up',num(d.weeksActive)]); if(d.tasks)g.push(['Tasks done',num(d.tasks)]);
     if(g.length<4&&d.bestMonth)g.push(['Best month',e(d.bestMonth.month),1]);
-    add('night','<div class="txt"><div class="brand"><i></i>'+(mine?'My':e(d.first)+'’s')+' '+y+' in Ahavah</div><div class="eb">This year, '+(mine?'I was':e(d.first)+' was')+'…</div><div class="word" style="font-size:'+fit(P.name,48,40)+'px">'+e(P.name)+'</div>'+
-      (g.length?'<div class="grid">'+g.slice(0,4).map(function(x){ return '<div><small>'+x[0]+'</small><b'+(x[2]?' style="font-size:28px;line-height:1.6"':'')+'>'+x[1]+'</b></div>'; }).join('')+'</div>':'')+
-      (mine?'<button type="button" class="btn" data-share="1">Share your year</button><div class="small" style="text-align:center">The picture shows only your numbers. No names.</div>':'')+'</div>');
-    add('green',ic('cross')+'<div class="txt"><div class="eb">As the year comes to a close…</div><div class="h1">Celebrate what God has done.</div><div class="sub">“Well done, good and faithful servant.” Matthew 25:21. Keep going in '+(y+1)+'.</div>'+
-      '<button type="button" class="btn" data-close="1">Amen</button>'+(mine?'<div class="small" style="text-align:center">Your President may also see this.</div>':'')+'</div>',1);
+    add('night','<div class="qtxt"><div class="qbrand"><i></i>'+(mine?'My':e(d.first)+'’s')+' '+y+' in Ahavah</div><div class="qeb">This year, '+(mine?'I was':e(d.first)+' was')+'…</div><div class="qword" style="font-size:'+fit(P.name,48,40)+'px">'+e(P.name)+'</div>'+
+      (g.length?'<div class="qgrid">'+g.slice(0,4).map(function(x){ return '<div><small>'+x[0]+'</small><b'+(x[2]?' style="font-size:28px;line-height:1.6"':'')+'>'+x[1]+'</b></div>'; }).join('')+'</div>':'')+
+      (mine?'<button type="button" class="qbtn" data-share="1">Share your year</button><div class="qsmall" style="text-align:center">The picture shows only your numbers. No names.</div>':'')+'</div>');
+    add('green',ic('cross')+'<div class="qtxt"><div class="qeb">As the year comes to a close…</div><div class="qh1">Celebrate what God has done.</div><div class="qsub">“Well done, good and faithful servant.” Matthew 25:21. Keep going in '+(y+1)+'.</div>'+
+      '<button type="button" class="qbtn" data-close="1">Amen</button>'+(mine?'<div class="qsmall" style="text-align:center">Your President may also see this.</div>':'')+'</div>',1);
     return C;
   }
 
@@ -11950,25 +11956,45 @@ window.AHX=(function(){
     });
   }
 
+  /* ---------- fast backgrounds ----------
+   * The silky bands used to be drawn live (16 blurred shapes per card), which is slow on phones.
+   * Now each of the six colours is drawn once into a small picture, kept on the phone, and only slides gently. */
+  var BGU={};
+  function bgStyle(p){ var c=PAL[p]; return BGU[p]?'background-image:url('+BGU[p]+')':'background:linear-gradient(115deg,'+c[0]+' 10%,'+c[1]+' 45%,'+c[2]+' 60%,'+c[1]+' 75%,'+c[0]+' 95%)'; }
+  function makeBg(p,cb){
+    if(BGU[p]){ cb&&cb(); return; }
+    var k='ahx100bg|'+p; try{ var v=localStorage.getItem(k); if(v){ BGU[p]=v; cb&&cb(); return; } }catch(x){}
+    var im=new Image(), w=540, h=960;
+    im.onload=function(){ try{ var cv=document.createElement('canvas'); cv.width=w; cv.height=h; cv.getContext('2d').drawImage(im,0,0,w,h); var u=cv.toDataURL('image/jpeg',.82); BGU[p]=u; try{ localStorage.setItem(k,u); }catch(x){} }catch(x){} cb&&cb(); };
+    im.onerror=function(){ cb&&cb(); };
+    im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(waves(PAL[p],Object.keys(PAL).indexOf(p)+2,1200,2000));
+  }
+  function warmBgs(){ Object.keys(PAL).forEach(function(p,n){ setTimeout(function(){ makeBg(p,function(){ var o=document.getElementById('ahx97'), b=o&&o.querySelector('.qbg'); if(b&&o.__p===p)b.setAttribute('style',bgStyle(p)); }); },n*60); }); }
+
   /* ---------- the player ---------- */
   function logo(){ try{ var b=lsG('ahxBrand71'); if(b&&b.logo)return b.logo; }catch(x){} var p=document.getElementById('pinLogo'); return p&&p.src?p.src:''; }
   function show(d){
     var old=document.getElementById('ahx97'); if(old)old.remove();
-    var C=cardsFor(d), i=0, o=document.createElement('div'), lg=logo(), BG={};
+    var C=cardsFor(d), i=0, o=document.createElement('div'), lg=logo(); o.__d=d;
     o.id='ahx97'; o.setAttribute('role','dialog'); o.setAttribute('aria-modal','true'); o.setAttribute('aria-label',d.kind==='ministry'?'Ahavah Tema year review':'Year review');
-    function bg(k){ var c=C[k]; return BG[k]||(BG[k]=waves(PAL[c.p],k+1)); }
-    function draw(){
-      var c=C[i];
-      o.innerHTML='<div class="bg"><div class="drift">'+bg(i)+'</div></div><div class="shade"></div>'+
-        '<div class="bars">'+C.map(function(_,k){ return '<i class="'+(k<=i?'on':'')+'"></i>'; }).join('')+'</div>'+
-        '<button type="button" class="rb l" data-back="1" aria-label="Back"'+(i?'':' style="visibility:hidden"')+'><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>'+
-        '<button type="button" class="rb r" data-close="1" aria-label="Close">×</button>'+
-        '<div class="stage'+(c.center?' center':'')+'" aria-live="polite">'+c.h+'</div>'+
-        (c.hint||(i<C.length-1&&i<2)?'<div class="hint">'+(c.hint||'Tap for the next card')+'</div>':'');
-      if(lg)Array.prototype.forEach.call(o.querySelectorAll('.brand i'),function(b){ b.style.backgroundImage='url("'+lg+'")'; b.style.backgroundColor='transparent'; });
+    var dir=1;
+    // the dots on the right: the card you are on is the long one; only the nearest few show, like ReVerse
+    function dots(){
+      var a=Math.max(0,Math.min(i-2,C.length-5)), b=Math.min(C.length,a+5), h='';
+      for(var k=a;k<b;k++){ var far=Math.abs(k-i); h+='<i class="'+(k===i?'on':'')+'" style="opacity:'+(k===i?1:Math.max(.3,.8-far*.18))+';transform:scale('+(k===i?1:Math.max(.6,1-far*.12))+')"></i>'; }
+      return '<div class="qdots" aria-label="Card '+(i+1)+' of '+C.length+'">'+h+'</div>';
     }
-    function next(){ if(i<C.length-1){ i++; draw(); } }
-    function prev(){ if(i>0){ i--; draw(); } }
+    function draw(){
+      var c=C[i]; o.__p=c.p;
+      o.innerHTML='<div class="qbg" style="'+bgStyle(c.p)+'"></div><div class="qshade"></div>'+
+        '<button type="button" class="qrb ql" data-back="1" aria-label="'+(i?'Back':'Close')+'"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>'+
+        '<button type="button" class="qrb qr" data-close="1" aria-label="Close">×</button>'+
+        '<div class="qstage'+(c.center?' qcenter':'')+(dir<0?' qback':'')+(d.__wait?' qwait':'')+'" aria-live="polite">'+c.h.replace(/<\/div>$/,(c.hint?'<span class="qhint">'+c.hint+'</span>':'')+'</div>')+'</div>'+dots();
+      if(lg)Array.prototype.forEach.call(o.querySelectorAll('.qbrand i'),function(b){ b.style.backgroundImage='url("'+lg+'")'; b.style.backgroundColor='transparent'; });
+    }
+    function next(){ if(d.__wait)return; if(i<C.length-1){ i++; dir=1; draw(); } }
+    function prev(){ if(i>0){ i--; dir=-1; draw(); } else o.remove(); }
+    o.__swap=function(nd){ d=nd; C=cardsFor(d); if(i>=C.length)i=C.length-1; draw(); };
     o.addEventListener('click',function(ev){
       var t=ev.target;
       if(t.closest('[data-close]')){ o.remove(); return; }
@@ -11978,36 +12004,48 @@ window.AHX=(function(){
       if(t.closest('button,a,select'))return;
       if(ev.clientX<window.innerWidth*0.3)prev(); else next();
     });
-    var sx=null; o.addEventListener('touchstart',function(ev){ sx=ev.touches[0].clientX; },{passive:true});
-    o.addEventListener('touchend',function(ev){ if(sx===null)return; var dx=ev.changedTouches[0].clientX-sx; sx=null; if(Math.abs(dx)>60){ ev.preventDefault(); if(dx<0)next(); else prev(); } });
-    document.addEventListener('keydown',function k(ev){ if(!o.isConnected){ document.removeEventListener('keydown',k); return; } if(ev.key==='Escape')o.remove(); if(ev.key==='ArrowRight')next(); if(ev.key==='ArrowLeft')prev(); });
-    draw(); document.body.appendChild(o);
-    try{ o.querySelector('.rb.r').focus(); }catch(x){}
+    // swipe up for the next card, down for the one before (sideways works too)
+    var sx=null, sy=null; o.addEventListener('touchstart',function(ev){ sx=ev.touches[0].clientX; sy=ev.touches[0].clientY; },{passive:true});
+    o.addEventListener('touchend',function(ev){ if(sy===null)return; var dx=ev.changedTouches[0].clientX-sx, dy=ev.changedTouches[0].clientY-sy; sx=sy=null;
+      if(Math.max(Math.abs(dx),Math.abs(dy))<45)return; ev.preventDefault(); var fwd=Math.abs(dy)>=Math.abs(dx)?dy<0:dx<0; if(fwd)next(); else prev(); });
+    o.addEventListener('wheel',function(ev){ if(Math.abs(ev.deltaY)<30||o.__wh)return; o.__wh=1; setTimeout(function(){ o.__wh=0; },600); if(ev.deltaY>0)next(); else prev(); },{passive:true});
+    document.addEventListener('keydown',function k(ev){ if(!o.isConnected){ document.removeEventListener('keydown',k); return; } if(ev.key==='Escape')o.remove(); if(ev.key==='ArrowRight'||ev.key==='ArrowDown')next(); if(ev.key==='ArrowLeft'||ev.key==='ArrowUp')prev(); });
+    draw(); document.body.appendChild(o); return o;
+    try{ o.querySelector('.qrb.qr').focus(); }catch(x){}
   }
-  function loading(on){
-    var l=document.getElementById('ahx97wait');
-    if(!on){ if(l)l.remove(); return; }
-    if(l)return; l=document.createElement('div'); l.id='ahx97wait'; l.setAttribute('role','status');
-    l.style.cssText='position:fixed;inset:0;z-index:9490;background:#03140D;color:#EEF4F0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-weight:700';
-    l.innerHTML='<div style="width:34px;height:34px;border-radius:50%;border:3px solid rgba(255,255,255,.15);border-top-color:#5FD3A0;animation:ahx78spin .8s linear infinite"></div>Getting the year ready…';
-    l.onclick=function(){ l.remove(); };
-    document.body.appendChild(l);
+  // The review is kept on the phone for a day, so it opens at once; the newest copy is fetched in the background.
+  function lsKey(who){ return 'ahx100rv|'+String(who||'me')+'|'+String(pin()).slice(-6); }
+  function stored(who){ var x=lsG(lsKey(who)); return x&&x.d&&(Date.now()-x.at<36*3600e3)?x.d:null; }
+  function keep(who,d){ CACHE[who]=d; lsS(lsKey(who),{at:Date.now(),d:d}); }
+  var FETCHING={};
+  function fetch(who,cb){
+    if(FETCHING[who]){ FETCHING[who].push(cb); return; } FETCHING[who]=[cb];
+    google.script.run.withSuccessHandler(function(r){ var L=FETCHING[who]; FETCHING[who]=null; if(r&&!r.error&&!r.closed)keep(who,r); L.forEach(function(f){ f&&f(r,null); }); })
+      .withFailureHandler(function(er){ var L=FETCHING[who]; FETCHING[who]=null; L.forEach(function(f){ f&&f(null,er||1); }); }).getYearReviewV97(pin(),who);
   }
   function markSeen(y){ if(y&&!seenAt(y))lsS(seenKey(y),Date.now()); }
   function open(who){
     who=who||'';
     var own=(who===''||who==='*');
     if(own&&W()&&W().review)markSeen(W().review.year);
-    if(CACHE[who]){ show(CACHE[who]); return; }
-    loading(true);
-    google.script.run.withSuccessHandler(function(r){
-      loading(false);
-      if(!r||r.error){ try{ showToast((r&&r.error)||'The review could not open. Try again.'); }catch(x){} return; }
-      if(r.closed){ try{ showToast('The '+r.window.year+' review opens on '+r.window.from.split('-').reverse().slice(0,2).join('/')+'.'); }catch(x){} return; }
-      CACHE[who]=r; if(r.window&&r.window.open&&who==='')markSeen(r.window.year);
-      show(r);
-    }).withFailureHandler(function(){ loading(false); try{ showToast('No connection. Try again in a moment.'); }catch(x){} }).getYearReviewV97(pin(),who);
+    warmBgs();
+    var have=CACHE[who]||stored(who);
+    if(have){ CACHE[who]=have; show(have); if(!FETCHING[who])fetch(who,function(r){ var o=document.getElementById('ahx97'); if(r&&!r.error&&!r.closed&&o&&o.__d===have&&o.__swap){ o.__d=r; o.__swap(r); } }); return; }
+    // nothing kept yet: the first card shows straight away and the rest arrives behind it
+    var yr=(W()&&W().review&&W().review.year)||new Date().getFullYear();
+    var wait={kind:who.replace('*','')==='ministry'?'ministry':'person',year:yr,first:'',__wait:true,byBoss:!!who.replace('*','')&&who.replace('*','')!=='ministry'};
+    var o=show(wait); o.__d=wait;
+    fetch(who,function(r,er){
+      var o2=document.getElementById('ahx97'); if(!o2||o2.__d!==wait)return;
+      if(er||!r||r.error){ o2.remove(); try{ showToast((r&&r.error)||'No connection. Try again in a moment.'); }catch(x){} return; }
+      if(r.closed){ o2.remove(); try{ showToast('The '+r.window.year+' review opens on '+r.window.from.split('-').reverse().slice(0,2).join('/')+'.'); }catch(x){} return; }
+      if(r.window&&r.window.open&&who==='')markSeen(r.window.year);
+      o2.__d=r; o2.__swap(r);
+    });
   }
+  // get it ready before they tap: once per session, quietly
+  var PRE={};
+  function prefetch(who){ if(PRE[who]||!pin())return; PRE[who]=1; if(stored(who)){ CACHE[who]=stored(who); return; } setTimeout(function(){ fetch(who,null); warmBgs(); },3000); }
   window.AHX97={ open:open, inSprout:inSprout };
 
   /* ---------- where it shows ---------- */
@@ -12032,6 +12070,7 @@ window.AHX=(function(){
     var w=W(), r=w&&w.review, home=document.getElementById('view-dashboard');
     var onHome=home&&home.classList.contains('active')||(typeof CURRENT_VIEW!=='undefined'&&CURRENT_VIEW==='dashboard');
     var minSide=document.documentElement.classList.contains('ahx80min');
+    if(r&&r.open)prefetch(''); else if(boss())prefetch('*');
     // 1. the card at the top of Home: until they open it, then 7 more days
     homeCard(r,home,minSide);
     // 2. opens by itself on Home once, until seen
