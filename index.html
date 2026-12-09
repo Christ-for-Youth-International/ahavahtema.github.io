@@ -7782,7 +7782,8 @@ window.AHX=(function(){
       '<div style="height:8px;background:var(--raised2);border-radius:999px;overflow:hidden;margin:0 0 6px"><div style="height:8px;width:'+Math.round(f.reached/f.total*100)+'%;background:var(--mint)"></div></div>'+
       '<p class="muted" style="margin:0 0 4px;font-size:13px">The people you follow up and everyone in the groups you head, each once. Not reached first.</p>'+
       list.map(function(p){
-        return '<div class="ahx5-row"><span><b style="font-size:14.5px">'+e5(p.name)+'</b>'+(p.reached?' <span class="ahx5-pill ok" style="padding:2px 8px;font-size:11px">Reached</span>':'')+(p.six?' <span class="ahx5-pill warn" style="padding:2px 8px;font-size:11px">Six weeks</span>':'')+
+        return '<div class="ahx5-row"><span><b style="font-size:14.5px">'+e5(p.name)+'</b>'+(p.reached?' <span class="ahx5-pill ok" style="padding:2px 8px;font-size:11px">Reached</span>':'')+
+          (!p.reached&&p.reachedBy?' <small style="display:block;font-size:12px;color:var(--muted)">Reached this week by '+e5(p.reachedBy)+'</small>':'')+(p.six?' <span class="ahx5-pill warn" style="padding:2px 8px;font-size:11px">Six weeks</span>':'')+
           '<small>'+e5([p.stage,p.groups].filter(Boolean).join(' · '))+(p.wa?'':' · no number')+'</small></span>'+
           // V90: Call and Text reach the person (Text offers WhatsApp or Snapchat when they have both); Report says it is done.
           '<span style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">'+(p.wa?'<a class="ahx5-wa" href="tel:+'+e5(p.wa)+'" data-ahx90name="'+e5(p.name)+'">Call</a>':'')+(p.wa?waBtn(p.wa,p.name):(p.snap?'<a class="ahx5-wa" href="https://www.snapchat.com/add/'+encodeURIComponent(p.snap)+'" target="_blank" rel="noopener" data-ahx90name="'+e5(p.name)+'">Text</a>':''))+
@@ -11780,6 +11781,9 @@ window.AHX=(function(){
     '.ahx100ban small{display:block;font-size:13.5px;opacity:.85}'+
     '.ahx100ban .go{display:inline-flex;align-items:center;gap:6px;margin-top:12px;padding:10px 16px;border-radius:999px;background:#F2F5F3;color:#06130D;font-weight:800;font-size:14.5px}'+
     '.ahx97row{display:flex;align-items:center;gap:10px;width:100%;margin-top:10px;padding:0 12px;min-height:46px;border-radius:12px;border:0;background:var(--text,#E8EFEA);color:var(--bg,#0E1512);font:inherit;font-weight:800;font-size:14.5px;text-align:left;cursor:pointer}'+
+    '.ahx100ban.inhello{margin:12px 0 0;border-radius:18px;min-height:0}.ahx100ban.inhello .in{padding:13px 15px 14px}'+
+    '.ahx100ban.inhello .k{font-size:11px;letter-spacing:.06em}.ahx100ban.inhello b{font-size:20px;margin:4px 0 2px}.ahx100ban.inhello small{font-size:12.5px}'+
+    '.ahx100ban.inhello .go{margin-top:10px;padding:8px 14px;font-size:13.5px}.ahx100ban.inhello select{margin-top:10px!important;min-height:40px!important}'+
     '.ahx100ban select{color:#0E1512;background:#F2F5F3;border:0;font:inherit;font-weight:700;padding:0 12px}';
   document.head.appendChild(st);
 
@@ -12087,10 +12091,14 @@ window.AHX=(function(){
     if(!BANBG[o.pal])BANBG[o.pal]=waves(PAL[o.pal],o.pal.length+3,1200,440);
     var h='<div class="bgh" aria-hidden="true">'+BANBG[o.pal]+'</div><div class="in"><div class="k">'+o.k+'</div><b>'+e(o.title)+'</b><small>'+o.sub+'</small><span class="go">'+e(o.btn)+' ›</span>'+(o.extra||'')+'</div>';
     if(c.__h!==h){ c.__h=h; c.innerHTML=h; }
-    // at the very top, in the order asked for
-    var head=home.querySelector('.pagehead'), after=head||null, order=['ahx97min','ahx100home','ahx101month'], prev=after;
-    for(var i=0;i<order.indexOf(id);i++){ var x=document.getElementById(order[i]); if(x&&x.parentNode===home)prev=x; }
-    var want=prev?prev.nextSibling:home.firstChild; if(want!==c)home.insertBefore(c,want);
+    // V101c: inside the Hello card, under the scripture, in the order asked for (if the Hello card is not there: top of Home)
+    var card=document.querySelector('#ahxMyTop > .card'), box=(card&&card.offsetParent)?card:home;
+    c.classList.toggle('inhello',box===card);
+    var line=box===card?(document.getElementById('ahx95line')):null, after=(line&&line.parentNode===card)?line:(box===card?null:home.querySelector('.pagehead'));
+    var order=['ahx97min','ahx100home','ahx101month'], prev=after;
+    for(var i=0;i<order.indexOf(id);i++){ var x=document.getElementById(order[i]); if(x&&x.parentNode===box)prev=x; }
+    var want=prev?prev.nextSibling:(box===card?null:box.firstChild);
+    if(c.parentNode!==box||c.nextSibling!==want){ if(want)box.insertBefore(c,want); else box.appendChild(c); }
   }
   function daysLeft(t,n){ return Math.max(1,Math.ceil((t+n*864e5-Date.now())/864e5)); }
   // the month in one minute
@@ -12115,14 +12123,8 @@ window.AHX=(function(){
       title:'Your '+m.month+' Recap', sub:'What you were faithful in, and one thing to grow in.', btn:mt?'Watch again':'Open', go:function(){ openMonth(m); }}:null);
     // 3. opens by itself on Home once, until seen
     if(!AUTO&&r&&r.open&&!seenAt(r.year)&&onHome&&!minSide&&!document.getElementById('ahx97')&&!document.getElementById('ahxBoot')&&!document.querySelector('[role="dialog"]')){ AUTO=true; setTimeout(function(){ open(''); },900); }
-    // 4. the line in the Hello card: your recap on the Me side, the ministry's on the Ministry side
-    var card=document.querySelector('#ahxMyTop > .card'), row=document.getElementById('ahx97me');
-    var showRow=minSide?!!(MIN&&!MIN.none):((r&&inSprout(r))||pre);
-    if(showRow&&card&&card.offsetParent){
-      if(!row||row.parentNode!==card){ if(row)row.remove(); row=document.createElement('button'); row.type='button'; row.id='ahx97me'; row.className='ahx97row'; card.appendChild(row); }
-      row.onclick=minSide?function(){ open(pre?'*ministry':'ministry'); }:function(){ open(pre?'*':''); };
-      var h='<span style="font-size:20px">✨</span><span style="flex:1">'+(minSide?'Ahavah Tema '+e(yr)+' Recap':'Your '+e(yr)+' Recap')+(pre?' <small style="font-weight:600;opacity:.7">· early look</small>':'')+'</span><span>›</span>'; if(row.__h!==h){ row.__h=h; row.innerHTML=h; }
-    } else if(row)row.remove();
+    // 4. (V101c) the plain row is gone: the cards above now sit in the Hello card
+    var row=document.getElementById('ahx97me'); if(row)row.remove();
     // 5. the Ministry side (the President): the ministry's recap at the top, and each leader's
     var mk=pre?'*ministry':'ministry';
     if(minSide&&(!MIN||MIN.__k!==mk)&&!MINBUSY&&(pre||!r||r.open)){ MINBUSY=true;
@@ -12290,8 +12292,9 @@ window.AHX=(function(){
     var L=items(), done=L.filter(function(x){ return x.done; }), left=L.filter(function(x){ return !x.done; });
     if(!box){ box=document.createElement('div'); box.id='ahx101todo'; box.className='card'; }
     // under the recap cards at the top
-    var after=document.getElementById('ahx97min')||home.querySelector('.pagehead'), want=after?after.nextSibling:home.firstChild;
-    if(box.parentNode!==home||box.previousSibling!==after)home.insertBefore(box,want);
+    // V101c: right under the Hello card (the recaps now sit inside it)
+    var top=document.getElementById('ahxMyTop'), after=(top&&home.contains(top))?top:home.querySelector('.pagehead'), par=after?after.parentNode:home;
+    if(box.previousSibling!==after||box.parentNode!==par){ if(after)par.insertBefore(box,after.nextSibling); else home.insertBefore(box,home.firstChild); }
     var pct=L.length?Math.round(done.length/L.length*100):0, h;
     h='<div class="ahx5-head"><button type="button" class="lk" style="flex:1" onclick="AHX101.prep()"><b>The ministry’s to-dos this week ›</b></button><span class="ahx5-count'+(left.length?'':' ok')+'">'+done.length+' of '+L.length+' done</span></div>'+
       '<div class="bar" role="img" aria-label="'+pct+'% done"><i style="width:'+pct+'%"></i></div>';
