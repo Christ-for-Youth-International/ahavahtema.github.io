@@ -12079,7 +12079,8 @@ window.AHX=(function(){
    * V101: one look for every "recap" card at the top of Home: the year (Me side), the ministry's year (Ministry side)
    * and the month (Me side, first days of a month: until opened, then 3 more days). */
   var AUTO=false, MINBUSY=false, BANBG={};
-  function fromDay(w){ try{ return w.from.split('-').reverse().slice(0,2).join('/'); }catch(x){ return '20/12'; } }
+  // V101f: the day always comes from Settings (YearReviewFrom), sent by the server; never a fixed date
+  function fromDay(w){ try{ return w.from.split('-').reverse().slice(0,2).join('/'); }catch(x){ return ''; } }
   function banner(id,home,o){
     var c=document.getElementById(id);
     if(!o||!home){ if(c)c.remove(); return; }
@@ -12114,7 +12115,7 @@ window.AHX=(function(){
     // 1. your year, at the top of Home (Me side): until opened, then 7 more days. The President: an early look before the date.
     var t=r&&seenAt(r.year);
     banner('ahx100home',home,(!minSide&&((r&&onHomeCard(r))||pre))?{pal:'green',
-      k:pre?'✨ Early look · leaders get theirs on '+e(fromDay(r||{from:yr+'-12-20'}))+'':(t?'Your recap · here for '+daysLeft(t,HOME_DAYS)+' more day'+(daysLeft(t,HOME_DAYS)===1?'':'s'):'✨ New · ready for you'),
+      k:pre?'✨ Early look'+(fromDay(r||(w&&w.reviewWin))?' · leaders get theirs on '+e(fromDay(r||(w&&w.reviewWin))):''):(t?'Your recap · here for '+daysLeft(t,HOME_DAYS)+' more day'+(daysLeft(t,HOME_DAYS)===1?'':'s'):'✨ New · ready for you'),
       title:'Your '+yr+' Recap', sub:'What God did through you this year, card by card.', btn:t?'Watch again':'Open your recap', go:function(){ open(pre?'*':''); }}:null);
     // 2. your month (Me side): the first days of a month; until opened, then 3 more days
     var m=w&&w.monthly, mt=m&&lsG(moKey(m));
@@ -12132,7 +12133,7 @@ window.AHX=(function(){
       google.script.run.withSuccessHandler(function(x){ MINBUSY=false; if(x&&!x.error&&!x.closed){ keepIt(mk,x); MIN=x; MIN.__k=mk; } else MIN={__k:mk,none:1}; }).withFailureHandler(function(){ MINBUSY=false; }).getYearReviewV97(pin(),mk); }
     var mOk=minSide&&MIN&&!MIN.none&&MIN.window&&(MIN.window.open||pre);
     banner('ahx97min',home,mOk?{pal:'gold',
-      k:pre?'✨ Early look · only you see this before '+e(fromDay(MIN.window)):'✨ The ministry’s year',
+      k:pre?'✨ Early look'+(fromDay(MIN.window)?' · only you see this before '+e(fromDay(MIN.window)):''):'✨ The ministry’s year',
       title:'Ahavah Tema '+MIN.year+' Recap', sub:'What God did through the whole ministry, card by card.', btn:'Open the recap',
       go:function(){ open(mk); }, pick:function(v){ open((pre?'*':'')+v); },
       extra:(MIN.people&&MIN.people.length?'<select aria-label="Open a leader’s recap" style="display:block;width:100%;margin-top:12px;min-height:44px;border-radius:12px"><option value="">Each leader’s recap…</option>'+MIN.people.map(function(n){ return '<option value="'+e(n)+'">'+e(n)+'</option>'; }).join('')+'</select>':'')}:null);
