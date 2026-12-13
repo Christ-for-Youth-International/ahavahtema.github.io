@@ -122,7 +122,7 @@
   var API=window.AHAVAH_API||'';
   function call(fn,args,ok,fail){
     if(!/^https:\/\/script\.google\.com\//.test(API)){ var e=new Error('The app link is not set yet: open config.js on GitHub and paste the Apps Script link.'); if(fail)fail(e); else console.error(e); return; }
-    var ctl=window.AbortController?new AbortController():null, tmr=ctl?setTimeout(function(){ ctl.abort(); },60000):0;
+    var ctl=window.AbortController?new AbortController():null, tmr=ctl?setTimeout(function(){ ctl.abort(); },/^(fullRefreshV103|rebuildFromRaw|appRefreshNow)$/.test(fn)?360000:60000):0;   // V103: the full refresh may take a few minutes
     fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn:fn,args:args}),redirect:'follow',cache:'no-store',signal:ctl?ctl.signal:undefined})
       .then(function(r){ return r.json(); })
       .then(function(v){ if(v&&v.__err!==undefined){ var e=new Error(v.__err); if(fail)fail(e); else console.error(e); return; } if(ok)ok(v?v.ok:null); })
@@ -12319,88 +12319,128 @@ window.AHX=(function(){
 })();
 </script>
 <script>
-/* ===== V102 (13 Dec 2026): SEND TO THE OFFICE — under Finance =====
- * For each month: tithes + 30% + 20% + branch tithe (and project offering if any) = the total to send to the office.
- * Tap "Mark as sent" when it has gone; anyone with Finance then sees "Sent · 5 Dec · Genet". Tap again to undo.
- * The card is never printed (no-print): the printable report is not touched.
+/* ===== V102 → V103 (13 Dec 2026): SEND TO THE OFFICE — under Finance, tucked in until tapped =====
+ * Closed: one line, "Not sent: Oct – Dec 2026 · GH₵…" (or "All sent ✓"). Tap to open.
+ * Open: everything not sent yet added together (tithes, 30%, 20%, branch tithe, project offering), the total to send,
+ * and what is left for the branch after it; one button marks them all as sent. Under it, month by month.
+ * The card is never printed (no-print).
+ * Also V103: the app's Refresh now asks the server to recalculate everything (fullRefreshV103) before it reloads.
  */
 (function(){
   function e(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
   function pin(){ return (typeof PIN!=='undefined'&&PIN)?PIN:''; }
   function gh(n){ return 'GH₵'+Number(n||0).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2}); }
   function pc(r){ return Math.round((r||0)*100)+'%'; }
-  var D=null, YEAR=null, BUSY=false, OPEN={}, ALL=false;
+  var D=null, BUSY=false, OPENCARD=false, OPEN={}, EARLIER=false;
   var st=document.createElement('style');
-  st.textContent='#ahx102 .mo{border:1px solid var(--line,#24302A);border-radius:14px;padding:12px 14px;margin-top:10px}'+
-    '#ahx102 .mh{display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;color:inherit;font:inherit;text-align:left;padding:0;cursor:pointer}'+
-    '#ahx102 .mh b{flex:1;font-size:15.5px}#ahx102 .tot{font-weight:800;font-size:15px}'+
-    '#ahx102 .pill{font-size:12px;font-weight:800;padding:3px 9px;border-radius:999px;white-space:nowrap}'+
+  st.textContent='#ahx102 .top{display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;color:inherit;font:inherit;text-align:left;padding:0;cursor:pointer}'+
+    '#ahx102 .top b{font-size:16px}#ahx102 .top small{display:block;font-size:13px;color:var(--muted,#9DB0A5);margin-top:2px}#ahx102 .chev{margin-left:auto;font-size:20px;transition:transform .2s}#ahx102.open .chev{transform:rotate(90deg)}'+
+    '#ahx102 .due{margin-top:12px;border-radius:14px;padding:12px 14px;background:rgba(242,182,90,.08);border:1px solid rgba(242,182,90,.3)}'+
+    '#ahx102 .due h4{margin:0 0 2px;font-size:14px}#ahx102 .due p{margin:0 0 6px;font-size:12.5px;color:var(--muted,#9DB0A5)}'+
+    '#ahx102 .ln{display:flex;justify-content:space-between;gap:10px;padding:4px 0;font-size:14px}#ahx102 .ln span:first-child{color:var(--muted,#9DB0A5)}'+
+    '#ahx102 .ln.t{font-weight:800;font-size:15.5px;border-top:1px solid var(--line,#24302A);margin-top:4px;padding-top:7px}#ahx102 .ln.t span:first-child{color:inherit}'+
+    '#ahx102 .ln.b{font-weight:700}#ahx102 .ln.b span:last-child{color:var(--mint,#5FD3A0)}'+
+    '#ahx102 .mr{display:flex;align-items:center;gap:8px;width:100%;background:none;border:0;border-top:1px solid var(--line,#24302A);color:inherit;font:inherit;padding:10px 0;text-align:left;cursor:pointer}'+
+    '#ahx102 .mr b{flex:1;font-size:14.5px;font-weight:700}#ahx102 .mr .amt{font-weight:700;font-size:14px}'+
+    '#ahx102 .pill{font-size:11.5px;font-weight:800;padding:2px 8px;border-radius:999px;white-space:nowrap}'+
     '#ahx102 .pill.yes{background:rgba(95,211,160,.18);color:var(--mint,#5FD3A0)}#ahx102 .pill.no{background:rgba(242,182,90,.18);color:#F2B65A}'+
-    '#ahx102 .ln{display:flex;justify-content:space-between;gap:10px;padding:6px 0;font-size:14.5px;border-bottom:1px dashed var(--line,#24302A)}#ahx102 .ln span:first-child{color:var(--muted,#9DB0A5)}'+
-    '#ahx102 .ln.t{border-bottom:0;font-weight:800;font-size:16px;padding-top:9px}#ahx102 .ln.t span:first-child{color:inherit}'+
-    '#ahx102 .act{margin-top:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}#ahx102 .act small{color:var(--muted,#9DB0A5);font-size:12.5px}'+
-    '#ahx102 .sum{margin:4px 0 0;font-size:13.5px;color:var(--muted,#9DB0A5)}';
+    '#ahx102 .md{padding:0 0 10px}#ahx102 .md small{display:block;color:var(--muted,#9DB0A5);font-size:12.5px;margin-top:6px}'+
+    '#ahx102 .act{display:flex;gap:8px;align-items:center;margin-top:8px}';
   document.head.appendChild(st);
-  function load(y){
-    if(BUSY||!pin())return; BUSY=true; YEAR=y||YEAR||new Date().getFullYear();
-    google.script.run.withSuccessHandler(function(r){ BUSY=false; if(r&&!r.error){ D=r; YEAR=r.year; if(r.months[0]&&OPEN[r.months[0].ym]===undefined){ var firstOpen=r.months.filter(function(m){ return !m.sent&&!m.current; })[0]||r.months[0]; OPEN[firstOpen.ym]=true; } } else D={error:(r&&r.error)||'Could not load.'}; draw(); })
-      .withFailureHandler(function(){ BUSY=false; D={error:'No connection. Try again in a moment.'}; draw(); }).getOfficeSendV102(pin(),YEAR);
+  function load(){
+    if(BUSY||!pin())return; BUSY=true;
+    google.script.run.withSuccessHandler(function(r){ BUSY=false; D=(r&&!r.error)?r:{error:(r&&r.error)||'Could not load.'}; draw(); })
+      .withFailureHandler(function(){ BUSY=false; D={error:'No connection. Try again in a moment.'}; draw(); }).getOfficeSendV103(pin());
+  }
+  function lines(x,R,withLeft){
+    return '<div class="ln"><span>Tithes</span><span>'+gh(x.tithes)+'</span></div>'+
+      '<div class="ln"><span>'+pc(R.r30)+' of love gift</span><span>'+gh(x.d30)+'</span></div>'+
+      '<div class="ln"><span>'+pc(R.r20)+' of love gift</span><span>'+gh(x.d20)+'</span></div>'+
+      '<div class="ln"><span>Branch tithe ('+pc(R.rTithe)+')</span><span>'+gh(x.branchTithe)+'</span></div>'+
+      (x.project?'<div class="ln"><span>Project offering</span><span>'+gh(x.project)+'</span></div>':'')+
+      '<div class="ln t"><span>Total to send</span><span>'+gh(x.total)+'</span></div>'+
+      (withLeft?'<div class="ln b"><span>Left for the branch</span><span>'+gh(x.left)+'</span></div>':'');
+  }
+  function sum(list){ var o={tithes:0,d30:0,d20:0,branchTithe:0,project:0,total:0,left:0}; list.forEach(function(m){ Object.keys(o).forEach(function(k){ o[k]+=Number(m[k]||0); }); }); return o; }
+  function unsent(){ return D.months.filter(function(m){ return !m.sent&&(m.total>0||m.current); }); }
+  function rangeLabel(u){
+    if(!u.length)return '';
+    var a=u[u.length-1], b=u[0];   // oldest, newest (list is newest first)
+    return u.length===1?a.short:(a.year===b.year?a.short.split(' ')[0]:a.short)+' – '+b.short;
   }
   function month(m){
     var o=!!OPEN[m.ym], R=D.rates||{};
-    var h='<div class="mo"><button type="button" class="mh" aria-expanded="'+o+'" onclick="AHX102.tog(\''+m.ym+'\')"><b>'+e(m.label)+(m.current?' <small style="font-weight:600;color:var(--muted)">· so far</small>':'')+'</b>'+
-      '<span class="tot">'+gh(m.total)+'</span><span class="pill '+(m.sent?'yes':'no')+'">'+(m.sent?'✓ Sent':'Not sent')+'</span></button>';
-    if(o){
-      h+='<div style="margin-top:8px">'+
-        '<div class="ln"><span>Tithes</span><span>'+gh(m.tithes)+'</span></div>'+
-        '<div class="ln"><span>'+pc(R.r30)+' of love gift</span><span>'+gh(m.d30)+'</span></div>'+
-        '<div class="ln"><span>'+pc(R.r20)+' of love gift</span><span>'+gh(m.d20)+'</span></div>'+
-        '<div class="ln"><span>Branch tithe ('+pc(R.rTithe)+')</span><span>'+gh(m.branchTithe)+'</span></div>'+
-        (m.project?'<div class="ln"><span>Project offering</span><span>'+gh(m.project)+'</span></div>':'')+
-        '<div class="ln t"><span>Total to send</span><span>'+gh(m.total)+'</span></div></div>'+
-        '<div class="act">'+(m.sent?'<small style="flex:1">Sent'+(m.sentWhen?' · '+e(m.sentWhen):'')+(m.sentBy?' · '+e(m.sentBy):'')+'</small><button type="button" class="ahx-btn sec sm" onclick="AHX102.mark(\''+m.ym+'\',false)">Not sent after all</button>'
-          :'<button type="button" class="ahx-btn" style="flex:1" onclick="AHX102.mark(\''+m.ym+'\',true)">✓ Mark as sent</button>')+'</div>';
-    }
-    return h+'</div>';
+    var h='<button type="button" class="mr" aria-expanded="'+o+'" onclick="AHX102.tog(\''+m.ym+'\')"><b>'+e(m.label)+(m.current?' <small style="font-weight:600;color:var(--muted)">· so far</small>':'')+'</b>'+
+      '<span class="amt">'+gh(m.total)+'</span><span class="pill '+(m.sent?'yes':'no')+'">'+(m.sent?'✓ Sent':'Not sent')+'</span></button>';
+    if(o)h+='<div class="md">'+lines(m,R,true)+'<div class="act">'+(m.sent?'<small style="flex:1;margin:0">Sent'+(m.sentWhen?' · '+e(m.sentWhen):'')+(m.sentBy?' · '+e(m.sentBy):'')+'</small><button type="button" class="ahx-btn sec sm" onclick="AHX102.mark([\''+m.ym+'\'],false)">Not sent after all</button>'
+      :'<button type="button" class="ahx-btn sec" style="flex:1" onclick="AHX102.mark([\''+m.ym+'\'],true)">Mark '+e(m.short)+' as sent</button>')+'</div></div>';
+    return h;
   }
   function draw(){
     var v=document.getElementById('view-finance'); if(!v)return;
     var box=document.getElementById('ahx102');
     if(!box){ box=document.createElement('div'); box.id='ahx102'; box.className='card no-print';
       var t=v.querySelector('.titlerow'); v.insertBefore(box,t?t.nextSibling:v.firstChild); }
-    var h='<div class="ahx5-head"><b>Send to the office</b>';
-    if(D&&!D.error&&D.years&&D.years.length>1)h+='<select aria-label="Year" style="width:auto;min-height:36px" onchange="AHX102.year(+this.value)">'+D.years.map(function(y){ return '<option'+(y===D.year?' selected':'')+'>'+y+'</option>'; }).join('')+'</select>';
-    h+='</div>';
-    if(!D)h+='<p class="muted" style="margin:8px 0 0">Working it out…</p>';
-    else if(D.error)h+='<p class="ahx-err" style="margin:8px 0 0">'+e(D.error)+'</p>';
-    else {
-      var due=D.months.filter(function(m){ return !m.sent&&!m.current&&m.total>0; }), owe=due.reduce(function(s,m){ return s+m.total; },0);
-      h+='<p class="sum">'+(due.length?due.length+' month'+(due.length===1?'':'s')+' not marked as sent · '+gh(owe):'Every finished month is marked as sent.')+'</p>';
-      if(!D.months.length)h+='<p class="muted" style="margin:8px 0 0">Nothing to send in '+D.year+' yet.</p>';
-      var list=ALL?D.months:D.months.slice(0,3);
-      h+=list.map(month).join('');
-      if(D.months.length>3)h+='<button type="button" class="linkcenter" style="width:100%;margin-top:8px" onclick="AHX102.all()">'+(ALL?'Show less':'Show all '+D.months.length+' months')+'</button>';
+    box.classList.toggle('open',OPENCARD);
+    var sub='Working it out…', u=[];
+    if(D&&D.error)sub=e(D.error);
+    else if(D){ u=unsent(); var s=sum(u); sub=u.length?'Not sent: '+e(rangeLabel(u))+' · '+gh(s.total):'All sent ✓'; }
+    var h='<button type="button" class="top" aria-expanded="'+OPENCARD+'" onclick="AHX102.card()"><span><b>Send to the office</b><small>'+sub+'</small></span><span class="chev" aria-hidden="true">›</span></button>';
+    if(OPENCARD&&D&&!D.error){
+      var R=D.rates||{};
+      if(u.length){
+        var s2=sum(u), lastSent=D.months.filter(function(m){ return m.sent; })[0];
+        h+='<div class="due"><h4>Not sent yet: '+e(rangeLabel(u))+'</h4><p>'+u.length+' month'+(u.length===1?'':'s')+(lastSent?' since '+e(lastSent.label)+', the last one sent':'')+(u[0].current?'. '+e(u[0].short)+' is so far.':'.')+'</p>'+
+          lines(s2,R,true)+'<button type="button" class="ahx-btn" style="width:100%;margin-top:10px" onclick="AHX102.mark(AHX102.due(),true)">✓ Mark '+(u.length===1?e(u[0].short):'these '+u.length+' months')+' as sent</button></div>';
+      }
+      var cy=new Date().getFullYear(), shown=D.months.filter(function(m){ return EARLIER||m.year===cy||!m.sent; });
+      h+='<div style="margin-top:12px">'+shown.map(month).join('')+'</div>';
+      if(D.months.length>shown.length||EARLIER)h+='<button type="button" class="linkcenter" style="width:100%" onclick="AHX102.earlier()">'+(EARLIER?'Show less':'Show earlier months')+'</button>';
     }
     if(box.__h!==h){ box.__h=h; box.innerHTML=h; }
   }
   window.AHX102={
+    card:function(){ OPENCARD=!OPENCARD; draw(); },
     tog:function(ym){ OPEN[ym]=!OPEN[ym]; draw(); },
-    all:function(){ ALL=!ALL; draw(); },
-    year:function(y){ D=null; draw(); load(y); },
-    mark:function(ym,yes){
-      var m=D&&D.months.filter(function(x){ return x.ym===ym; })[0]; if(!m)return;
-      var was={sent:m.sent,w:m.sentWhen,b:m.sentBy}; m.sent=yes; m.sentWhen=yes?'just now':''; m.sentBy=yes?((window.AHX_ACCESS&&AHX_ACCESS.name)||''):''; draw();
+    earlier:function(){ EARLIER=!EARLIER; draw(); },
+    due:function(){ return D?unsent().map(function(m){ return m.ym; }):[]; },
+    mark:function(yms,yes){
+      if(!D||!yms||!yms.length)return;
+      var ms=D.months.filter(function(m){ return yms.indexOf(m.ym)!==-1; }), was=ms.map(function(m){ return [m.sent,m.sentWhen,m.sentBy]; });
+      ms.forEach(function(m){ m.sent=yes; m.sentWhen=yes?'just now':''; m.sentBy=yes?((window.AHX_ACCESS&&AHX_ACCESS.name)||''):''; }); draw();
+      function undo(msg){ ms.forEach(function(m,i){ m.sent=was[i][0]; m.sentWhen=was[i][1]; m.sentBy=was[i][2]; }); draw(); try{ showToast(msg); }catch(x){} }
       google.script.run.withSuccessHandler(function(r){
-        if(!r||r.error){ m.sent=was.sent; m.sentWhen=was.w; m.sentBy=was.b; draw(); try{ showToast((r&&r.error)||'Not saved. Try again.'); }catch(x){} return; }
-        m.sentWhen=r.sentWhen; m.sentBy=r.sentBy; draw(); try{ showToast(yes?'✓ '+m.label+' marked as sent':m.label+' marked as not sent'); }catch(x){}
-      }).withFailureHandler(function(){ m.sent=was.sent; m.sentWhen=was.w; m.sentBy=was.b; draw(); try{ showToast('No connection. It was not saved.'); }catch(x){} }).setOfficeSentV102(pin(),ym,!!yes);
-    }
+        if(!r||r.error)return undo((r&&r.error)||'Not saved. Try again.');
+        ms.forEach(function(m){ if(yes){ m.sentWhen=r.sentWhen; m.sentBy=r.sentBy; } }); draw();
+        try{ showToast(yes?'✓ '+(ms.length===1?ms[0].label:ms.length+' months')+' marked as sent':(ms.length===1?ms[0].label:ms.length+' months')+' marked as not sent'); }catch(x){}
+      }).withFailureHandler(function(){ undo('No connection. It was not saved.'); }).setOfficeSentManyV103(pin(),yms,!!yes);
+    },
+    reload:function(){ D=null; draw(); load(); }
   };
   var seen=false;
   setInterval(function(){
     var v=document.getElementById('view-finance'), on=v&&!v.classList.contains('hidden');
     if(on&&!seen){ seen=true; draw(); load(); } else if(!on)seen=false;
   },800);
+
+  /* ---------- Refresh = recalculate everything (V103) ---------- */
+  if(typeof window.refreshApp==='function'&&!window.refreshApp.__v103){
+    var orig=window.refreshApp, busy=false;
+    var full=function(){
+      var a=arguments, me=this;
+      try{ orig.apply(me,a); }catch(x){}   // the screen reloads at once, as before
+      if(busy||!pin())return; busy=true;
+      try{ showToast('Recalculating everything from the Sheet. This can take up to a minute.'); }catch(x){}
+      google.script.run.withSuccessHandler(function(r){
+        busy=false;
+        try{ Object.keys(localStorage).forEach(function(k){ if(/^ahx100rv\||^ahx94w$/.test(k))localStorage.removeItem(k); }); }catch(x){}
+        try{ orig.apply(me,a); }catch(x){}   // and again with the fresh numbers
+        try{ if(document.getElementById('ahx102'))AHX102.reload(); }catch(x){}
+        try{ showToast(r&&r.ok?'✓ '+r.message:((r&&(r.message||r.error))||'The refresh did not finish. Try again.')); }catch(x){}
+      }).withFailureHandler(function(err){ busy=false; try{ showToast('The full refresh did not finish ('+String(err&&err.message||err).slice(0,80)+'). Try again in a minute.'); }catch(x){} }).fullRefreshV103(pin());
+    };
+    full.__v103=true; window.refreshApp=full;
+  }
 })();
 </script>
 </body>
