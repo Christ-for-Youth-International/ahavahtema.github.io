@@ -11873,6 +11873,25 @@ window.AHX=(function(){
     if(d.thankYou)add('rose',ic('heart')+'<div class="qtxt"><div class="qeb">A note from the President</div><div class="qverse" style="font-style:normal">'+e(d.thankYou)+'</div></div>',1);
     if(d.goal)add('teal',ic('grow')+'<div class="qtxt"><div class="qeb">Our goal for '+(d.year+1)+'</div><div class="qh1">'+e(d.goal)+'</div><div class="qsub">Let’s do it together.</div></div>',1);
   }
+  function goalsCards(d,add){
+    var G=d.goals; if(!G||!G.list||!G.list.length)return;
+    var mine=d.kind!=='ministry'&&!d.byBoss, who=d.kind==='ministry'?'we':(mine?'you':e(d.first));
+    var ICN={met:'✓',close:'◐',behind:'○',wait:'…',track:'✓'}, COL={met:'#5FD3A0',close:'#F2B65A',behind:'#F09A8C',wait:'rgba(255,255,255,.6)',track:'#5FD3A0'};
+    add('night',ic('check')+'<div class="qtxt"><div class="qeb">'+(d.kind==='ministry'?'Our':(mine?'Your':e(d.first)+'’s'))+' '+G.year+' plan</div><div class="qh1">Did '+who+' do what '+who+' set out to do?</div>'+
+      '<div class="qbig">'+G.met+'<span style="font-size:.45em;opacity:.8"> of '+G.of+'</span></div><div class="qword">Goals met</div>'+
+      '<div class="qsub">'+(G.part?G.part+' more part of the way. ':'')+(G.waiting?G.waiting+' still to be marked by the President. ':'')+'Honest numbers, straight from the Sheet.</div></div>',1);
+    for(var i=0;i<G.list.length;i+=5){
+      var L=G.list.slice(i,i+5);
+      add(i?'teal':'moss','<div class="qtxt"><div class="qeb">Goal by goal'+(G.list.length>5?' · '+(i/5+1)+' of '+Math.ceil(G.list.length/5):'')+'</div>'+
+        L.map(function(x){ return '<div style="display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-top:1px solid rgba(255,255,255,.14);text-align:left">'+
+          '<b style="color:'+COL[x.state]+';font-size:20px;line-height:1.1;width:18px;flex:none">'+ICN[x.state]+'</b><span style="flex:1"><b style="display:block;font-size:15.5px;line-height:1.25">'+e(x.t)+'</b>'+
+          '<small style="display:block;opacity:.82;font-size:12.5px;line-height:1.35;margin-top:2px">'+(d.kind==='ministry'?e(x.area)+' · ':'')+e(x.line)+'</small></span></div>'; }).join('')+'</div>');
+    }
+    var all=G.met===G.of;
+    add('gold',ic('grow')+'<div class="qtxt"><div class="qeb">'+(all?'Every goal met':'Not there yet, and that is honest')+'</div><div class="qh1">'+(all?'Thank God. Now aim higher.':'What we didn’t reach is where '+G.planYear+' starts.')+'</div>'+
+      '<div class="qsub">'+(all?'':'Every number here is a starting point, not a verdict. ')+'“Let’s not be weary in doing good, for we will reap in due season, if we don’t give up.” Galatians 6:9</div>'+
+      '<button type="button" class="qbtn" onclick="try{var o=document.getElementById(\'ahx97\');if(o)o.remove();}catch(x){} if(window.AHX108)AHX108.open();">Plan '+G.planYear+'</button></div>',1);
+  }
   function cardsFor(d){
     var C=[], y=d.year, P=persOf(d);
     function add(p,h,center,hint){ C.push({p:p,h:h,center:!!center,hint:hint||''}); }
@@ -11902,6 +11921,7 @@ window.AHX=(function(){
       partCard(d,add);
       if(d.bestMonth)add('green',ic('bars')+'<div class="qtxt"><div class="qeb">Our strongest month</div><div class="qword" style="font-size:'+fit(d.bestMonth.month,60,48)+'px">'+e(d.bestMonth.month)+'</div>'+strip(d.months,'95,211,160')+'<div class="qsub">'+num(d.bestMonth.avg)+' people on average at each meeting. Brighter means more people.</div></div>');
       if(d.grow)add('moss',ic('grow')+'<div class="qtxt"><div class="qeb">Next year, let’s grow in</div><div class="qh1">'+e(d.grow.t)+'</div><div class="qsub">Done in '+d.grow.pct+'% of the weeks across the team. A clear place to start.</div></div>');
+      goalsCards(d,add);
       add('gold',ic(P.icon)+'<div class="qtxt"><div class="qeb">This year, Ahavah Tema was…</div><div class="qword" style="font-size:'+fit(P.name,62,46)+'px">'+e(P.name)+'</div><div class="qsub">'+e(P.line)+'</div></div>',1);
       add('gold',ic('quill')+'<div class="qtxt"><div class="qeb" style="opacity:.8">A verse for our year</div><div class="qverse">'+e(P.verse)+'</div><div class="qref">'+e(P.ref)+'</div></div>',1);
       add('night','<div class="qtxt"><div class="qbrand"><i></i>Ahavah Tema in '+y+'</div><div class="qeb">This year, we were…</div><div class="qword" style="font-size:'+fit(P.name,48,40)+'px">'+e(P.name)+'</div><div class="qgrid">'+
@@ -11930,6 +11950,7 @@ window.AHX=(function(){
     if(d.grow)add('moss',ic('grow')+'<div class="qtxt"><div class="qeb">Next year, grow in</div><div class="qh1">'+e(d.grow.t)+'</div><div class="qsub">'+d.grow.done+' of '+d.grow.of+' weeks so far. One more week a month makes a real difference.</div></div>');
     if(mine&&d.streak)add('rose',ic('star')+'<div class="qtxt"><div class="qeb">Your app streak</div><div class="qbig">'+num(d.streak)+'</div><div class="qword">Days</div><div class="qsub">Days in a row you did something in the app. Faithful in little things.</div></div>');
     if(mine)partCard(d,add);
+    goalsCards(d,add);
     var sh=shareLine(d);
     add('gold',ic(P.icon)+'<div class="qtxt"><div class="qeb">This year, '+you+' '+(mine?'were':'was')+'…</div><div class="qword" style="font-size:'+fit(P.name,66,50)+'px">'+e(P.name)+'</div>'+(sh?'<div><span class="qchip">'+e(sh)+'</span></div>':'')+'<div class="qsub">'+e(mine?P.line:P.line.replace(/\bYou\b/g,d.first).replace(/\byour\b/g,'their').replace(/\byou\b/g,'they'))+'</div></div>',1);
     add('gold',ic('quill')+'<div class="qtxt"><div class="qeb" style="opacity:.8">A verse for '+(mine?'your':'their')+' year</div><div class="qverse">'+e(P.verse)+'</div><div class="qref">'+e(P.ref)+'</div></div>',1);
@@ -12578,6 +12599,8 @@ window.AHX=(function(){
     '.x6gear{padding:0!important;display:flex!important;align-items:center;justify-content:center;min-height:0!important}.x6gear svg{display:block;margin:0}'+
     /* every page at least a screen tall, so the bottom bar never moves on short pages */
     'html.x6on #appScreen .screen{min-height:100vh;min-height:100lvh}'+
+    /* break */
+    '.x6brk{background:linear-gradient(150deg,#1f4a35,#123226 55%,#2a2410);border:0;color:#eef4f0}.x6brk .x6h b{font-size:17px}.x6brk .x6sub{color:#d7e6dc}.x6brk .big2{font-size:30px;font-weight:900;color:#F2B65A;margin:4px 0 2px}'+
     /* swipe row */
     '.x6row2{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -16px 12px 0;padding:0 16px 4px 0;scrollbar-width:none;-webkit-overflow-scrolling:touch}.x6row2::-webkit-scrollbar{display:none}'+
     '.x6row2 .x6box{flex:0 0 138px;scroll-snap-align:start}'+
@@ -12635,6 +12658,21 @@ window.AHX=(function(){
     '}'+
   '}';
   document.head.appendChild(st);
+
+  /* ---------------- the break ---------------- */
+  function brk(){ var a=w()||mw(); return a&&a.brk&&a.brk.on?a.brk:null; }
+  function brkCard(small){
+    var b=brk(); if(!b)return '';
+    var ic=/christmas/i.test(b.name)?'🎄':'🌴';
+    if(small)return '<div class="x6card x6brk" style="padding:12px 14px"><div class="x6sub" style="color:#eef4f0;font-weight:700">'+ic+' On '+e(b.name)+' · we resume on '+e(b.resumeText)+'. Nothing here counts until then.</div></div>';
+    return '<div class="x6card x6brk"><div class="x6h"><b>'+ic+' We’re on '+e(b.name)+'</b></div><div class="big2">'+b.daysLeft+' days</div>'+
+      '<div class="x6sub">until we meet again on <b>'+e(b.resumeText)+'</b>. See you soon! Rest well, and keep praying for one another. Streaks are safe, and nothing is counted until we resume.</div></div>';
+  }
+  function bdays(){
+    var m=M(), L=[]; (m&&m.todo||[]).forEach(function(t,i){ if(t.birthdayKey)L.push([t,i]); });
+    if(!L.length)return '';
+    return '<div class="x6card"><div class="x6h"><b>🎂 Birthdays</b><span class="x6cnt">'+L.length+'</span></div>'+L.map(function(x){ return '<div class="x6row" style="cursor:default"><span class="t"><b>'+e(x[0].category)+'</b><small>'+e(x[0].message)+'</small></span><button type="button" class="x6mini" onclick="AHX_MY.ack('+x[1]+');setTimeout(AHX106.paint,60)">Done</button></div>'; }).join('')+'</div>';
+  }
 
   /* ---------------- pieces ---------------- */
   function logo(){ var b=B(), s=b.logo||''; if(!s){ var i=document.getElementById('pinLogo'); if(i&&i.src)s=i.src; } return s; }
@@ -12694,12 +12732,18 @@ window.AHX=(function(){
     var left='', right='';
     left+=word();
     left+=recap(['ahx101month','ahx100home'],false);
+    left+=(window.AHX108?AHX108.homeCard('me'):'')+(window.AHX109?AHX109.homeCard('me'):'');
+    if(brk()){
+      left+=brkCard(false)+bdays();
+      right+=swipeRow('me');
+      return h+'<div class="x6cols"><div>'+left+'</div><div>'+right+'</div></div>';
+    }
     var tasks=m.tasks||[], td=tasks.filter(function(t){ return t.done; }).length, fu=m.myFu||{reached:0,total:0}, wait=Math.max(0,(fu.total||0)-(fu.reached||0)), np=newPeople(), pr=wk&&wk.programme;
     var T=[];
     T.push(tile('This week','My work',tasks.length?td+'/'+tasks.length:'✓','',tasks.length?'':'Nothing given to you this week',"showView('checks')"));
     if(fu.total)T.push(tile('Follow-up','My people',String(wait),wait?'var(--x6gold)':'',wait?'waiting · '+fu.reached+' reached':'all reached this week',fuGo('mine')));
     else if(P('peopleMine')||P('peopleAll'))T.push(tile('People','My people',String((m.people||[]).length),'','','AHX_MY.people()'));
-    T.push(tile(pr&&pr.dateText?e(pr.dateText):'This Saturday','This week','<span style="font-size:17px;color:var(--x6sky)">'+e(pr&&pr.name?pr.name:'Weekly prep')+'</span>','',wk&&wk.seeAll&&!boss()?'You see the whole list':'',"showView('checks')"));
+    T.push(tile(pr&&pr.dateText?e(pr.dateText):'This Saturday','This week','<span style="font-size:17px;color:var(--x6sky)">'+e(noMeet()?'No Ahavah · '+noMeet().name:(pr&&pr.name?pr.name:'Weekly prep'))+'</span>','',wk&&wk.seeAll&&!boss()?'You see the whole list':'',"showView('checks')"));
     if(np)T.push(tile('First six weeks','New people',String(np.n),np.n?'var(--x6rose)':'',np.n?'not reached this week':'all reached',fuGo('mine')));
     right+='<div class="x6grid">'+T.join('')+'</div>';
     if(wk&&wk.office&&!boss())right+=office(wk.office);
@@ -12770,10 +12814,11 @@ window.AHX=(function(){
   }
   function minHome(){
     var m=M(), d=mw(), wk=w(), h='', left='', right='';
-    h+='<div class="x6hello"><h1>'+e((B().app||'Ahavah')+(B().branch?' '+B().branch:''))+'</h1></div>';
+    h+='<div class="x6hello"><h1>'+e((B().app||'Ahavah')+(B().branch?' '+B().branch:''))+'</h1></div>'+brkCard(true);
     left+='<div class="x6hero"><small>'+(d&&d.last?'Last meeting · '+e(d.last.dateText)+(d.last.programme?' · '+e(d.last.programme):''):'This week')+'</small><div class="x6nums">'+
       '<div><b>'+(d?d.came:'–')+'</b><small>came</small></div><div><b>'+(d?d.fresh:'–')+'</b><small>new faces</small></div><div><b>'+(d?d.reached:'–')+'</b><small>reached this week</small></div></div></div>';
     left+=recap(['ahx97min'],true);
+    left+=(window.AHX108?AHX108.homeCard('min'):'')+(window.AHX109?AHX109.homeCard('min'):'');
     var needs=0; try{ needs=parseInt((document.getElementById('notifBadge')||{}).textContent,10)||0; }catch(x){}
     var T=[];
     T.push(tile('Right now','Needs you',String(needs),needs?'var(--x6rose)':'','',"TODO_TAB='actions';showView('checks')"));
@@ -12795,7 +12840,10 @@ window.AHX=(function(){
   }
 
   /* ---------------- To do ---------------- */
+  function noMeet(){ var a=w()||mw(); return a&&a.noMeet&&!brk()?a.noMeet:null; }
+  function noMeetCard(){ var n=noMeet(); if(!n)return ''; return '<div class="x6card x6brk" style="padding:12px 14px"><div class="x6sub" style="color:#eef4f0;font-weight:700">⛺ No Ahavah this Saturday ('+e(n.dateText)+'): '+e(n.name)+'. See you on '+e(n.resumeText)+'. Nothing this week counts against you.</div></div>'; }
   function prepCard(mine){
+    if(noMeet())return noMeetCard();
     var wk=w(), m=M(), b=boss(), pr=wk&&wk.programme, secs=wk?wk.sections:null;
     if(!secs){   // not loaded yet: my own weekly prep tasks from my Home
       var by={}; (m.tasks||[]).forEach(function(t,i){ if(t.kind!=='prep')return; (by[t.section]=by[t.section]||{title:t.section,mine:true,owners:[],items:[],done:0,total:0}).items.push({id:t.id,text:t.text,done:t.done}); });
@@ -12832,8 +12880,10 @@ window.AHX=(function(){
   }
   function todoMe(){
     var m=M(), fu=m.myFu||{reached:0,total:0}, wait=Math.max(0,(fu.total||0)-(fu.reached||0)), h='';
+    var x8=(window.AHX108?AHX108.todoCard():'');
+    if(brk())return brkCard(false)+x8+(bdays()||'<div class="x6sub" style="margin:4px">No birthdays right now.</div>');
     if(fu.total)h+='<div class="x6link" role="button" tabindex="0" onclick="'+fuGo('mine')+'">☎ '+(wait?wait+' of your people waiting in Follow-up':'Your people are all reached this week')+'<span>Open ›</span></div>';
-    h+=prepCard(true);
+    h+=x8+prepCard(true);
     var ev=[]; (m.tasks||[]).forEach(function(t,i){ if(t.kind==='event')ev.push([t,i]); });
     if(ev.length)h+='<div class="x6card"><div class="x6h"><b>Event lists</b><span class="x6cnt w">'+ev.filter(function(x){return x[0].done;}).length+' of '+ev.length+'</span></div>'+
       ev.map(function(x){ var t=x[0]; return '<div class="x6it"><button type="button" class="x6ck'+(t.done?' on':'')+'" onclick="AHX106.tickMine('+x[1]+','+(!t.done)+')"></button><span class="'+(t.done?'x6done':'')+'">'+e(t.text)+'</span><span class="x">'+e(t.list+(t.due?' · '+t.due:''))+'</span></div>'; }).join('')+'</div>';
@@ -12845,13 +12895,14 @@ window.AHX=(function(){
     return h;
   }
   function todoMin(){
-    var h=prepCard(false)+ownCard();
+    var h=brkCard(true)+(window.AHX108?AHX108.todoCard()+AHX108.homeCard('min'):ownCard())+(brk()?'':prepCard(false));
     h+='<div class="x6grp">Everything else on To do</div>';
     return h;
   }
 
   /* ---------------- Follow-up ---------------- */
   function fuHtml(){
+    if(brk())return '<div class="x6card x6brk" style="padding:12px 14px"><div class="x6sub" style="color:#eef4f0;font-weight:700">'+(/christmas/i.test(brk().name)?'🎄':'🌴')+' On '+e(brk().name)+'. Follow-up counts again from '+e(brk().resumeText)+'. A call or text you make now is still recorded, as a bonus.</div></div>';
     if(side()==='min'){
       var c=lsG('ahxByLeader68'), L=(c&&c.list)||[], seen={}, r=0, t=0;   // each person once, even when two leaders share them
       L.forEach(function(l){ (l.people||[]).forEach(function(p){ var k=String(p.name).toLowerCase(); if(seen[k]===undefined){ seen[k]=!!p.reached; t++; if(p.reached)r++; } else if(p.reached&&!seen[k]){ seen[k]=true; r++; } }); });
@@ -12917,6 +12968,7 @@ window.AHX=(function(){
     ['Two spellings of one name','NamesCorrections','Or More › Name spellings.'],
     ['Leaders, roles, what each role sees','Leaders · Titles','Easier: More › Passwords and access.'],
     ['The programme on each Saturday','Weekly Programmes','Who sees the whole preparation too.'],
+    ['The ministry’s breaks (Christmas break)','Ministry Calendar','Last meeting and the Saturday we resume. Repeats every year.'],
     ['The weekly preparation checklist','Lists','Columns WeeklyPrep and WeeklyPrepDone.'],
     ['Any setting (JOTR date, rates, messages, pins, recap note)','Settings','Column B. Column C says what each does.'],
     ['Today’s word','DailyWord',''],
@@ -12954,6 +13006,7 @@ window.AHX=(function(){
     function put(btn,id,n){ if(!btn)return; var x=document.getElementById(id); if(!n){ if(x)x.remove(); return; } if(!x){ x=document.createElement('span'); x.id=id; x.className='x6fb'; btn.appendChild(x); } if(x.textContent!==String(n))x.textContent=String(n); }
     if(!on()){ put(nf,'x6fbF',0); put(nt,'x6fbT',0); return; }
     var fu=m.myFu||{reached:0,total:0}, d=mw();
+    if(brk()){ put(nf,'x6fbF',0); put(nt,'x6fbT',(m.todo||[]).filter(function(t){ return t.birthdayKey; }).length); try{ var nb=document.getElementById('notifBadge'); if(nb)nb.style.display='none'; }catch(z){} return; }
     put(nf,'x6fbF',side()==='min'?(d?d.waiting:0):Math.max(0,(fu.total||0)-(fu.reached||0)));
     put(nt,'x6fbT',boss()&&side()==='me'?(m.tasks||[]).filter(function(t){ return !t.done; }).length+(m.todo||[]).length:0);
   }
@@ -13121,10 +13174,500 @@ window.AHX=(function(){
   document.addEventListener('visibilitychange',function(){ if(!document.hidden){ loadW(); if(boss())loadMW(); } });
   setInterval(function(){ paint(false); rfPaint(); if(SH.copy&&SH.src&&SH.src.innerHTML!==SH.last){ SH.last=SH.src.innerHTML; SH.copy.innerHTML=SH.last; } },1000);
   (function fuIcon(){ var b=document.getElementById('nav-followup'), sv=b&&b.querySelector('svg'); if(!sv){ setTimeout(fuIcon,800); return; }
-    if(sv.getAttribute('data-x6'))return; sv.setAttribute('data-x6','1'); sv.setAttribute('viewBox','0 0 24 24');
-    sv.innerHTML='<path d="M21 12a8 8 0 01-11.6 7.1L4 20l1.1-4.6A8 8 0 1121 12z"/><path d="M9.2 9.3c.2-.4.6-.4.8 0l.6 1.2c.1.3 0 .6-.2.8l-.4.4c.5 1 1.3 1.8 2.3 2.3l.4-.4c.2-.2.5-.3.8-.2l1.2.6c.4.2.4.6 0 .8-.9.7-2 .8-3 .2-1.4-.8-2.5-1.9-3.3-3.3-.6-1-.5-2.1.2-3z"/>'; })();
+    if(sv.getAttribute('data-x6')==='2')return; sv.setAttribute('data-x6','2'); sv.setAttribute('viewBox','0 0 24 24');
+    sv.innerHTML='<path d="M12 3a8.5 8.5 0 1 1-4.15 15.92L3.4 20.6l1.62-4.35A8.5 8.5 0 0 1 12 3z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/>'+
+      '<g transform="translate(6.9 6.4) scale(.425)"><path fill="currentColor" stroke="none" d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/></g>'; })();
   setTimeout(function(){ if(pin()){ loadW(true); if(boss())loadMW(true); } },1500);   // in case sign-in finished before this block was ready
   window.addEventListener('resize',function(){ afterHome(); });
+})();
+</script>
+<script>
+/* ===== V108 (13 Dec 2026): THE YEAR PLAN =====
+ * "Our plan": every goal shows Plan · Now · Left, the next step, and how it stands.
+ * Goals are added in 3 steps (what to grow, how many, what I'll do). Steps and programme
+ * tasks (JOTR) land in To do in the week they are due. Department goals can be shared out;
+ * people without the app are reminded on WhatsApp by their head. The President runs the
+ * quarter review from here. Everything is kept on the Year Plan tab of the Sheet.
+ */
+(function(){
+  function e(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
+  function q(s){ return String(s==null?'':s).replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/"/g,'&quot;').replace(/\n/g,' '); }
+  function pin(){ return (typeof PIN!=='undefined'&&PIN)?PIN:''; }
+  function k6(){ return String(pin()).slice(-6); }
+  function lsG(k){ try{ return JSON.parse(localStorage.getItem(k)||'null'); }catch(x){ return null; } }
+  function lsS(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(x){} }
+  function toast(t){ try{ showToast(t); }catch(x){} }
+  function first(n){ return String(n||'').split(' ')[0]; }
+  function num(n){ n=Number(n)||0; return (Math.round(n*100)/100).toLocaleString(); }
+  function repaint(){ try{ if(window.AHX106)AHX106.paint(); }catch(x){} }
+
+  var D=null, AT=0, BUSY=false, Y=0, AREA='', VIEW='plan', G=null, T=null, RQ=null, OPEN={};
+  var KEY=function(){ return 'ahx108|'+k6(); };
+  function load(force,cb){
+    if(!pin())return;
+    if(!D){ var s=lsG(KEY()); if(s&&s.d){ D=s.d; } }
+    if(BUSY||(!force&&D&&Date.now()-AT<120000)){ if(cb)cb(); return; }
+    BUSY=true;
+    google.script.run.withSuccessHandler(function(r){ BUSY=false; if(r&&!r.error){ D=r; AT=Date.now(); if(!Y||Y===r.year)lsS(KEY(),{d:r}); } if(cb)cb(); draw(); repaint(); })
+      .withFailureHandler(function(){ BUSY=false; if(cb)cb(); }).getPlanV108(pin(),Y||0);
+  }
+  function call(fn,args,ok,msg){
+    var r=google.script.run.withSuccessHandler(function(x){ if(!x||x.error){ alert((x&&x.error)||'That was not saved.'); load(true); return; } if(msg)toast(typeof msg==='function'?msg(x):msg); if(ok)ok(x); load(true); })
+      .withFailureHandler(function(){ alert('That was not saved. Check your connection and try again.'); load(true); });
+    r[fn].apply(r,[pin()].concat(args));
+  }
+
+  /* ---------- small pieces ---------- */
+  var MEAS={att:['👥','People at a meeting'],meet:['📅','Meetings or events held'],brought:['🙋','New people brought'],reached:['📞','People followed up'],members:['🌱','Members in our team'],tick:['✅','Something I’ll tick'],leaders:['🧭','Leaders'],love:['💛','Love gift a week'],ftform:['📝','First timers recorded'],say:['🗣','The President marks it']};
+  var SRC={att:'Counted from the attendance reports',meet:'Counted from the reports',brought:'From first-timer forms: “Who invited you?”',reached:'From Follow-up',members:'From People',leaders:'From the Leaders list',love:'From Finance',ftform:'New people this year with a first-timer form',tick:'From ticks in To do',say:'The President marks it at the review'};
+  var STC={met:'var(--x6mint)',track:'var(--x6mint)',close:'var(--x6gold)',behind:'var(--x6rose)',wait:'var(--x6m)'};
+  function chip(j){ var c=STC[j.state]||'var(--x6m)'; return '<span class="x8chip" style="color:'+c+';border-color:'+c+'">'+e(j.label)+'</span>'; }
+  function money(g,v){ return (g.measure==='love'?'GH₵':'')+num(v)+(g.measure==='ftform'?'%':''); }
+  function areaOf(name){ return (D&&D.areas||[]).filter(function(a){ return a.name===name; })[0]||null; }
+  function isProg(a){ return !!(a&&D&&D.own&&a.name.toLowerCase()===String(D.own.name).toLowerCase()); }
+  function prevGoals(area){   // last year's goals of this area, for "Use again"
+    var p=D&&D.prev; return p&&p.areas?((p.areas.filter(function(a){ return a.name===area; })[0]||{}).goals||[]):[];
+  }
+
+  /* ---------- the page ---------- */
+  function page(){
+    var x=document.getElementById('x8'); if(x)return x;
+    x=document.createElement('div'); x.id='x8'; x.setAttribute('role','dialog'); x.setAttribute('aria-modal','true');
+    x.innerHTML='<div class="x8top"><button type="button" class="x8back" aria-label="Back" onclick="AHX108.back()">‹</button><div class="tt"><b id="x8T"></b><small id="x8S"></small></div></div><div class="x8body" id="x8B"></div>';
+    document.body.appendChild(x);
+    document.addEventListener('keydown',function(ev){ if(ev.key==='Escape'&&x.classList.contains('on'))AHX108.back(); });
+    return x;
+  }
+  function head(t,s){ document.getElementById('x8T').textContent=t; document.getElementById('x8S').textContent=s||''; }
+  function draw(){
+    var x=document.getElementById('x8'); if(!x||!x.classList.contains('on'))return;
+    var b=document.getElementById('x8B'), h='';
+    if(!D){ head('Our plan','Loading…'); b.innerHTML='<div class="x6sub" style="padding:20px">Getting the plan…</div>'; return; }
+    if(VIEW==='goal')h=goalForm(); else if(VIEW==='task')h=taskForm(); else if(VIEW==='review')h=review(); else if(VIEW==='from')h=fromLast(); else h=plan();
+    var st=b.scrollTop; b.innerHTML=h; if(VIEW==='plan')b.scrollTop=st;
+  }
+
+  function plan(){
+    var y=D.year, A=D.areas||[]; if(!AREA||!areaOf(AREA))AREA=(A.filter(function(a){ return a.goals.length||a.tasks.length; })[0]||A[0]||{}).name||'';
+    head(y===D.planYear&&D.planYear>D.workYear?'Plan '+y:'Our plan · '+y, D.me?first(D.me):'');
+    var h='';
+    var ys=(D.years||[]).filter(function(v){ return v>=D.workYear-1; });
+    if(ys.length>1)h+='<div class="x8seg">'+ys.map(function(v){ return '<button type="button" class="'+(v===y?'on':'')+'" onclick="AHX108.year('+v+')">'+v+'</button>'; }).join('')+'</div>';
+    if(y>D.workYear)h+='<div class="x6card x6brk" style="padding:12px 14px"><div class="x6sub" style="color:#eef4f0;font-weight:700">🗓 Planning '+y+'. '+D.workYear+' stays as it is'+(D.brk&&D.brk.on?'. Open until we resume on '+e(D.brk.resumeText):'')+'. Use “From '+(y-1)+'” to start from last year.</div></div>';
+    if(A.length>1)h+='<div class="x8areas">'+A.map(function(a){ var n=a.goals.length+(isProg(a)?a.tasks.length:0); return '<button type="button" class="'+(a.name===AREA?'on':'')+'" onclick="AHX108.area(\''+q(a.name)+'\')">'+e(a.name)+(n?' <i>'+n+'</i>':'')+'</button>'; }).join('')+'</div>';
+    var a=areaOf(AREA); if(!a)return h+'<div class="x6sub">Nothing planned yet.</div>';
+    if(isProg(a))h+=progBlock(a);
+    var sec=''; a.goals.forEach(function(g){ var s=g.section||''; if(s&&s!==sec){ h+='<div class="x6grp">'+e(s)+'</div>'; sec=s; } h+=goalCard(g,a); });
+    if(!a.goals.length&&!isProg(a))h+='<div class="x6card"><div class="x6sub">No goals for '+e(a.name)+' in '+y+' yet.'+(a.can?' Add one, or start from last year.':'')+'</div></div>';
+    if(a.can&&!isProg(a)){
+      h+='<button type="button" class="x8dash" onclick="AHX108.newGoal()">+ Add a goal</button>';
+      h+='<button type="button" class="x8dash" onclick="AHX108.from()">From '+(y-1)+' · how each goal ended</button>';
+    }
+    if(D.boss)h+='<button type="button" class="x6btn" style="margin-top:6px" onclick="AHX108.review()">Review meeting · plan against what was done</button>';
+    h+='<div class="x6sub" style="margin:10px 4px 20px">Everything here is on the Year Plan tab of the Sheet, so it can be seen and changed there too.</div>';
+    return h;
+  }
+  function goalCard(g,a){
+    var j=g.judge||{}, h='<div class="x6card x8g"><div class="x8gh"><b>'+e(g.title)+'</b>'+chip(j)+'</div>';
+    if(!j.say&&j.target){
+      h+='<div class="x8nums"><div><small>PLAN</small><b>'+money(g,j.target)+'</b></div><div><small>NOW</small><b>'+money(g,j.now)+'</b></div><div><small>LEFT</small><b>'+money(g,j.left||0)+'</b></div></div>'+
+         '<div class="x6bar"><i style="width:'+Math.min(100,j.pct||0)+'%;background:'+(STC[j.state]||'var(--x6mint)')+'"></i></div>';
+    }
+    h+='<div class="x6sub" style="margin-top:6px">'+e(g.line)+'</div><div class="x8src">'+(MEAS[g.measure]?MEAS[g.measure][0]+' ':'')+e(SRC[g.measure]||'')+(g.of&&g.measure!=='say'?' · '+e(g.of):'')+(j.info?' · '+e(j.info):'')+(g.owner?' · '+e(g.owner):'')+'</div>';
+    if(j.say&&D.boss)h+='<div class="x8say">'+['Met','Partly','Not yet'].map(function(v){ return '<button type="button" class="'+(String(g.says).toLowerCase()===v.toLowerCase()?'on':'')+'" onclick="AHX108.say(\''+g.id+'\',\''+v+'\')">'+v+'</button>'; }).join('')+'</div>';
+    if(g.shares&&g.shares.length){
+      h+='<div class="x8k">EACH PERSON’S SHARE</div>';
+      g.shares.forEach(function(s){
+        var ph=D.phones&&D.phones[s.name], nxt=(g.steps||[]).filter(function(t){ return !t.done; })[0];
+        h+='<div class="x8row"><span class="t"><b>'+e(s.me?s.name+' (you)':s.name)+'</b></span><b>'+(s.now!==null&&s.now!==undefined?num(s.now)+' / ':'')+num(s.target)+'</b>'+
+          (a.can&&!s.me&&ph?'<a class="x6mini x8wa" target="_blank" rel="noopener" href="https://wa.me/'+ph+'?text='+encodeURIComponent(remind(g,a,s,nxt))+'">💬 Remind</a>':'')+'</div>';
+      });
+    }
+    (g.steps||[]).forEach(function(t){ h+=itemRow(t,true); });
+    if(a.can||g.mine)h+='<div class="x8acts"><button type="button" class="x6mini" onclick="AHX108.editGoal(\''+g.id+'\')">Change</button>'+(a.can?'<button type="button" class="x6mini" onclick="AHX108.drop(\''+g.id+'\')">Drop</button>':'')+'</div>';
+    return h+'</div>';
+  }
+  function remind(g,a,s,nxt){
+    var u=g.measure==='brought'?'new people':(g.measure==='reached'?'people reached':'');
+    return 'Hi '+first(s.name)+' 👋 '+a.name+'’s '+D.year+' goal is '+num(g.target)+(u?' '+u:'')+': “'+g.title+'”. Your part is '+num(s.target)+(s.now!==null&&s.now!==undefined?' and you’re at '+num(s.now):'')+'.'+(nxt?' This week: '+nxt.title+'.':'')+' Let’s do it together 🙏';
+  }
+  function itemRow(t,small){
+    var pr=t.pr===1?'<span class="x8pr">!!!</span> ':(t.pr===2?'<span class="x8pr">!!</span> ':'');
+    var sub=[t.dueText?(t.overdue?'<span style="color:var(--x6rose)">'+e(t.dueText)+' · late</span>':e(t.dueText)):'No date', e(t.repeat), t.owner?e(first(t.owner)):''].filter(Boolean).join(' · ');
+    return '<div class="x8it'+(small?' sm':'')+'"><button type="button" class="x6ck'+(t.done?' on':'')+'"'+(t.mine||t.can?'':' disabled')+' aria-label="Done" onclick="AHX108.tick(\''+t.id+'\','+(t.done?'true':'false')+')"></button>'+
+      '<span class="t"'+(t.can?' onclick="AHX108.edit(\''+t.id+'\')" style="cursor:pointer"':'')+'><b class="'+(t.done?'x6done':'')+'">'+pr+e(t.title)+'</b><small>'+sub+(t.n?' · done '+t.n+'×':'')+(t.notes?'<br>'+e(t.notes):'')+'</small></span></div>';
+  }
+  function progBlock(a){
+    var T2=a.tasks, done=T2.filter(function(t){ return t.done; }).length, late=T2.filter(function(t){ return t.overdue; }).length, wk=T2.filter(function(t){ return t.thisWeek; }).length, o=D.own||{};
+    var h='<div class="x6card"><div class="x6h"><b>'+e(a.name)+(o.dateText?' · '+e(o.dateText):'')+'</b>'+(o.daysAway!==null&&o.daysAway>=0?'<span class="x6cnt w">'+Math.ceil(o.daysAway/7)+' weeks</span>':'')+'</div>'+
+      '<div class="x8nums"><div><small>THIS WEEK</small><b>'+wk+'</b></div><div><small>LATE</small><b style="color:'+(late?'var(--x6rose)':'inherit')+'">'+late+'</b></div><div><small>FINISHED</small><b>'+done+'</b></div></div>'+
+      '<div class="x6sub">Repeating tasks count each time they are ticked and stop after the day. '+(o.date?'':'Set the day in Settings (OwnProgrammeDate).')+'</div></div>';
+    var by={}, order=[]; T2.forEach(function(t){ var s=t.section||'Others'; if(!by[s]){ by[s]=[]; order.push(s); } by[s].push(t); });
+    order.forEach(function(s){
+      var L=by[s], open=OPEN[s]!==false, d2=L.filter(function(t){ return t.thisWeek||t.overdue; }).length;
+      h+='<button type="button" class="x8sec" aria-expanded="'+open+'" onclick="AHX108.sec(\''+q(s)+'\')"><b>'+e(s)+'</b><small>'+(d2?d2+' due':'')+' '+L.length+' tasks '+(open?'▾':'▸')+'</small></button>';
+      if(open)h+='<div class="x6card" style="padding:2px 14px">'+L.map(function(t){ return itemRow(t); }).join('')+'</div>';
+    });
+    if(a.can)h+='<button type="button" class="x8dash" onclick="AHX108.newTask()">+ Add a task</button>';
+    return h;
+  }
+
+  /* ---------- add / change a goal: 3 steps ---------- */
+  function goalForm(){
+    var g=G, s=g.step||1, h='', yr=g.year||D.year;
+    head(g.id?'Change goal':'New goal', (g.area||AREA)+' · '+yr);
+    h+='<div class="x8steps">'+[1,2,3].map(function(i){ return '<i class="'+(i<=s?'on':'')+'"></i>'; }).join('')+'</div>';
+    if(s===1){
+      h+='<div class="x8q">What do you want to grow?</div><div class="x8qs">Pick one. The app counts it for you from the Sheet.</div>';
+      (D.measures||[]).forEach(function(m){ h+='<button type="button" class="x8opt'+(g.measure===m[0]?' on':'')+'" onclick="AHX108.gset(\'measure\',\''+m[0]+'\');AHX108.gstep(2)"><i>'+(MEAS[m[0]]||['•'])[0]+'</i><span><b>'+e(m[1])+'</b><small>'+e(m[2])+'</small></span></button>'; });
+      if(D.boss)[['att','People at a meeting'],['love','Love gift a week'],['leaders','Number of leaders'],['ftform','First timers recorded (%)'],['say','I’ll mark it at the review']].forEach(function(m){ if((D.measures||[]).some(function(x){ return x[0]===m[0]; }))return; h+='<button type="button" class="x8opt'+(g.measure===m[0]?' on':'')+'" onclick="AHX108.gset(\'measure\',\''+m[0]+'\');AHX108.gstep(2)"><i>'+MEAS[m[0]][0]+'</i><span><b>'+e(m[1])+'</b><small>'+e(SRC[m[0]])+'</small></span></button>'; });
+      h+='<div class="x8foot"><button type="button" class="x8b2" onclick="AHX108.back()">Cancel</button></div>';
+      return h;
+    }
+    if(s===2){
+      var m=g.measure;
+      h+='<div class="x8q">What is the goal?</div><input class="x8in" id="x8gt" value="'+e(g.title||'')+'" placeholder="e.g. Bring 10 new people this year" oninput="AHX108.gset(\'title\',this.value,1)">';
+      if(m==='att'||m==='meet')h+='<div class="x8k">WHICH MEETING</div><select class="x8in" onchange="AHX108.gset(\'of\',this.value,1)">'+(D.programmes||[]).map(function(p){ return '<option'+(g.of===p?' selected':'')+'>'+e(p)+'</option>'; }).join('')+'</select>';
+      if(m==='members')h+='<div class="x8k">WHICH TEAM</div><select class="x8in" onchange="AHX108.gset(\'of\',this.value,1)"><option value="">'+e(g.area||AREA)+'</option>'+(D.groups||[]).map(function(p){ return '<option'+(String(g.of).toLowerCase()===p?' selected':'')+'>'+e(p)+'</option>'; }).join('')+'</select>';
+      if(m!=='say'){
+        h+='<div class="x8q" style="margin-top:14px">How many in '+yr+'?</div><div class="x8big"><button type="button" onclick="AHX108.tgt(-1)">−</button><input type="number" inputmode="decimal" id="x8tg" value="'+e(g.target===null||g.target===undefined?'':g.target)+'" oninput="AHX108.gset(\'target\',this.value,1)"><button type="button" onclick="AHX108.tgt(1)">+</button></div>';
+      }
+      if(m==='brought'||m==='reached'||m==='tick'){
+        var wh=g.whose||'Just me';
+        h+='<div class="x8k">WHOSE COUNT</div><div class="x8chips">'+['Just me','Everyone in '+(g.area||AREA)].map(function(v,i){ var on=(i===0)===!/everyone/i.test(wh); return '<button type="button" class="'+(on?'on':'')+'" onclick="AHX108.gset(\'whose\',\''+(i?'Everyone':'Just me')+'\')">'+e(v)+'</button>'; }).join('')+'</div>';
+        if(/everyone/i.test(wh)){
+          h+='<div class="x8k">EACH PERSON’S SHARE (OPTIONAL)</div><div class="x8qs">People without the app see nothing, so you remind them on WhatsApp from the goal.</div>';
+          (g.shares||[]).forEach(function(sh,i){ h+='<div class="x8share"><input class="x8in" list="x8ppl" value="'+e(sh.name)+'" placeholder="Name" oninput="AHX108.share('+i+',\'name\',this.value)"><input class="x8in" type="number" inputmode="numeric" value="'+e(sh.target||'')+'" placeholder="How many" oninput="AHX108.share('+i+',\'target\',this.value)"><button type="button" class="x6mini" onclick="AHX108.share('+i+',\'x\')">✕</button></div>'; });
+          h+='<button type="button" class="x8dash" style="margin:4px 0" onclick="AHX108.share(-1)">+ Add a person</button><datalist id="x8ppl">'+(D.people||[]).map(function(n){ return '<option value="'+e(n)+'">'; }).join('')+'</datalist>';
+        }
+      }
+      h+='<div class="x8foot"><button type="button" class="x8b2" onclick="AHX108.gstep(1)">Back</button><button type="button" class="x8b1" onclick="AHX108.gstep(3)">Next: what you’ll do</button></div>';
+      return h;
+    }
+    h+='<div class="x8q">What will you do?</div><div class="x8qs">Up to 3 steps. Each one shows in To do in the week it is due; ticking it moves it to its next date.</div>';
+    var st=g.steps||[]; while(st.filter(function(x){ return !x.drop; }).length<1)st.push({title:'',repeat:'Weekly',due:''});
+    st.forEach(function(t,i){ if(t.drop)return;
+      h+='<div class="x6card" style="padding:10px 12px"><input class="x8in" value="'+e(t.title)+'" placeholder="e.g. Invite one friend to Creative Night" oninput="AHX108.step('+i+',\'title\',this.value)">'+
+        '<div class="x8chips">'+['Once','Weekly','Every 2 weeks','Monthly','Quarterly'].map(function(v){ return '<button type="button" class="'+((t.repeat||'Weekly')===v?'on':'')+'" onclick="AHX108.step('+i+',\'repeat\',\''+v+'\')">'+v+'</button>'; }).join('')+'</div>'+
+        '<div class="x8two"><label><small>'+(t.repeat==='Once'?'On':'Starting')+'</small><input class="x8in" type="date" value="'+e(t.due||'')+'" onchange="AHX108.step('+i+',\'due\',this.value)"></label><label><small>Who</small><input class="x8in" list="x8ppl2" value="'+e(t.owner||'')+'" placeholder="Me" oninput="AHX108.step('+i+',\'owner\',this.value)"></label></div>'+
+        (st.filter(function(x){ return !x.drop; }).length>1||t.id?'<button type="button" class="x6mini" style="margin-top:6px" onclick="AHX108.step('+i+',\'drop\',true)">Remove this step</button>':'')+'</div>';
+    });
+    h+='<datalist id="x8ppl2">'+(D.people||[]).map(function(n){ return '<option value="'+e(n)+'">'; }).join('')+'</datalist>';
+    if(st.filter(function(x){ return !x.drop; }).length<3)h+='<button type="button" class="x8dash" onclick="AHX108.step(-1)">+ Another step (optional)</button>';
+    h+='<div class="x8foot"><button type="button" class="x8b2" onclick="AHX108.gstep(2)">Back</button><button type="button" class="x8b1" onclick="AHX108.saveGoal(this)">Save goal</button></div>';
+    return h;
+  }
+
+  /* ---------- a programme task ---------- */
+  function taskForm(){
+    var t=T, a=areaOf(t.area)||{tasks:[]}, secs={}; a.tasks.forEach(function(x){ if(x.section)secs[x.section]=1; });
+    head(t.id?'Change task':'New task', t.area);
+    var h='<div class="x8k">TASK</div><input class="x8in" value="'+e(t.title||'')+'" oninput="AHX108.tset(\'title\',this.value)" placeholder="e.g. Contact the DJ for sound">'+
+      '<div class="x8k">SECTION</div><input class="x8in" list="x8secs" value="'+e(t.section||'')+'" oninput="AHX108.tset(\'section\',this.value)"><datalist id="x8secs">'+Object.keys(secs).map(function(s){ return '<option value="'+e(s)+'">'; }).join('')+'</datalist>'+
+      '<div class="x8two"><label><small>Due</small><input class="x8in" type="date" value="'+e(t.due||'')+'" onchange="AHX108.tset(\'due\',this.value)"></label><label><small>Who</small><input class="x8in" list="x8ppl3" value="'+e(t.owner||'')+'" oninput="AHX108.tset(\'owner\',this.value)"></label></div>'+
+      '<datalist id="x8ppl3">'+(D.people||[]).map(function(n){ return '<option value="'+e(n)+'">'; }).join('')+'</datalist>'+
+      '<div class="x8k">REPEAT</div><div class="x8chips">'+['Once','Daily','Every 2 days','Every 3 days','Weekly','Every 2 weeks','Monthly'].map(function(v){ return '<button type="button" class="'+((t.repeat||'Once')===v?'on':'')+'" onclick="AHX108.tset(\'repeat\',\''+v+'\',1)">'+v+'</button>'; }).join('')+'</div>'+
+      '<div class="x8k">HOW IMPORTANT</div><div class="x8chips">'+[[1,'!!! Must'],[2,'!! Should'],[3,'Normal']].map(function(v){ return '<button type="button" class="'+((t.pr||3)===v[0]?'on':'')+'" onclick="AHX108.tset(\'pr\','+v[0]+',1)">'+v[1]+'</button>'; }).join('')+'</div>'+
+      '<div class="x8k">NOTES</div><textarea class="x8in" rows="2" oninput="AHX108.tset(\'notes\',this.value)">'+e(t.notes||'')+'</textarea>'+
+      '<div class="x8foot"><button type="button" class="x8b2" onclick="AHX108.back()">Cancel</button><button type="button" class="x8b1" onclick="AHX108.saveTask(this)">Save</button></div>'+
+      (t.id?'<button type="button" class="x6mini" style="margin:10px 0" onclick="AHX108.drop(\''+t.id+'\')">Drop this task</button>':'');
+    return h;
+  }
+
+  /* ---------- last year's goals ---------- */
+  function fromLast(){
+    head('From '+(D.year-1), AREA+' · how each goal ended');
+    if(!D.prev)return '<div class="x6sub" style="padding:16px">Getting '+(D.year-1)+'…</div>';
+    var L=prevGoals(AREA), cur=(areaOf(AREA)||{goals:[]}).goals.map(function(g){ return g.title.toLowerCase(); });
+    if(!L.length)return '<div class="x6card"><div class="x6sub">No goals for '+e(AREA)+' in '+(D.year-1)+'.</div></div>';
+    return '<div class="x6card" style="padding:4px 14px">'+L.map(function(g){ var used=cur.indexOf(g.title.toLowerCase())!==-1;
+      return '<div class="x8row"><span class="t"><b>'+e(g.title)+'</b><small>'+e(g.line)+'</small></span>'+chip(g.judge||{})+(used?'<span class="x6mini" style="opacity:.6">Used</span>':'<button type="button" class="x6mini x8use" onclick="AHX108.reuse(\''+g.id+'\')">Use again</button>')+'</div>'; }).join('')+'</div>'+
+      '<div class="x6sub" style="margin:6px">“Use again” opens the 3 steps already filled in: change the number if you want, then save.</div>';
+  }
+
+  /* ---------- review meeting ---------- */
+  function review(){
+    var y=D.year, now=new Date(), qn=RQ||(y===now.getFullYear()?Math.floor(now.getMonth()/3)+1:4), A=(D.areas||[]).filter(function(a){ return a.goals.length||a.tasks.length; });
+    var i=Math.max(0,A.map(function(a){ return a.name; }).indexOf(AREA)); var a=A[i]; if(!a)return '<div class="x6sub">Nothing planned for '+y+' yet.</div>';
+    AREA=a.name; var prog=isProg(a), when=prog?('M'+(now.getMonth()+1)):('Q'+qn);
+    head((prog?'Monthly check · ':'Q'+qn+' review · ')+a.name, (i+1)+' of '+A.length+' areas · '+y);
+    var h='';
+    if(!prog)h+='<div class="x8seg">'+[1,2,3,4].map(function(n){ return '<button type="button" class="'+(n===qn?'on':'')+'" onclick="AHX108.rq('+n+')">Q'+n+'</button>'; }).join('')+'</div>';
+    h+='<div class="x8pager"><button type="button" class="x6mini" '+(i?'':'disabled')+' onclick="AHX108.pg(-1)">‹ '+(i?e(A[i-1].name):'')+'</button><button type="button" class="x6mini" '+(i<A.length-1?'':'disabled')+' onclick="AHX108.pg(1)">'+(i<A.length-1?e(A[i+1].name):'')+' ›</button></div>';
+    if(prog){
+      var T2=a.tasks, late=T2.filter(function(t){ return t.overdue; });
+      h+='<div class="x6card"><div class="x8nums"><div><small>FINISHED</small><b>'+T2.filter(function(t){ return t.done; }).length+'</b></div><div><small>LATE</small><b style="color:'+(late.length?'var(--x6rose)':'inherit')+'">'+late.length+'</b></div><div><small>TASKS</small><b>'+T2.length+'</b></div></div>'+
+        (D.own&&D.own.daysAway>=0?'<div class="x6sub">'+Math.ceil(D.own.daysAway/7)+' weeks to '+e(D.own.name)+' ('+e(D.own.dateText)+').</div>':'')+'</div>';
+      if(late.length)h+='<div class="x6grp">Late</div><div class="x6card" style="padding:2px 14px">'+late.map(function(t){ return itemRow(t); }).join('')+'</div>';
+    }
+    if(a.goals.length)h+='<div class="x6card" style="padding:4px 14px">'+a.goals.map(function(g){ return '<div class="x8row"><span class="t"><b>'+e(g.title)+'</b><small>'+e(g.line)+'</small></span>'+chip(g.judge||{})+'</div>'; }).join('')+'</div>';
+    var rv=(a.reviews||[]).filter(function(r){ return r.q===when; })[0];
+    h+='<div class="x8k">WHAT WE’LL DO BETTER</div>'+(D.boss?'<textarea class="x8in" rows="3" id="x8better" placeholder="Agreed in the meeting">'+e(rv&&rv.text!=='-'?rv.text:'')+'</textarea><button type="button" class="x6btn" onclick="AHX108.better(\''+when+'\',this)">Save</button>':'<div class="x6card"><div class="x6sub">'+e(rv&&rv.text!=='-'?rv.text:'Nothing written yet.')+'</div></div>');
+    h+='<div class="x6sub" style="margin:10px 4px 20px">Each leader sees this page for their own area in their app. Nothing to send.</div>';
+    return h;
+  }
+
+  /* ---------- Home and To do ---------- */
+  function myGoals(){ var L=[]; (D&&D.areas||[]).forEach(function(a){ a.goals.forEach(function(g){ if(g.mine||a.can)L.push(g); }); }); return L; }
+  function homeCard(side){
+    if(!pin())return ''; if(!D){ load(false); return ''; }
+    var y=D.year, planning=D.planYear>D.workYear, L=myGoals(), tasks=0; (D.areas||[]).forEach(function(a){ if(isProg(a))tasks+=a.tasks.filter(function(t){ return !t.done; }).length; });
+    var sub, big;
+    if(planning){ big=L.length?L.length+' goal'+(L.length===1?'':'s')+' set':'Not started'; sub='Plan '+D.planYear+' is open'+(D.brk&&D.brk.on?' until we resume, '+e(String(D.brk.resumeText).replace(/ \d{4}$/,'')):'')+'. '+D.workYear+' stays as it is.'; }
+    else { var ok=L.filter(function(g){ return g.judge&&(g.judge.state==='met'||g.judge.state==='track'); }).length; big=L.length?ok+' of '+L.length:'–'; sub=L.length?'goals on track or met':'No goals yet. Add your first.'; }
+    var due=(D.due||[]).length;
+    return '<div class="x6card x8home" role="button" tabindex="0" onclick="AHX108.open()"><div class="x6h"><b>🎯 '+(side==='min'?'Our plan':'My plan')+' · '+(planning?D.planYear:y)+'</b><span class="x6cnt w">'+e(big)+'</span></div>'+
+      '<div class="x6sub">'+sub+(due?' · '+due+' step'+(due===1?'':'s')+' due this week':'')+'</div>'+(side==='min'&&D.boss?'<button type="button" class="x6mini" style="margin-top:8px" onclick="event.stopPropagation();AHX108.review()">Review meeting</button>':'')+'</div>';
+  }
+  function todoCard(){
+    if(!pin())return ''; if(!D){ load(false); return ''; }
+    var L=D.due||[]; if(!L.length)return '<div class="x6card x8home" role="button" tabindex="0" onclick="AHX108.open()"><div class="x6h"><b>🎯 From your plan</b><span class="x6cnt">0</span></div><div class="x6sub">Nothing from the plan this week. Open the plan ›</div></div>';
+    var prog=[], mine=[]; L.forEach(function(t){ (D.own&&t.area.toLowerCase()===String(D.own.name).toLowerCase()?prog:mine).push(t); });
+    var h='';
+    if(mine.length)h+='<div class="x6card"><div class="x6h"><b>🎯 From your plan</b><span class="x6cnt w">'+mine.length+'</span></div>'+mine.map(function(t){ return itemRow2(t); }).join('')+'</div>';
+    if(prog.length){ var o=D.own||{}, sh=prog.slice(0,6);
+      h+='<div class="x6card"><div class="x6h"><b>'+e(o.name)+(o.daysAway>=0?' · '+Math.ceil(o.daysAway/7)+' weeks':'')+'</b><span class="x6cnt w">'+prog.length+' due</span></div>'+sh.map(function(t){ return itemRow2(t); }).join('')+
+        '<button type="button" class="x6showall" style="margin:4px 0 0;min-height:36px" onclick="AHX108.open(\''+q(o.name)+'\')">'+(prog.length>sh.length?'See all '+prog.length+' ›':'Open '+e(o.name)+' ›')+'</button></div>'; }
+    return h;
+  }
+  function itemRow2(t){
+    var pr=t.pr===1?'<span class="x8pr">!!!</span> ':(t.pr===2?'<span class="x8pr">!!</span> ':'');
+    return '<div class="x6it"><button type="button" class="x6ck" aria-label="Done" onclick="AHX108.tick(\''+t.id+'\',false)"></button><span>'+pr+e(t.title)+'<small style="display:block;color:var(--x6m);font-size:12px">'+(t.overdue?'<span style="color:var(--x6rose)">'+e(t.dueText)+' · late</span>':e(t.dueText))+(t.goalTitle?' · '+e(t.goalTitle):(t.section?' · '+e(t.section):''))+'</small></span></div>';
+  }
+
+  /* ---------- actions ---------- */
+  window.AHX108={
+    homeCard:homeCard, todoCard:todoCard, load:load,
+    open:function(area){ var x=page(); VIEW='plan'; if(area)AREA=area; x.classList.add('on'); try{ document.body.style.overflow='hidden'; }catch(z){} draw(); load(false); },
+    back:function(){ if(VIEW!=='plan'){ VIEW='plan'; G=null; T=null; draw(); return; } var x=document.getElementById('x8'); if(x)x.classList.remove('on'); try{ document.body.style.overflow=''; }catch(z){} if(Y){ Y=0; D=lsG(KEY())&&lsG(KEY()).d; load(true); } repaint(); },
+    year:function(v){ Y=v; D=null; draw(); load(true); },
+    area:function(n){ AREA=n; draw(); var b=document.getElementById('x8B'); if(b)b.scrollTop=0; },
+    sec:function(s){ OPEN[s]=OPEN[s]===false; draw(); },
+    review:function(){ AHX108.open(); VIEW='review'; draw(); },
+    rq:function(n){ RQ=n; draw(); },
+    pg:function(d){ var A=(D.areas||[]).filter(function(a){ return a.goals.length||a.tasks.length; }), i=A.map(function(a){ return a.name; }).indexOf(AREA)+d; if(A[i])AREA=A[i].name; draw(); document.getElementById('x8B').scrollTop=0; },
+    better:function(when,btn){ var t=document.getElementById('x8better'); if(!t)return; btn.disabled=true; call('saveReviewV108',[D.year,AREA,when,t.value],null,'Saved'); },
+    tick:function(id,undo){
+      var hit=null; (D.due||[]).forEach(function(t,i){ if(t.id===id)hit=i; }); if(hit!==null&&!undo)D.due.splice(hit,1);
+      (D.areas||[]).forEach(function(a){ a.tasks.concat([].concat.apply([],a.goals.map(function(g){ return g.steps||[]; }))).forEach(function(t){ if(t.id===id){ t.done=!undo&&t.repeat==='Once'; t.n+=undo?-1:1; } }); });
+      draw(); repaint();
+      call('tickPlanV108',[id,!!undo,''],null,function(x){ return undo?'Taken back':(x.next?'Done ✓ · next on '+x.next:'Done ✓'); });
+    },
+    say:function(id,v){ call('sayPlanV108',[id,v],null,'Marked: '+v); },
+    drop:function(id){ if(!confirm('Drop this? It stays on the Sheet marked Dropped, and can be brought back there.'))return; VIEW='plan'; call('dropPlanV108',[id,false],null,'Dropped'); },
+    newGoal:function(){ G={area:AREA,year:D.year,step:1,measure:'',title:'',target:'',whose:'Just me',shares:[],steps:[]}; VIEW='goal'; draw(); },
+    editGoal:function(id){ var a=areaOf(AREA), g=a&&a.goals.filter(function(x){ return x.id===id; })[0]; if(!g)return;
+      G={id:g.id,area:AREA,year:D.year,step:2,measure:g.measure,title:g.title,of:g.of,target:g.target,whose:g.whose||'Just me',owner:g.owner,
+         shares:(g.shares||[]).map(function(s){ return {name:s.name,target:s.target}; }),steps:(g.steps||[]).map(function(t){ return {id:t.id,title:t.title,repeat:t.repeat,due:t.due,owner:t.owner}; })};
+      VIEW='goal'; draw(); },
+    gset:function(k,v,quiet){ G[k]=v; if(!quiet)draw(); },
+    gstep:function(n){ if(n===3&&!String(G.title||'').trim()){ alert('Say what the goal is first.'); return; } if(n===2&&!G.measure)return; G.step=n; draw(); document.getElementById('x8B').scrollTop=0; },
+    tgt:function(d){ var v=Math.max(0,(Number(G.target)||0)+d); G.target=v; var i=document.getElementById('x8tg'); if(i)i.value=v; },
+    share:function(i,k,v){ G.shares=G.shares||[]; if(i<0){ G.shares.push({name:'',target:''}); draw(); return; } if(k==='x'){ G.shares.splice(i,1); draw(); return; } G.shares[i][k]=v; },
+    step:function(i,k,v){ G.steps=G.steps||[]; if(i<0){ G.steps.push({title:'',repeat:'Weekly',due:''}); draw(); return; } G.steps[i][k]=v; if(k==='repeat'||k==='drop')draw(); },
+    saveGoal:function(btn){
+      var g=G; if(!String(g.title||'').trim()){ alert('Say what the goal is.'); return; }
+      btn.disabled=true; btn.textContent='Saving…';
+      var out={id:g.id||'',year:g.year,area:g.area,title:g.title,measure:g.measure,of:g.of||'',target:g.target,whose:/everyone/i.test(g.whose)?'Everyone in area':'Just me',owner:g.owner||'',
+               shares:(g.shares||[]).filter(function(s){ return s.name; }),from:g.from||'',steps:(g.steps||[]).filter(function(s){ return s.drop?s.id:String(s.title||'').trim(); })};
+      google.script.run.withSuccessHandler(function(r){ if(!r||r.error){ btn.disabled=false; btn.textContent='Save goal'; alert((r&&r.error)||'Not saved.'); return; }
+          if(r.plan&&!r.plan.error){ D=r.plan; AT=Date.now(); } VIEW='plan'; G=null; toast('Goal saved'); draw(); repaint(); })
+        .withFailureHandler(function(){ btn.disabled=false; btn.textContent='Save goal'; alert('Not saved. Check your connection and try again.'); }).savePlanGoalV108(pin(),out);
+    },
+    newTask:function(){ T={area:AREA,section:'',title:'',due:'',repeat:'Once',pr:3,owner:'',notes:''}; VIEW='task'; draw(); },
+    edit:function(id){ var a=areaOf(AREA)||{tasks:[]}, t=a.tasks.filter(function(x){ return x.id===id; })[0];
+      if(!t){ var g=null; (a.goals||[]).forEach(function(x){ (x.steps||[]).forEach(function(s){ if(s.id===id)g=x; }); }); if(g)AHX108.editGoal(g.id); if(g){ G.step=3; draw(); } return; }
+      T={id:t.id,area:t.area,section:t.section,title:t.title,due:t.due,repeat:t.repeat,pr:t.pr,owner:t.owner,notes:t.notes}; VIEW='task'; draw(); },
+    tset:function(k,v,re){ T[k]=v; if(re)draw(); },
+    saveTask:function(btn){ if(!String(T.title||'').trim()){ alert('Say what the task is.'); return; } btn.disabled=true; btn.textContent='Saving…'; var t=T; VIEW='plan'; T=null; draw(); call('savePlanTaskV108',[t],null,'Task saved'); },
+    from:function(){ VIEW='from'; draw(); if(D&&!D.prev)google.script.run.withSuccessHandler(function(r){ if(r&&!r.error){ D.prev=r; draw(); } }).getPlanV108(pin(),D.year-1); },
+    reuse:function(id){ var g=prevGoals(AREA).filter(function(x){ return x.id===id; })[0]; if(!g)return;
+      G={area:AREA,year:D.year,step:2,measure:g.measure==='say'&&!D.boss?'tick':g.measure,title:g.title,of:g.of,target:g.target,whose:g.whose||'Just me',owner:g.owner,from:g.id,
+         shares:(g.shares||[]).map(function(s){ return {name:s.name,target:s.target}; }),steps:(g.steps||[]).filter(function(t){ return !t.done||t.repeat!=='Once'; }).map(function(t){ return {title:t.title,repeat:t.repeat,owner:t.owner,due:''}; })};
+      VIEW='goal'; draw(); }
+  };
+
+  /* ---------- look ---------- */
+  var css=document.createElement('style');
+  css.textContent='#x8{--x6c:var(--card,#17211C);--x6c2:var(--raised,#1E2B25);--x6l:var(--line,rgba(127,127,127,.18));--x6m:var(--muted,#9DB0A5);--x6mint:var(--mint,#5FD3A0);--x6gold:var(--amber,#F2B65A);--x6rose:#F09A8C;--x6sky:#7CC8E0}#x8{position:fixed;inset:0;z-index:2147480000;background:var(--bg,#0E1411);color:var(--text,#EEF4F0);display:none;flex-direction:column}#x8.on{display:flex}'+
+    '#x8 .x8top{display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top,0px) + 12px) 14px 10px;border-bottom:1px solid var(--x6l)}#x8 .x8back{width:42px;height:42px;min-height:0!important;padding:0!important;border-radius:50%;background:var(--x6c);border:1px solid var(--x6l);color:inherit;font-size:22px;line-height:1}'+
+    '#x8 .tt{flex:1;min-width:0}#x8 .tt b{display:block;font-size:20px;font-weight:850;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#x8 .tt small{color:var(--x6m);font-size:13px}'+
+    '#x8 .x8body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:12px 14px calc(env(safe-area-inset-bottom,0px) + 30px);max-width:760px;width:100%;margin:0 auto;box-sizing:border-box}'+
+    '#x8 .x8seg{display:flex;background:var(--x6c);border-radius:22px;padding:3px;margin-bottom:10px}#x8 .x8seg button{flex:1;min-height:38px!important;padding:0!important;border:0;border-radius:19px;background:transparent;color:inherit;font-weight:700}#x8 .x8seg button.on{background:var(--x6mint);color:#06130D;font-weight:850}'+
+    '#x8 .x8areas{display:flex;gap:6px;overflow-x:auto;margin:0 -14px 10px;padding:0 14px 4px;scrollbar-width:none}#x8 .x8areas button{flex:none;min-height:36px!important;padding:0 14px!important;border-radius:18px;border:1px solid var(--x6l);background:var(--x6c);color:inherit;font-weight:700;font-size:13.5px}#x8 .x8areas button.on{background:var(--x6mint);color:#06130D;border-color:var(--x6mint)}#x8 .x8areas i{font-style:normal;opacity:.7;margin-left:3px}'+
+    '#x8 .x8gh{display:flex;align-items:flex-start;gap:8px}#x8 .x8gh b{flex:1;font-size:16px;font-weight:800;line-height:1.25}'+
+    '.x8chip{font-size:11.5px;font-weight:850;padding:3px 8px;border-radius:9px;border:1px solid;white-space:nowrap;flex:none}'+
+    '#x8 .x8nums{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:10px 0 8px}#x8 .x8nums div{background:var(--bg,#0E1411);border-radius:12px;padding:7px 0;text-align:center}#x8 .x8nums small{display:block;font-size:10.5px;font-weight:800;color:var(--x6m);letter-spacing:.05em}#x8 .x8nums b{font-size:21px;font-weight:850}'+
+    '#x8 .x8src{font-size:11.5px;color:var(--x6m);margin-top:4px}#x8 .x8k{font-size:11.5px;font-weight:800;color:var(--x6m);letter-spacing:.06em;margin:12px 2px 6px}'+
+    '#x8 .x8row{display:flex;align-items:center;gap:8px;padding:9px 0;border-top:1px solid var(--x6l)}#x8 .x8row:first-child{border-top:0}#x8 .x8row .t{flex:1;min-width:0}#x8 .x8row small{display:block;color:var(--x6m);font-size:12px}'+
+    '.x8it{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-top:1px solid var(--x6l)}.x8it:first-child{border-top:0}.x8it .t{flex:1;min-width:0}.x8it b{font-weight:650;font-size:14.5px}.x8it small{display:block;color:var(--x6m);font-size:12px;margin-top:2px}.x8it.sm b{font-size:14px}.x8pr{color:var(--x6mint);font-weight:900}'+
+    '#x8 .x8acts{display:flex;gap:6px;margin-top:8px}#x8 .x8say{display:flex;gap:6px;margin-top:8px}#x8 .x8say button{flex:1;min-height:36px!important;padding:0!important;border-radius:14px;border:1px solid var(--x6l);background:var(--x6c2);color:inherit;font-weight:800;font-size:13px}#x8 .x8say button.on{background:var(--x6mint);color:#06130D}'+
+    '#x8 .x8dash{display:block;width:100%;min-height:46px;margin:8px 0;border-radius:22px;border:1px dashed var(--x6l);background:transparent;color:inherit;font-weight:750}'+
+    '#x8 .x8sec{display:flex;width:100%;align-items:center;justify-content:space-between;min-height:42px!important;padding:0 4px!important;margin-top:8px;background:transparent;border:0;color:inherit}#x8 .x8sec b{font-size:13px;letter-spacing:.06em;font-weight:850;text-transform:uppercase}#x8 .x8sec small{color:var(--x6m);font-size:12px;font-weight:700}'+
+    '#x8 .x8steps{display:flex;gap:6px;margin-bottom:14px}#x8 .x8steps i{flex:1;height:5px;border-radius:3px;background:var(--x6c2)}#x8 .x8steps i.on{background:var(--x6mint)}'+
+    '#x8 .x8q{font-size:21px;font-weight:850;margin:2px 2px 4px}#x8 .x8qs{font-size:13.5px;color:var(--x6m);margin:0 2px 12px}'+
+    '#x8 .x8opt{display:flex;width:100%;text-align:left;align-items:center;gap:12px;min-height:58px!important;padding:10px 14px!important;margin-bottom:8px;background:var(--x6c);border:1px solid var(--x6l);border-radius:16px;color:inherit}#x8 .x8opt.on{border-color:var(--x6mint)}#x8 .x8opt i{font-style:normal;width:36px;height:36px;border-radius:12px;background:var(--x6c2);display:flex;align-items:center;justify-content:center;font-size:18px;flex:none}#x8 .x8opt b{display:block;font-size:14.5px}#x8 .x8opt small{color:var(--x6m);font-size:12px}'+
+    '#x8 .x8in{width:100%;box-sizing:border-box;background:var(--bg,#0E1411);border:1px solid var(--x6l);border-radius:12px;padding:11px 12px;font:inherit;font-size:15px;color:inherit;min-height:44px}'+
+    '#x8 .x8big{display:flex;align-items:center;justify-content:center;gap:14px;background:var(--x6c);border-radius:20px;padding:12px;margin-bottom:6px}#x8 .x8big button{width:48px;height:48px;min-height:0!important;padding:0!important;border-radius:50%;background:var(--x6c2);border:0;color:inherit;font-size:24px;font-weight:800}#x8 .x8big input{width:120px;text-align:center;font-size:40px;font-weight:850;background:transparent;border:0;color:var(--x6mint)}'+
+    '#x8 .x8chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}#x8 .x8chips button{min-height:36px!important;padding:0 12px!important;border-radius:18px;border:0;background:var(--x6c2);color:inherit;font-weight:700;font-size:13px}#x8 .x8chips button.on{background:var(--x6mint);color:#06130D}'+
+    '#x8 .x8two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}#x8 .x8two small{display:block;color:var(--x6m);font-size:12px;margin:0 2px 4px}'+
+    '#x8 .x8share{display:grid;grid-template-columns:1fr 90px auto;gap:6px;margin-bottom:6px;align-items:center}'+
+    '#x8 .x8foot{display:grid;grid-template-columns:1fr 1.4fr;gap:10px;margin-top:14px}#x8 .x8foot button{min-height:50px;border-radius:25px;font-weight:850;font-size:15px}#x8 .x8b1{background:var(--x6mint);color:#06130D;border:0}#x8 .x8b2{background:transparent;color:inherit;border:1px solid var(--x6l)}'+
+    '#x8 .x8pager{display:flex;justify-content:space-between;gap:8px;margin-bottom:10px}#x8 .x8wa{text-decoration:none;display:inline-flex;align-items:center}'+
+    '.x8home{cursor:pointer}';
+  document.head.appendChild(css);
+
+  // load once signed in, then every few minutes in the background
+  (function wait(){ if(!pin()){ setTimeout(wait,1500); return; } load(false); setInterval(function(){ load(false); },300000); })();
+  window.addEventListener('ahx-refresh',function(ev){ try{ if(ev.detail==='done'||(ev.detail&&ev.detail.state==='done'))load(true); }catch(x){} });
+})();
+</script>
+<script>
+/* ===== V109 (13 Dec 2026): COMING UP, NAME SEARCH, PHONE ALERTS, "MY AHAVAH YEAR" LINK =====
+ * Coming up: CYI programmes from the Ministry Calendar tab, with a Register button.
+ * Name search: every name tick-list on the report form gets a search box. It also finds people
+ *   by their other spellings and shows only the name the database knows.
+ * Phone alerts: on the GitHub app, each phone allows alerts once (Firebase, free).
+ */
+(function(){
+  function e(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
+  function pin(){ return (typeof PIN!=='undefined'&&PIN)?PIN:''; }
+  function toast(t){ try{ showToast(t); }catch(x){} }
+  function lsG(k){ try{ return localStorage.getItem(k); }catch(x){ return null; } }
+  function lsS(k,v){ try{ localStorage.setItem(k,v); }catch(x){} }
+  function repaint(){ try{ if(window.AHX106)AHX106.paint(); }catch(x){} }
+
+  /* ---------- Coming up ---------- */
+  var CU=null, CU_AT=0;
+  function loadCU(force){
+    if(!pin()||(!force&&CU&&Date.now()-CU_AT<300000))return;
+    CU_AT=Date.now();
+    google.script.run.withSuccessHandler(function(r){ if(r&&!r.error){ CU=r; repaint(); } }).getComingUpV109(pin());
+  }
+  function comingCard(side){
+    if(!pin())return ''; if(!CU){ loadCU(); return ''; }
+    var L=(CU.events||[]), h='';
+    if(L.length){
+      h+='<div class="x6card"><div class="x6h"><b>📅 Coming up</b><span class="x6cnt w">'+L.length+'</span></div>'+L.slice(0,4).map(function(ev){
+        var when=ev.now?'<span style="color:var(--x6mint);font-weight:800">Happening now</span>':(ev.days===1?'Tomorrow':'In '+ev.days+' days');
+        return '<div class="x6it" style="align-items:center"><span style="flex:1"><b style="font-weight:750">'+e(ev.name)+'</b><small style="display:block;color:var(--x6m);font-size:12px">'+e(ev.when)+' · '+when+(ev.noMeet?' · no Ahavah that Saturday':'')+(ev.notes?' · '+e(ev.notes):'')+'</small></span>'+
+          (ev.link&&!ev.now?'<a class="x6mini" style="text-decoration:none;background:var(--x6mint);color:#06130D;font-weight:850" target="_blank" rel="noopener" href="'+e(ev.link)+'">Register</a>':'')+'</div>';
+      }).join('')+'</div>';
+    }
+    if(side==='min'&&lsG(PUSH_KEY)==='on')h+='<div style="margin:-4px 0 10px"><button type="button" class="x6mini" onclick="AHX109.test()">🔔 Send a test alert to my phone</button></div>';
+    if(side==='min'&&CU.myYear&&CU.myYear.url){
+      var on=CU.myYear.on, u=CU.myYear.url;
+      h+='<div class="x6card"><div class="x6h"><b>🗓 “My Ahavah year” link</b><span class="x6cnt'+(on?' w':'')+'">'+(on?'Open':'Closed')+'</span></div>'+
+        '<div class="x6sub">Anyone with the link types their name and the phone number we have for them, and sees only their own year.</div>'+
+        '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><button type="button" class="x6mini" onclick="AHX109.myYear('+(!on)+')">'+(on?'Close it':'Open it')+'</button>'+
+        (on?'<a class="x6mini" style="text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/?text='+encodeURIComponent('Check your Ahavah year 🎉 Type your name and phone number: '+u)+'">Share on WhatsApp</a><button type="button" class="x6mini" onclick="AHX109.copy(\''+e(u)+'\')">Copy link</button>':'')+'</div></div>';
+    }
+    return h;
+  }
+
+  /* ---------- name search on the report form ---------- */
+  function dir(){ return (window.RF&&RF.dir)||[]; }
+  function norm(s){ return String(s||'').toLowerCase().replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim(); }
+  function hits(t){   // people whose name or other spelling has every typed word at a word start
+    var w=norm(t).split(' ').filter(Boolean); if(!w.length)return [];
+    var out=[]; dir().forEach(function(d){
+      var ok=d.some(function(n){ var ws=norm(n).split(' '); return w.every(function(x){ return ws.some(function(y){ return y.indexOf(x)===0; }); }); });
+      if(ok)out.push(d[0]);
+    });
+    return out;
+  }
+  function enhance(){
+    var body=document.getElementById('rfBody'); if(!body)return;
+    body.querySelectorAll('.rf-opts.names').forEach(function(box){
+      if(box.__x9)return; box.__x9=1;
+      var q=box.closest('.rf-q'), other=q&&q.querySelector('input[id$="_other"]'), id='x9s'+Math.random().toString(36).slice(2,7);
+      if(!other&&q){ var nx=q.nextElementSibling; while(nx&&!other){ if(nx.classList&&nx.classList.contains('rf-q')){ var lb=(nx.querySelector('.rf-label')||{}).textContent||''; var f=nx.querySelector('textarea,input:not([type=checkbox]):not([type=radio])'); if(/other names|new names|not on the list/i.test(lb)&&f)other=f; else if(nx.querySelector('.rf-opts.names'))break; } nx=nx.nextElementSibling; } }
+      var wrap=document.createElement('div'); wrap.className='x9find';
+      wrap.innerHTML='<input type="search" id="'+id+'" placeholder="🔍 Search a name" autocomplete="off" aria-label="Search a name"><div class="x9res" aria-live="polite"></div>';
+      box.parentNode.insertBefore(wrap,box);
+      var inp=wrap.querySelector('input'), res=wrap.querySelector('.x9res');
+      inp.addEventListener('input',function(){
+        var t=inp.value.trim(), labels=box.querySelectorAll('label');
+        if(t.length<2){ labels.forEach(function(l){ l.style.display=''; }); res.innerHTML=''; return; }
+        var H=hits(t), set={}; H.forEach(function(n){ set[n.toLowerCase()]=1; });
+        var onList={}, shown=0;
+        labels.forEach(function(l){ var v=(l.querySelector('input')||{}).value||l.textContent, k=String(v).toLowerCase(); var m=!!set[k]||norm(v).indexOf(norm(t))!==-1; l.style.display=m?'':'none'; if(m){ shown++; onList[k]=1; } });
+        var extra=H.filter(function(n){ return !onList[n.toLowerCase()]; }).slice(0,5);
+        var html='';
+        if(extra.length)html+=extra.map(function(n){ return '<button type="button" class="x9add" data-n="'+e(n)+'">＋ '+e(n)+'</button>'; }).join('');
+        if(!shown&&!extra.length)html+='<div class="x9none">Not on this list. Type the name under “Other names” below.</div>';
+        else if(shown)html+='<div class="x9hint">'+shown+' on this list: tick below.</div>';
+        res.innerHTML=html;
+      });
+      res.addEventListener('click',function(ev){
+        var b=ev.target.closest('.x9add'); if(!b||!other)return;
+        var n=b.getAttribute('data-n'), cur=other.value.split(/[,;\n]/).map(function(x){ return x.trim(); }).filter(Boolean);
+        if(cur.map(function(x){ return x.toLowerCase(); }).indexOf(n.toLowerCase())===-1)cur.push(n);
+        other.value=cur.join(other.tagName==='TEXTAREA'?'\n':', '); try{ other.dispatchEvent(new Event('input',{bubbles:true})); }catch(x){}
+        res.innerHTML='<span class="x9ok">✓ '+e(n)+' added to “Other names”</span>'; inp.value=''; box.querySelectorAll('label').forEach(function(l){ l.style.display=''; });
+      });
+    });
+  }
+  function watchForm(){
+    var body=document.getElementById('rfBody'); if(!body){ setTimeout(watchForm,1500); return; }
+    new MutationObserver(function(){ enhance(); }).observe(body,{childList:true,subtree:true}); enhance();
+  }
+  watchForm();
+
+  /* ---------- phone alerts ---------- */
+  var PC=null, PUSH_KEY='ahx109push';
+  function canPush(){ return /github\.io$/.test(location.hostname)&&'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window; }
+  function isIOS(){ return /iphone|ipad|ipod/i.test(navigator.userAgent); }
+  function standalone(){ return (window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true; }
+  function pushCard(){
+    if(!pin()||!canPush()&&!(isIOS()&&!standalone()))return '';
+    if(lsG(PUSH_KEY)==='on'&&Notification.permission==='granted')return '';
+    var later=Number(lsG(PUSH_KEY+'|later')||0); if(Date.now()<later)return '';
+    if(isIOS()&&!standalone())return '<div class="x6card"><div class="x6h"><b>🔔 Phone alerts</b></div><div class="x6sub">On iPhone, alerts work once the app is on your Home Screen: tap Share, then “Add to Home Screen”, and open it from there.</div><button type="button" class="x6mini" style="margin-top:8px" onclick="AHX109.later()">Not now</button></div>';
+    if(Notification.permission==='denied')return '';
+    return '<div class="x6card"><div class="x6h"><b>🔔 Turn on phone alerts</b></div><div class="x6sub">One short message in the morning when something is due, a birthday, or a programme to register for. Free, and you can switch it off any time.</div>'+
+      '<div style="display:flex;gap:6px;margin-top:8px"><button type="button" class="x6btn" style="flex:1" onclick="AHX109.push(this)">Turn on</button><button type="button" class="x6mini" onclick="AHX109.later()">Not now</button></div></div>';
+  }
+  function loadScript(src){ return new Promise(function(ok,no){ var s=document.createElement('script'); s.src=src; s.onload=ok; s.onerror=no; document.head.appendChild(s); }); }
+  function turnOn(btn){
+    if(btn){ btn.disabled=true; btn.textContent='Turning on…'; }
+    var fail=function(m){ if(btn){ btn.disabled=false; btn.textContent='Turn on'; } alert(m||'Alerts could not be turned on. Try again.'); };
+    google.script.run.withSuccessHandler(function(c){
+      if(!c||c.error||!c.config||!c.vapid)return fail('Phone alerts are not set up yet.');
+      PC=c;
+      Notification.requestPermission().then(function(p){
+        if(p!=='granted')return fail('Alerts were not allowed. You can allow them later in your phone’s settings.');
+        var V='https://www.gstatic.com/firebasejs/10.12.5/';
+        loadScript(V+'firebase-app-compat.js').then(function(){ return loadScript(V+'firebase-messaging-compat.js'); }).then(function(){
+          if(!firebase.apps.length)firebase.initializeApp(c.config);
+          return navigator.serviceWorker.getRegistration().then(function(reg){ return reg||navigator.serviceWorker.register('./sw.js'); }).then(function(reg){
+            return navigator.serviceWorker.ready.then(function(){ return firebase.messaging().getToken({vapidKey:c.vapid,serviceWorkerRegistration:reg}); });
+          });
+        }).then(function(token){
+          if(!token)return fail();
+          google.script.run.withSuccessHandler(function(r){ if(!r||r.error)return fail(r&&r.error); lsS(PUSH_KEY,'on'); toast('Phone alerts are on 🔔'); repaint(); })
+            .withFailureHandler(function(){ fail(); }).savePushTokenV109(pin(),token,(isIOS()?'iPhone':(/android/i.test(navigator.userAgent)?'Android':'Computer'))+' · '+new Date().toDateString());
+        }).catch(function(err){ fail('Alerts could not be turned on: '+(err&&err.message?err.message:err)); });
+      });
+    }).withFailureHandler(function(){ fail(); }).getPushConfigV109(pin());
+  }
+
+  window.AHX109={
+    homeCard:function(side){ return pushCard()+comingCard(side); },
+    push:turnOn,
+    later:function(){ lsS(PUSH_KEY+'|later',String(Date.now()+14*86400000)); repaint(); },
+    test:function(){ google.script.run.withSuccessHandler(function(r){ alert(r&&r.ok?'Sent to '+r.sent+' phone(s). It should arrive in a few seconds.':((r&&r.error)||'Not sent.')); }).testPushV109(pin()); },
+    myYear:function(on){ google.script.run.withSuccessHandler(function(r){ if(!r||r.error){ alert((r&&r.error)||'Not changed.'); return; } if(CU&&CU.myYear)CU.myYear.on=r.on; toast(r.on?'Link opened':'Link closed'); repaint(); }).setMyYearLinkV109(pin(),!!on); },
+    copy:function(u){ try{ navigator.clipboard.writeText(u).then(function(){ toast('Link copied'); }); }catch(x){ prompt('Copy the link',u); } },
+    load:loadCU
+  };
+
+  var css=document.createElement('style');
+  css.textContent='.x9find{margin:4px 0 8px}.x9find input{width:100%;box-sizing:border-box;min-height:44px;border-radius:12px;padding:10px 12px;font-size:15px}'+
+    '.x9res{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.x9add{min-height:36px!important;padding:0 12px!important;border-radius:18px;font-size:13.5px;font-weight:700;width:auto!important}'+
+    '.x9none,.x9hint{font-size:13px;opacity:.85;width:100%}.x9ok{font-size:13px;font-weight:800;color:var(--mint,#5FD3A0)}';
+  document.head.appendChild(css);
+  (function wait(){ if(!pin()){ setTimeout(wait,1500); return; } loadCU(true); setInterval(function(){ loadCU(false); },600000); })();
 })();
 </script>
 </body>
