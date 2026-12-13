@@ -11264,9 +11264,10 @@ window.AHX=(function(){
     // V101: your name and Sign out go to the very bottom, after Guide
     var who=document.getElementById('ahxWhoCard');
     if(who&&who.parentNode===el&&el.lastElementChild!==who)el.appendChild(who);
-    if(who&&!who.__v101){ who.__v101=1; who.style.margin='14px 0 0';
-      var dup=[].some.call(el.querySelectorAll('.list [onclick*="AHX_SIGNOUT"]'),function(x){ return true; });
-      if(dup){ var b=who.querySelector('button'); if(b)b.remove(); } }
+    if(who&&!who.__v101){ who.__v101=1; who.style.margin='14px 0 0'; }
+    // V102: one look for everyone: your name with Sign out at the right (the separate Sign out row is removed)
+    if(who&&who.querySelector('[onclick*="AHX_SIGNOUT"]'))[].forEach.call(el.querySelectorAll('.list [onclick*="AHX_SIGNOUT"]'),function(x){
+      var r=x.closest('.row,.irow,li,a,button')||x, list=r.parentNode; r.remove(); if(list&&list.classList&&list.classList.contains('list')&&!list.children.length)list.remove(); });
     var have=document.getElementById('ahx92');
     if(!allowed()){ if(have)have.remove(); return; }
     // the search is first, at the top
@@ -12315,6 +12316,91 @@ window.AHX=(function(){
     prep:function(){ try{ TODO_TAB='prep'; showView('checks'); }catch(x){ try{ showView('checks'); }catch(y){} } } };
   setInterval(function(){ try{ if(document.documentElement.classList.contains('ahx80min')){ load(false); draw(); } else draw(); }catch(x){} },1500);
   document.addEventListener('visibilitychange',function(){ if(!document.hidden)setTimeout(function(){ load(true); },3000); });
+})();
+</script>
+<script>
+/* ===== V102 (13 Dec 2026): SEND TO THE OFFICE — under Finance =====
+ * For each month: tithes + 30% + 20% + branch tithe (and project offering if any) = the total to send to the office.
+ * Tap "Mark as sent" when it has gone; anyone with Finance then sees "Sent · 5 Dec · Genet". Tap again to undo.
+ * The card is never printed (no-print): the printable report is not touched.
+ */
+(function(){
+  function e(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
+  function pin(){ return (typeof PIN!=='undefined'&&PIN)?PIN:''; }
+  function gh(n){ return 'GH₵'+Number(n||0).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2}); }
+  function pc(r){ return Math.round((r||0)*100)+'%'; }
+  var D=null, YEAR=null, BUSY=false, OPEN={}, ALL=false;
+  var st=document.createElement('style');
+  st.textContent='#ahx102 .mo{border:1px solid var(--line,#24302A);border-radius:14px;padding:12px 14px;margin-top:10px}'+
+    '#ahx102 .mh{display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;color:inherit;font:inherit;text-align:left;padding:0;cursor:pointer}'+
+    '#ahx102 .mh b{flex:1;font-size:15.5px}#ahx102 .tot{font-weight:800;font-size:15px}'+
+    '#ahx102 .pill{font-size:12px;font-weight:800;padding:3px 9px;border-radius:999px;white-space:nowrap}'+
+    '#ahx102 .pill.yes{background:rgba(95,211,160,.18);color:var(--mint,#5FD3A0)}#ahx102 .pill.no{background:rgba(242,182,90,.18);color:#F2B65A}'+
+    '#ahx102 .ln{display:flex;justify-content:space-between;gap:10px;padding:6px 0;font-size:14.5px;border-bottom:1px dashed var(--line,#24302A)}#ahx102 .ln span:first-child{color:var(--muted,#9DB0A5)}'+
+    '#ahx102 .ln.t{border-bottom:0;font-weight:800;font-size:16px;padding-top:9px}#ahx102 .ln.t span:first-child{color:inherit}'+
+    '#ahx102 .act{margin-top:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}#ahx102 .act small{color:var(--muted,#9DB0A5);font-size:12.5px}'+
+    '#ahx102 .sum{margin:4px 0 0;font-size:13.5px;color:var(--muted,#9DB0A5)}';
+  document.head.appendChild(st);
+  function load(y){
+    if(BUSY||!pin())return; BUSY=true; YEAR=y||YEAR||new Date().getFullYear();
+    google.script.run.withSuccessHandler(function(r){ BUSY=false; if(r&&!r.error){ D=r; YEAR=r.year; if(r.months[0]&&OPEN[r.months[0].ym]===undefined){ var firstOpen=r.months.filter(function(m){ return !m.sent&&!m.current; })[0]||r.months[0]; OPEN[firstOpen.ym]=true; } } else D={error:(r&&r.error)||'Could not load.'}; draw(); })
+      .withFailureHandler(function(){ BUSY=false; D={error:'No connection. Try again in a moment.'}; draw(); }).getOfficeSendV102(pin(),YEAR);
+  }
+  function month(m){
+    var o=!!OPEN[m.ym], R=D.rates||{};
+    var h='<div class="mo"><button type="button" class="mh" aria-expanded="'+o+'" onclick="AHX102.tog(\''+m.ym+'\')"><b>'+e(m.label)+(m.current?' <small style="font-weight:600;color:var(--muted)">· so far</small>':'')+'</b>'+
+      '<span class="tot">'+gh(m.total)+'</span><span class="pill '+(m.sent?'yes':'no')+'">'+(m.sent?'✓ Sent':'Not sent')+'</span></button>';
+    if(o){
+      h+='<div style="margin-top:8px">'+
+        '<div class="ln"><span>Tithes</span><span>'+gh(m.tithes)+'</span></div>'+
+        '<div class="ln"><span>'+pc(R.r30)+' of love gift</span><span>'+gh(m.d30)+'</span></div>'+
+        '<div class="ln"><span>'+pc(R.r20)+' of love gift</span><span>'+gh(m.d20)+'</span></div>'+
+        '<div class="ln"><span>Branch tithe ('+pc(R.rTithe)+')</span><span>'+gh(m.branchTithe)+'</span></div>'+
+        (m.project?'<div class="ln"><span>Project offering</span><span>'+gh(m.project)+'</span></div>':'')+
+        '<div class="ln t"><span>Total to send</span><span>'+gh(m.total)+'</span></div></div>'+
+        '<div class="act">'+(m.sent?'<small style="flex:1">Sent'+(m.sentWhen?' · '+e(m.sentWhen):'')+(m.sentBy?' · '+e(m.sentBy):'')+'</small><button type="button" class="ahx-btn sec sm" onclick="AHX102.mark(\''+m.ym+'\',false)">Not sent after all</button>'
+          :'<button type="button" class="ahx-btn" style="flex:1" onclick="AHX102.mark(\''+m.ym+'\',true)">✓ Mark as sent</button>')+'</div>';
+    }
+    return h+'</div>';
+  }
+  function draw(){
+    var v=document.getElementById('view-finance'); if(!v)return;
+    var box=document.getElementById('ahx102');
+    if(!box){ box=document.createElement('div'); box.id='ahx102'; box.className='card no-print';
+      var t=v.querySelector('.titlerow'); v.insertBefore(box,t?t.nextSibling:v.firstChild); }
+    var h='<div class="ahx5-head"><b>Send to the office</b>';
+    if(D&&!D.error&&D.years&&D.years.length>1)h+='<select aria-label="Year" style="width:auto;min-height:36px" onchange="AHX102.year(+this.value)">'+D.years.map(function(y){ return '<option'+(y===D.year?' selected':'')+'>'+y+'</option>'; }).join('')+'</select>';
+    h+='</div>';
+    if(!D)h+='<p class="muted" style="margin:8px 0 0">Working it out…</p>';
+    else if(D.error)h+='<p class="ahx-err" style="margin:8px 0 0">'+e(D.error)+'</p>';
+    else {
+      var due=D.months.filter(function(m){ return !m.sent&&!m.current&&m.total>0; }), owe=due.reduce(function(s,m){ return s+m.total; },0);
+      h+='<p class="sum">'+(due.length?due.length+' month'+(due.length===1?'':'s')+' not marked as sent · '+gh(owe):'Every finished month is marked as sent.')+'</p>';
+      if(!D.months.length)h+='<p class="muted" style="margin:8px 0 0">Nothing to send in '+D.year+' yet.</p>';
+      var list=ALL?D.months:D.months.slice(0,3);
+      h+=list.map(month).join('');
+      if(D.months.length>3)h+='<button type="button" class="linkcenter" style="width:100%;margin-top:8px" onclick="AHX102.all()">'+(ALL?'Show less':'Show all '+D.months.length+' months')+'</button>';
+    }
+    if(box.__h!==h){ box.__h=h; box.innerHTML=h; }
+  }
+  window.AHX102={
+    tog:function(ym){ OPEN[ym]=!OPEN[ym]; draw(); },
+    all:function(){ ALL=!ALL; draw(); },
+    year:function(y){ D=null; draw(); load(y); },
+    mark:function(ym,yes){
+      var m=D&&D.months.filter(function(x){ return x.ym===ym; })[0]; if(!m)return;
+      var was={sent:m.sent,w:m.sentWhen,b:m.sentBy}; m.sent=yes; m.sentWhen=yes?'just now':''; m.sentBy=yes?((window.AHX_ACCESS&&AHX_ACCESS.name)||''):''; draw();
+      google.script.run.withSuccessHandler(function(r){
+        if(!r||r.error){ m.sent=was.sent; m.sentWhen=was.w; m.sentBy=was.b; draw(); try{ showToast((r&&r.error)||'Not saved. Try again.'); }catch(x){} return; }
+        m.sentWhen=r.sentWhen; m.sentBy=r.sentBy; draw(); try{ showToast(yes?'✓ '+m.label+' marked as sent':m.label+' marked as not sent'); }catch(x){}
+      }).withFailureHandler(function(){ m.sent=was.sent; m.sentWhen=was.w; m.sentBy=was.b; draw(); try{ showToast('No connection. It was not saved.'); }catch(x){} }).setOfficeSentV102(pin(),ym,!!yes);
+    }
+  };
+  var seen=false;
+  setInterval(function(){
+    var v=document.getElementById('view-finance'), on=v&&!v.classList.contains('hidden');
+    if(on&&!seen){ seen=true; draw(); load(); } else if(!on)seen=false;
+  },800);
 })();
 </script>
 </body>
