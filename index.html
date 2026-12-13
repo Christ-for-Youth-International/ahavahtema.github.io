@@ -12768,20 +12768,20 @@ window.AHX=(function(){
   }
 
   /* ---------------- More ---------------- */
-  var ICON=[[/report|form editor/i,'📝'],[/finance|amount|money/i,'💵'],[/print/i,'🖨'],[/password|access/i,'🔑'],[/who sees/i,'👁'],[/link/i,'🔗'],[/refresh|rebuild/i,'🔄'],[/back ?up/i,'💾'],[/sheet|copy/i,'📗'],
+  var ICON=[[/finance|amount|money/i,'💵'],[/report|form editor/i,'📝'],[/print/i,'🖨'],[/password|access/i,'🔑'],[/who sees/i,'👁'],[/link/i,'🔗'],[/refresh|rebuild/i,'🔄'],[/back ?up/i,'💾'],[/sheet|copy/i,'📗'],
     [/consistent/i,'⭐'],[/first timer/i,'👋'],[/birthday/i,'🎂'],[/left or/i,'🧳'],[/could join|group/i,'🧩'],[/leader/i,'🧭'],[/name/i,'🔤'],[/follow|six|quiet/i,'☎'],[/figure|graph|ministry/i,'📊'],
     [/event|prep|remind/i,'📅'],[/alert/i,'🔔'],[/light|dark/i,'🌗'],[/streak|motivation/i,'🔥'],[/win/i,'🌱'],[/people|member|everyone/i,'👥'],[/to do/i,'✓'],[/details/i,'🪪']];
   function icon(t){ for(var i=0;i<ICON.length;i++)if(ICON[i][0].test(t))return ICON[i][1]; return '•'; }
   var ITEMS=[];
   var GROUPS=[
     ['Reports and money',['Finance report','Finance snapshot','Correct a finance amount','Print reports']],
-    ['People',['Everyone','Members','First timers','First timers’ forms','Birthdays','Left or travelled','Could join','Consistent people','Name spellings','Group guide','“Update your details” page']],
-    ['Follow-up',['Follow-up','Six weeks','Gone quiet','Follow-up history','Phone alerts']],
+    ['People',['People','Everyone','Members','First timers','First timers’ forms','Birthdays','Left or travelled','Could join','Consistent people','Name spellings','Group guide','“Update your details” page']],
+    ['Follow-up',['Follow-up','This week','Six weeks','Gone quiet','Follow-up history','Phone alerts']],
     ['Leaders and groups',['Groups and leaders','Leaders','Figures and graphs','Event prep lists','To do']],
     ['Access and sharing',['Passwords and access','Who sees what','Links to share','Guest view links']],
-    ['App and Sheet',['Refresh for everyone','Refresh','Rebuild from RAW','Back up now','Open the Google Sheet','Make a copy for another branch','Light or dark']]
+    ['App and Sheet',['Refresh for everyone','Refresh','Rebuild from RAW','Back up now','Open the Google Sheet','Make a copy for another branch','Light or dark','Form editor','Guide']]
   ];
-  var NOT_MIN=['Home','Send a report','Arrange my Home','My app streak','My wins','Ministry view'];
+  var NOT_MIN=['Home','Send a report','Arrange my Home','My app streak','My wins','Ministry view','Sign out'];   // Sign out sits with your name at the bottom
   var ME_LIST=['Send a report','My wins','My app streak','Consistent people','Birthdays','First timers','Refresh'];
   function pins(){ var d=mw(), s=d&&d.pins!==undefined?d.pins:'Passwords and access, Finance report, Refresh for everyone, Links to share'; return String(s||'').split(',').map(function(x){ return x.trim(); }).filter(Boolean); }
   function row(it){ ITEMS.push(it); var i=ITEMS.length-1; return '<button type="button" class="x6row" onclick="AHX106.go('+i+')"><span class="ic">'+icon(it.t+' '+it.w)+'</span><span class="t"><b>'+e(it.t)+'</b>'+(it.d?'<small>'+e(it.d)+'</small>':'')+'</span><span class="c">›</span></button>'; }
