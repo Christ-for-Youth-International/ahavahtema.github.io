@@ -12449,14 +12449,16 @@ window.AHX=(function(){
       var a=arguments, me=this;
       try{ orig.apply(me,a); }catch(x){}   // the screen reloads at once, as before
       if(busy||!pin())return; busy=true;
+      try{ window.dispatchEvent(new CustomEvent('ahx-refresh',{detail:'start'})); }catch(x){}
       try{ showToast('Recalculating everything from the Sheet. This can take up to a minute.'); }catch(x){}
       google.script.run.withSuccessHandler(function(r){
         busy=false;
+        try{ window.dispatchEvent(new CustomEvent('ahx-refresh',{detail:(r&&r.ok)?'done':'fail'})); }catch(x){}
         try{ Object.keys(localStorage).forEach(function(k){ if(/^ahx100rv\||^ahx94w$/.test(k))localStorage.removeItem(k); }); }catch(x){}
         try{ orig.apply(me,a); }catch(x){}   // and again with the fresh numbers
         try{ if(document.getElementById('ahx102'))AHX102.reload(); }catch(x){}
         try{ showToast(r&&r.ok?'✓ '+r.message:((r&&(r.message||r.error))||'The refresh did not finish. Try again.')); }catch(x){}
-      }).withFailureHandler(function(err){ busy=false; try{ showToast('The full refresh did not finish ('+String(err&&err.message||err).slice(0,80)+'). Try again in a minute.'); }catch(x){} }).fullRefreshV103(pin());
+      }).withFailureHandler(function(err){ busy=false; try{ window.dispatchEvent(new CustomEvent('ahx-refresh',{detail:'fail'})); }catch(x){} try{ showToast('The full refresh did not finish ('+String(err&&err.message||err).slice(0,80)+'). Try again in a minute.'); }catch(x){} }).fullRefreshV103(pin());
     };
     full.__v103=true; window.refreshApp=full;
   }
@@ -12566,12 +12568,37 @@ window.AHX=(function(){
     '.x6fb{position:absolute;top:2px;right:calc(50% - 22px);min-width:17px;height:17px;padding:0 5px;border-radius:9px;background:#e5484d;color:#fff;font:800 10.5px/17px system-ui,sans-serif}'+
     '#nav-followup,#nav-todo{position:relative}'+
     '.x6date{display:flex;gap:8px;align-items:center;margin-top:10px}.x6date input{flex:1;min-height:42px;border-radius:12px;font:inherit}'+
+    /* refresh status by the logo */
+    '.x6logo{position:relative;overflow:visible!important}.x6logo.x6spin::after{content:"";position:absolute;inset:-5px;border-radius:18px;border:3px solid transparent;border-top-color:var(--mint,#5FD3A0);border-right-color:var(--mint,#5FD3A0);animation:x6spin .9s linear infinite}'+
+    '@keyframes x6spin{to{transform:rotate(360deg)}}'+
+    '.x6rf{display:none;align-items:center;gap:8px;margin:-6px 2px 12px;padding:9px 13px;border-radius:14px;font-size:13.5px;font-weight:700}'+
+    '.x6rf.on{display:flex}.x6rf.busy{background:rgba(95,211,160,.12);color:var(--mint,#5FD3A0)}.x6rf.ok{background:rgba(95,211,160,.18);color:var(--mint,#5FD3A0)}.x6rf.bad{background:rgba(240,154,140,.15);color:#F09A8C}'+
+    '.x6gear svg{display:block;margin:auto}'+
+    /* tabs inside Follow-up, To do and People: the drawn look */
+    'html.x6on .chips button,html.x6on .ahx5-tabs button{border:0!important;min-height:40px;padding:0 15px;border-radius:999px;background:var(--raised,#1E2B25);color:var(--muted,#9DB0A5);font-size:13.5px;font-weight:800}'+
+    'html.x6on .chips button.active,html.x6on .ahx5-tabs button.on{background:var(--mint,#5FD3A0)!important;color:var(--on-mint,#06130D)!important}'+
+    /* the floating bar at the bottom: soft pill for the open tab, mint icon */
+    'html.x6on #bottomNav{border-radius:26px!important;padding:6px!important}'+
+    'html.x6on #bottomNav > button{border-radius:20px!important;font-size:11px!important;font-weight:600!important}'+
+    'html.x6on #bottomNav > button.active{background:rgba(127,127,127,.2)!important;color:var(--text,#EEF4F0)!important;font-weight:800!important}'+
+    'html.x6on #bottomNav > button.active svg{color:var(--mint,#5FD3A0)}'+
+    /* Me / Ministry: each side shows only its own tabs */
+    'html.x6boss.x6me #ahx65fu .chips button:not([onclick*="\'mine\'"]){display:none!important}'+
+    'html.x6boss.x6min #ahx65fu .chips button[onclick*="\'mine\'"]{display:none!important}'+
+    'html.x6boss.x6me #peopleTabs{display:none!important}'+
+    /* More for you: boxes */
+    '.x6boxes{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 12px}'+
+    '.x6box{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;gap:6px;background:var(--x6c);border:1px solid var(--x6l);border-radius:18px;padding:13px 14px;min-height:96px}'+
+    '.x6box i{font-style:normal;width:36px;height:36px;border-radius:11px;background:var(--x6c2);display:flex;align-items:center;justify-content:center;font-size:18px}'+
+    '.x6box b{font-size:14.5px;line-height:1.2}.x6box small{color:var(--x6m);font-size:12px;line-height:1.3}'+
     /* laptop and tablet: the whole screen, a rail on the left */
     '@media (min-width:900px){'+
       'html.x6on .screen{max-width:1180px!important;padding-left:112px!important;padding-right:28px!important}'+
       'html.x6on #view-finance.screen,html.x6on #view-finance .fin-sheet{padding-left:0}'+
-      'html.x6on .botnav{left:16px!important;right:auto!important;top:50%!important;bottom:auto!important;transform:translateY(-50%)!important;width:84px!important;max-width:84px!important;grid-template-columns:1fr!important;gap:6px;padding:8px!important}'+
-      'html.x6on .botnav button{min-height:62px}'+
+      'html.x6on #bottomNav{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:6px!important;left:18px!important;right:auto!important;top:50%!important;bottom:auto!important;height:auto!important;transform:translateY(-50%)!important;width:92px!important;max-width:92px!important;padding:8px!important}'+
+      'html.x6on #bottomNav > button{width:100%!important;flex:0 0 auto!important;min-height:66px!important;font-size:11.5px!important}'+
+      'html.x6on #bottomNav .badge,html.x6on #bottomNav .x6fb{top:4px!important;left:auto!important;right:10px!important}'+
+      '#ahx106 .x6boxes{grid-template-columns:repeat(3,1fr)}'+
       '#ahx106 .x6cols{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:18px;align-items:start}'+
       '#ahx106 .x6grid{grid-template-columns:repeat(4,1fr)}'+
       '#ahx106todo,#ahx106fu,#ahx106more{columns:2;column-gap:18px}#ahx106todo>*,#ahx106fu>*,#ahx106more>*{break-inside:avoid}'+
@@ -12584,9 +12611,9 @@ window.AHX=(function(){
   function logo(){ var b=B(), s=b.logo||''; if(!s){ var i=document.getElementById('pinLogo'); if(i&&i.src)s=i.src; } return s; }
   function top(){
     var s=side(), b=boss(), L=logo();
-    return '<div class="x6top"><button type="button" class="x6logo" onclick="refreshApp()" aria-label="Refresh">'+(L?'<img src="'+e(L)+'" alt="'+e(B().app||'Ahavah')+'">':'<b>'+e(B().app||'Ahavah')+'</b>')+'</button>'+
+    return '<div class="x6top"><button type="button" class="x6logo" onclick="refreshApp()" aria-label="Refresh everything">'+(L?'<img src="'+e(L)+'" alt="'+e(B().app||'Ahavah')+'">':'<b>'+e(B().app||'Ahavah')+'</b>')+'</button>'+
       (b?'<div class="x6seg" role="tablist" aria-label="Whose view"><button type="button" role="tab" aria-selected="'+(s==='me')+'" class="'+(s==='me'?'on':'')+'" onclick="AHX106.side(\'me\')">Me</button><button type="button" role="tab" aria-selected="'+(s==='min')+'" class="'+(s==='min'?'on':'')+'" onclick="AHX106.side(\'min\')">Ministry</button></div>':'')+
-      (b&&s==='min'?'<button type="button" class="x6gear" onclick="openPicker()" aria-label="Year and programme">⚙</button>':'')+'</div>';
+      (b&&s==='min'?'<button type="button" class="x6gear" onclick="openPicker()" aria-label="Year and programme"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg></button>':'')+'</div><div class="x6rf" id="x6rf" role="status" aria-live="polite"></div>';
   }
   function flame(){
     var f=document.getElementById('ahx80fire'); if(!f||!window.AHX80)return '';
@@ -12644,7 +12671,7 @@ window.AHX=(function(){
     if(fu.total)T.push(tile('Follow-up','My people',String(wait),wait?'var(--x6gold)':'',wait?'waiting · '+fu.reached+' reached':'all reached this week',fuGo('mine')));
     else if(P('peopleMine')||P('peopleAll'))T.push(tile('People','My people',String((m.people||[]).length),'','','AHX_MY.people()'));
     T.push(tile(pr&&pr.dateText?e(pr.dateText):'This Saturday','This week','<span style="font-size:17px;color:var(--x6sky)">'+e(pr&&pr.name?pr.name:'Weekly prep')+'</span>','',wk&&wk.seeAll&&!boss()?'You see the whole list':'',"showView('checks')"));
-    if(np)T.push(tile('First six weeks','New people',String(np.n),np.n?'var(--x6rose)':'',np.n?'not reached this week':'all reached',fuGo('six')));
+    if(np)T.push(tile('First six weeks','New people',String(np.n),np.n?'var(--x6rose)':'',np.n?'not reached this week':'all reached',fuGo('mine')));
     right+='<div class="x6grid">'+T.join('')+'</div>';
     if(wk&&wk.office&&!boss())right+=office(wk.office);
     var open=[]; tasks.forEach(function(t,i){ if(!t.done)open.push([t,i]); });
@@ -12656,12 +12683,13 @@ window.AHX=(function(){
         (open.length+people.length>3?'<button type="button" class="x6showall" style="margin:2px 0 0;min-height:36px" onclick="showView(\'checks\')">See all ›</button>':'')+'</div>';
     }
     var C=[];
-    if(m.perf)C.push('<button type="button" onclick="AHX106.perf()">📈 How am I doing</button>');
-    C.push('<button type="button" onclick="openReportForm()">📝 Send a report</button>');
-    if(window.AHX_CONS&&(P('hConsistent')||boss()))C.push('<button type="button" onclick="AHX_CONS.open()">⭐ Consistent</button>');
-    if(m.star&&m.star.names&&m.star.names.length&&(boss()||m.starShown===true))C.push('<button type="button" onclick="AHX106.star()">🏅 Leader of the week</button>');
-    if(window.AHX80&&document.getElementById('ahx80fire'))C.push('<button type="button" onclick="AHX80.streak()">🔥 Streak</button>');
-    right+='<div class="x6grp" style="margin-top:4px">More for you</div><div class="x6chips">'+C.join('')+'</div>';
+    function bx(ic,t,d,go){ return '<button type="button" class="x6box" onclick="'+go+'"><i aria-hidden="true">'+ic+'</i><b>'+t+'</b><small>'+d+'</small></button>'; }
+    if(m.perf)C.push(bx('📈','How am I doing','Your week, month and year','AHX106.perf()'));
+    C.push(bx('📝','Send a report','For a meeting you led','openReportForm()'));
+    if(window.AHX_CONS&&(P('hConsistent')||boss()))C.push(bx('⭐','Consistent','Who came every time','AHX_CONS.open()'));
+    if(m.star&&m.star.names&&m.star.names.length&&(boss()||m.starShown===true))C.push(bx('🏅','Leader of the week',e(m.star.names.map(first).join(' and ')),'AHX106.star()'));
+    if(window.AHX80&&document.getElementById('ahx80fire')){ var fn=(String((document.getElementById('ahx80fire')||{}).textContent||'').match(/\d+/)||['0'])[0]; C.push(bx('🔥','Streak',fn+' days · keep it going','AHX80.streak()')); }
+    right+='<div class="x6grp" style="margin-top:4px">More for you</div><div class="x6boxes">'+C.join('')+'</div>';
     h+='<div class="x6cols"><div>'+left+'</div><div>'+right+'</div></div>';
     h+='<button type="button" class="x6showall" onclick="AHX106.all(\'dashboard\')">'+(ALL.dashboard?'Hide my other sections ▲':'Show all my sections ▼')+'</button>';
     return h;
@@ -12790,7 +12818,7 @@ window.AHX=(function(){
     ITEMS=[];
     var F=(window.AHX92&&AHX92.features)?AHX92.features():[]; if(!F.length)return '';
     var by={}; F.forEach(function(f){ by[f.t]=f; });
-    if(side()==='me'){
+    if(false){   // V106e: More is one list for the President on both sides
       var L=ME_LIST.map(function(t){ return by[t]; }).filter(Boolean);
       L.push({t:'How am I doing',d:'Your week, month and year',w:'',go:function(){ AHX106.perf(); }});
       L.push({t:'My people',d:'Everyone you look after',w:'people',go:function(){ try{ AHX_MY.people(); }catch(x){ showView('people'); } }});
@@ -12845,7 +12873,7 @@ window.AHX=(function(){
   /* ---------------- painting ---------------- */
   function tagViews(){
     var b=boss(), s=side();
-    ['followup','checks','people','more'].forEach(function(v){
+    ['followup','checks','people'].forEach(function(v){
       var h=document.querySelector('#view-'+v+' .pagehead h1, #view-'+v+' .pagehead .ttl, #view-'+v+' h1'); if(!h)return;
       var t=h.querySelector('.x6tag');
       if(!b){ if(t)t.remove(); return; }
@@ -12948,6 +12976,34 @@ window.AHX=(function(){
     data:function(){ return { week:w(), min:mw() }; }
   };
 
+  /* People: on the Me side the President sees only his own people, like every leader */
+  if(typeof window.renderPeople==='function'){
+    var oRP=window.renderPeople;
+    window.renderPeople=function(){
+      var list=document.getElementById('peopleList'), note=document.getElementById('x6pnote');
+      if(!(on()&&boss()&&side()==='me')){ if(note)note.remove(); return oRP.apply(this,arguments); }
+      var m=M(), mine={}; ((m&&m.people)||[]).forEach(function(p){ mine[String(p.name).toLowerCase()]=1; });
+      if(list&&!note){ note=document.createElement('div'); note.id='x6pnote'; list.parentNode.insertBefore(note,list); }
+      if(note)note.innerHTML='<p class="muted" style="margin:4px 0 10px;font-size:13px">Your people ('+Object.keys(mine).length+'): the ones you follow up and everyone in the groups you head. Switch to Ministry on Home to see everyone.</p>';
+      var q=((document.getElementById('peopleSearch')||{}).value||'').trim();
+      if(q||!Object.keys(mine).length||typeof PEOPLE==='undefined')return oRP.apply(this,arguments);
+      var all=PEOPLE; PEOPLE=(all||[]).filter(function(p){ return mine[String(p.name).toLowerCase()]; });
+      try{ return oRP.apply(this,arguments); } finally { PEOPLE=all; }
+    };
+  }
+
+  /* Refresh: a ring turns round the logo, and a line says when it is done */
+  var RF={st:'',at:0,end:0};
+  window.addEventListener('ahx-refresh',function(ev){ RF.st=ev.detail; if(ev.detail==='start')RF.at=Date.now(); else RF.end=Date.now(); rfPaint(); });
+  function rfPaint(){
+    var lg=document.querySelector('#ahx106 .x6logo'), el=document.getElementById('x6rf'); if(!el)return;
+    var busy=RF.st==='start', show=busy||(RF.end&&Date.now()-RF.end<8000);
+    if(lg)lg.classList.toggle('x6spin',busy);
+    var cls='x6rf'+(show?' on':'')+(busy?' busy':(RF.st==='done'?' ok':(RF.st==='fail'?' bad':'')));
+    var t=busy?'Refreshing everything from the Sheet… '+Math.floor((Date.now()-RF.at)/1000)+'s (up to 2 minutes)':(RF.st==='done'?'✓ Up to date. Everything was worked out again.':(RF.st==='fail'?'The refresh did not finish. Tap the logo to try again.':''));
+    if(el.className!==cls)el.className=cls; if(el.textContent!==t)el.textContent=t;
+  }
+
   /* ---------------- hooks ---------------- */
   if(typeof window.showView==='function'){
     var oSV=window.showView;
@@ -12956,7 +13012,7 @@ window.AHX=(function(){
       try{
         if(on()&&boss()){
           if(n==='followup')setTimeout(function(){ try{ AHX_FUTAB(side()==='min'?'leader':'mine'); }catch(x){} },0);
-          if(n==='people')setTimeout(function(){ try{ AHX_PEOPLE5(side()==='me'); }catch(x){} },0);
+          if(n==='people')setTimeout(function(){ try{ renderPeople(); }catch(x){} },0);
         }
         setTimeout(function(){ paint(true); },0);
         if(n==='checks'||n==='dashboard')loadW(); if(n==='dashboard'&&side()==='min')loadMW();
@@ -12973,7 +13029,7 @@ window.AHX=(function(){
     window.refreshApp=function(){ W_AT=0; MW_AT=0; var r=oRA.apply(this,arguments); setTimeout(function(){ loadW(true); if(boss())loadMW(true); },1500); return r; };
   }
   document.addEventListener('visibilitychange',function(){ if(!document.hidden){ loadW(); if(boss())loadMW(); } });
-  setInterval(function(){ paint(false); },1000);
+  setInterval(function(){ paint(false); rfPaint(); },1000);
   setTimeout(function(){ if(pin()){ loadW(true); if(boss())loadMW(true); } },1500);   // in case sign-in finished before this block was ready
   window.addEventListener('resize',function(){ afterHome(); });
 })();
