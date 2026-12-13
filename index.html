@@ -1751,11 +1751,11 @@
     events:{t:'Event prep lists',d:'A checklist for each special programme'},
     detailslink:{t:'\u201cUpdate your details\u201d page',d:'A public page where people send their phone and birthday'},
     names:{t:'Name spellings',d:'Join two spellings of one name'},
-    alerts:{t:'Phone alerts',d:'A daily alert on the phones you choose'},
+    alerts:{t:'Phone alerts',d:'On or off for this phone, and a test'},
     settings:{t:'Settings',d:'Every number and choice, in groups'},
     guide:{t:'Guide',d:'How everything works, and handing over'}};
-  var MORE_GROUPS=[['Money',['finance']],['Forms and groups',['reportform','formeditor','groupguide','events','detailslink','names']],['Set-up',['alerts','settings','guide']]];
-  var MORE_DEFAULT=['finance','reportform','formeditor','groupguide','events','detailslink','names','alerts','settings','guide'], MORE_DRAFT=null;
+  var MORE_GROUPS=[['Money',['finance']],['Forms and groups',['reportform','formeditor','groupguide','events','detailslink','names']],['Set-up',['settings','guide']]];
+  var MORE_DEFAULT=['finance','reportform','formeditor','groupguide','events','detailslink','names','settings','guide'], MORE_DRAFT=null;
   /*
    * The server now stores the real ids. An order saved by an earlier version is still read: there the server kept only
    * the eleven old screen names. The new items are kept under old names nobody
@@ -1877,7 +1877,7 @@
     if(name==='groupguide')loadGuide_();
     if(name==='events')openEvents(isBack);
     if(name==='detailslink')drawDetailsLink();
-    if(name==='alerts')openAlerts();
+    if(name==='alerts'){ if(window.AHX110)AHX110.alerts(); return; }   // V110b: the one Phone alerts page
     if(name==='person'&&isBack&&PERSON_REC)drawPerson(PERSON_REC);
     try{window.scrollTo(0,isBack?(SCROLL[name]||0):0);}catch(e){}
   }
@@ -2109,7 +2109,7 @@
     groupguide:['Group guide','What each group does and which First Timers answers fit it. This drives the Could join list.','groups'],
     events:['Event prep lists','A checklist for each special programme, like the weekly prep. It shows in To do a few days before the date.','checks'],
     detailslink:['Update your details page','A public page where anyone can send their phone number and birthday. It never shows anything already held. Share its link in your groups.','people'],
-    alerts:['Phone alerts','A daily calendar alert on the phones you choose, with counts only. Each person accepts the first invitation once.','handover']};
+    alerts:['Phone alerts','A short message on this phone in the morning when something needs you. Turn it on in More \u2192 Phone alerts.','handover']};
   function openHelp(){
     var h=HELP[CURRENT_VIEW]||HELP.dashboard;
     document.getElementById('helpTitle').textContent=h[0];
@@ -5694,17 +5694,8 @@ function rfDetailsCard(){return '<div class="card" style="margin:0 0 14px;border
     ].join('');}},
 
     alerts:{t:'Phone alerts',h:function(){return [
-      p('More \u2192 Phone alerts. Once a day, when something is waiting, the people you choose get an alert on their phone. It comes as a calendar event from a calendar called <b>Ahavah alerts</b>, so no extra app is needed. Alerts carry <b>counts only, never names</b>, so nothing private shows on a locked screen.'),
-      ul(['<b>Who gets them</b>: tap <b>+ Add a leader</b>, choose the name, type their Gmail address and choose <b>Everything</b> or <b>Their own people only</b>. <b>Change</b> and <b>Remove</b> beside each name.',
-          '<b>When</b>: the time of the daily alert, the Monday summary (on or off), and how often the Gone quiet reminder comes.',
-          '<b>Send test alert</b>: sends one now, to check a phone is set up.']),
-      h3('Setting up a leader\u2019s phone'),
-      p('They accept the first invitation email from the Ahavah alerts calendar. Then:'),
-      ul(['<b>Once, the owner</b>, on a computer: Google Calendar \u2192 Settings \u2192 General \u2192 Event settings: turn off \u201cAutomatically add Google Meet video conferences to events I create\u201d.',
-          '<b>Each leader</b> sets a reminder: Google Calendar app \u2192 Settings \u2192 their account \u2192 Events \u2192 Default notification 10 minutes; or iPhone Calendar: Settings \u2192 Calendar \u2192 Default Alert Times \u2192 Events \u2192 15 minutes before.',
-          '<b>Send test alert</b> puts a test alert in the calendar 40 minutes ahead; the screen says when.',
-          '<b>iPhone</b>: Settings \u2192 Calendar \u2192 Accounts \u2192 Add Account \u2192 Google; sign in and switch Calendars on. Then Settings \u2192 Notifications \u2192 Calendar: on.',
-          '<b>Android</b>: in the Google Calendar app, notifications on.'])
+      p('More \u2192 Phone alerts. Switch them on for this phone once, and allow alerts when the phone asks. Each morning, when something needs you (your tasks due, birthdays, a programme to register for), one short message comes in the notification area, like any other message. Tap it to open the app. Nothing comes on days with nothing for you.'),
+      ul(['<b>Test</b>: sends one now, to check this phone.','<b>Morning time</b> (President): when the messages go out, for everyone.','<b>iPhone</b>: first add the app to the Home Screen (Share \u2192 Add to Home Screen), then open it from there.']),
     ].join('');}},
 
     handover:{t:'Handing over',h:function(){return [
@@ -5729,7 +5720,7 @@ function rfDetailsCard(){return '<div class="card" style="margin:0 0 14px;border
       h3('Backups'),
       p('Every Sunday night a copy of the whole Sheet goes to the <b>Ahavah backups</b> folder in Google Drive, named with its date. The newest 8 are kept. <b>Back up now</b> (Settings \u2192 App and sheet, or the Sheet menu Ahavah \u2192 Back up now) makes one at once. To go back to a backup, open it and copy what you need into the Sheet; never delete the live Sheet.'),
       h3('Phone alerts'),
-      p('More \u2192 Phone alerts: who gets them and when. See the Phone alerts page of this guide for setting up each phone.'),
+      p('More \u2192 Phone alerts: each person turns them on for their own phone. The President sets the morning time there.'),
       h3('Who to ask'),
       p('First this Guide and the <b>?</b> on each screen. Then the person who looked after the system before you, and the ministry leader who holds the ministry Google account. Keep their names and phone numbers with the ministry\u2019s handover notes, next to where the PIN is kept.')
     ].join('');}}
@@ -9184,14 +9175,14 @@ window.AHX=(function(){
     var h='<span><b style="font-size:15px">'+n+' first timer'+(n===1?'':'s')+' asked to join WhatsApp</b><small style="display:block;font-size:12.5px;color:var(--muted)">See what they wrote, add them, tick them off</small></span><span class="chev">&rsaquo;</span>';
     if(box.__h!==h){ box.__h=h; box.innerHTML=h; }
   }
-  window.AHX_FT={
+  window.AHX_FT=Object.assign(window.AHX_FT||{},{   // V110: keeps the V41 Pass / Join / Reject buttons working
     open:function(){ AHX.ov('First timers’ forms','<p class="ahx-muted">Loading the forms…</p>'); if(F)page(); load(page); },
     added:function(i){
       var f=F&&F[i]; if(!f)return; var on=!f.added; f.added=on; page(); home();
       google.script.run.withSuccessHandler(function(r){ if(!r||r.error){ f.added=!on; page(); home(); alert((r&&r.error)||'Not saved.'); return; } try{ showToast(on?'Saved: '+f.name+' added':'Saved'); }catch(e){} })
         .withFailureHandler(function(){ f.added=!on; page(); home(); alert('Not saved. Check your connection and try again.'); }).markWhatsAppAddedV69(pin(),f.name,on);
     }
-  };
+  });
   // More: one row for whoever may see the forms
   if(typeof window.renderMore==='function'){
     var oRM=window.renderMore;
@@ -13357,7 +13348,7 @@ window.AHX=(function(){
     var T2=a.tasks, done=T2.filter(function(t){ return t.done; }).length, late=T2.filter(function(t){ return t.overdue; }).length, wk=T2.filter(function(t){ return t.thisWeek; }).length, o=D.own||{};
     var h='<div class="x6card"><div class="x6h"><b>'+e(a.name)+(o.dateText?' · '+e(o.dateText):'')+'</b>'+(o.daysAway!==null&&o.daysAway>=0?'<span class="x6cnt w">'+Math.ceil(o.daysAway/7)+' weeks</span>':'')+'</div>'+
       '<div class="x8nums"><div><small>THIS WEEK</small><b>'+wk+'</b></div><div><small>LATE</small><b style="color:'+(late?'var(--x6rose)':'inherit')+'">'+late+'</b></div><div><small>FINISHED</small><b>'+done+'</b></div></div>'+
-      '<div class="x6sub">Repeating tasks count each time they are ticked and stop after the day. '+(o.date?'':'Set the day in Settings (OwnProgrammeDate).')+'</div></div>';
+      '<div class="x6sub">Repeating tasks count each time they are ticked and stop after the day. '+(o.date?'':'Set the day in More › Calendar › settings.')+'</div></div>';
     var by={}, order=[]; T2.forEach(function(t){ var s=t.section||'Others'; if(!by[s]){ by[s]=[]; order.push(s); } by[s].push(t); });
     order.forEach(function(s){
       var L=by[s], open=OPEN[s]!==false, d2=L.filter(function(t){ return t.thisWeek||t.overdue; }).length;
@@ -13924,8 +13915,11 @@ window.AHX=(function(){
   function settingsView(){
     var c=get(VY)||{}; head('Calendar settings', VY);
     var N=['1st','2nd','3rd','4th','5th'], h='<div class="x6grp">Which programme each Saturday has</div><div class="x6card">';
-    (c.progs||[]).forEach(function(p){ h+='<label class="x10f row"><small>'+N[p.n-1]+' Saturday</small><input class="x10in" value="'+e(p.name)+'" placeholder="'+(p.n===5?'Only in months with five':'')+'" onchange="AHX110.sat('+p.n+',this.value)"></label>'; });
-    h+='<div class="x6sub">Saved as you leave each box. Two programmes on one Saturday: write them with a comma.</div></div>';
+    var SP=c.subProgs||[];
+    (c.progs||[]).forEach(function(p){ var cur=String(p.name||'').split(',').map(function(x){ return x.trim(); });
+      function sel(i,blank){ return '<select class="x10in" id="x10sp'+p.n+'_'+i+'" onchange="AHX110.sat('+p.n+')"><option value="">'+blank+'</option>'+SP.map(function(o){ return '<option'+(String(cur[i]||'').toLowerCase()===o.toLowerCase()?' selected':'')+'>'+e(o)+'</option>'; }).join('')+'</select>'; }
+      h+='<div class="x10f"><small>'+N[p.n-1]+' Saturday'+(p.n===5?' (only in months with five)':'')+'</small><div class="x10two">'+sel(0,'None')+sel(1,'+ another (optional)')+'</div></div>'; });
+    h+='<div class="x6sub">Saved when you choose. The choices are the report form’s “Program Type”, so every programme here is counted in the reports.</div></div>';
     var r=c.rule;
     h+='<div class="x6grp">The Christmas break</div><div class="x6card">';
     if(r){ function sel(id,val,opts){ return '<select class="x10in" id="'+id+'">'+opts.map(function(o,i){ return '<option value="'+(i+1)+'"'+(i+1===val?' selected':'')+'>'+o+'</option>'; }).join('')+'</select>'; }
@@ -14002,7 +13996,7 @@ window.AHX=(function(){
     del:function(btn){ if(!confirm('Delete “'+EV.name+'” from the calendar? It is cleared from the Ministry Calendar tab.'))return; btn.disabled=true;
       google.script.run.withSuccessHandler(function(r){ if(!r||r.error){ btn.disabled=false; alert((r&&r.error)||'Not deleted.'); return; } toast('Deleted'); VIEW='cal'; EV=null; C={}; load(VY,true); draw(); }).saveEventV110(pin(),EV,true); },
     sets:function(){ VIEW='set'; draw(); document.getElementById('x10B').scrollTop=0; },
-    sat:function(n,v){ google.script.run.withSuccessHandler(function(r){ if(!r||r.error){ alert((r&&r.error)||'Not saved.'); return; } toast('Saved'); C={}; load(VY,true); }).saveSatProgV110(pin(),n,v); },
+    sat:function(n){ var v=[0,1].map(function(i){ var x=document.getElementById('x10sp'+n+'_'+i); return x?x.value:''; }).filter(Boolean).filter(function(x,i,A){ return A.indexOf(x)===i; }).join(', '); google.script.run.withSuccessHandler(function(r){ if(!r||r.error){ alert((r&&r.error)||'Not saved.'); return; } toast('Saved'); C={}; load(VY,true); }).saveSatProgV110(pin(),n,v); },
     brk:function(btn){ var g=function(i){ return document.getElementById(i).value; }; btn.disabled=true; btn.textContent='Saving…';
       google.script.run.withSuccessHandler(function(r){ btn.disabled=false; btn.textContent='Save the break'; if(!r||r.error){ alert((r&&r.error)||'Not saved.'); return; } toast('Break saved'); C={}; load(VY,true); })
         .saveBreakRuleV110(pin(),g('x10ln'),MON[g('x10lm')-1],g('x10rn'),MON[g('x10rm')-1]); },

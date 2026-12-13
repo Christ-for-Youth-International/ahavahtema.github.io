@@ -1,10 +1,11 @@
 // Keeps the app's screens on the phone so it opens quickly. Data is never kept here: every request
 // for data goes to Apps Script. Change the version below whenever the files change.
 //
+// V110: a blank page from the internet is never saved or shown over a good copy.
 // V74 (safer): the app page itself is fetched fresh first (up to 4 seconds), and the phone's copy is
 // used only if the internet is slow or off. Nothing here can ever leave the screen blank: if the phone's
 // storage does not answer within 2 seconds, the request simply goes to the internet.
-var C = 'ahavah-v77';
+var C = 'ahavah-v78';
 var FILES = ['./', './index.html', './details.html', './config.js', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
 
 function wait(ms, v) { return new Promise(function (res) { setTimeout(function () { res(v); }, ms); }); }
@@ -31,7 +32,14 @@ self.addEventListener('fetch', function (e) {
   var page = req.mode === 'navigate' || /\.html$|\/$|config\.js$/.test(u.pathname);
   if (page) {
     // Fresh first; the phone's copy if the internet takes more than 4 seconds or fails.
-    var net = fetch(req, { cache: 'no-store' }).then(function (r) { save(req, r); return r; });
+    // V110: a blank answer (e.g. while GitHub is publishing) is never kept and never shown when the phone has a good copy.
+    var net = fetch(req, { cache: 'no-store' }).then(function (r) {
+      if (!r || !r.ok) return r;
+      return r.clone().text().then(function (t) {
+        if (t && t.length > 500) { save(req, r); return r; }
+        return fromCache(req).then(function (hit) { return hit || r; });
+      });
+    });
     e.respondWith(Promise.race([net.catch(function () { return null; }), wait(4000, null)]).then(function (r) {
       if (r) return r;
       return fromCache(req).then(function (hit) { return hit || net; });
