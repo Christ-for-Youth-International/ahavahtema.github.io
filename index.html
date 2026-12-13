@@ -11130,7 +11130,10 @@ window.AHX=(function(){
       F('Figures and graphs','Attendance figures and graphs','More','figures graphs charts attendance numbers',function(){ showView('figures'); },P('figures')),
       F('Finance report','The monthly report, ready to print','More','finance money offering tithe expense report print',function(){ moreGo('finance'); },P('finance')),
       F('Finance snapshot','Money at a glance','More','finance balance snapshot',function(){ showView('finsnap'); },P('finance')),
-      F('Consistent people','Who came most, month by month','More','consistent faithful attendance',function(){ AHX_CONS.open(); },anyP('hConsistent')&&!!window.AHX_CONS)
+      F('Consistent people','Who came most, month by month','More','consistent faithful attendance',function(){ AHX_CONS.open(); },anyP('hConsistent')&&!!window.AHX_CONS),
+      F(master()?'Our plan':'My plan','Goals for the year and how they stand','More','plan goals year target review jotr',function(){ AHX108.open(); },!!window.AHX108),
+      F('Calendar','Ahavah Saturdays, breaks and CYI programmes','More','calendar dates programmes camp register break events',function(){ AHX110.cal(); },!!window.AHX110),
+      F('Phone alerts','On or off for this phone, and a test','More','alerts notifications phone push reminder',function(){ AHX110.alerts(); },!!window.AHX110)
     ];
     if(master())L=L.concat([
       F('Passwords and access','Each person: password, roles, what they see, their tasks','More','password access pin roles views who sees what permission',function(){ AHX_ACC.open(); },true),
@@ -11142,7 +11145,7 @@ window.AHX=(function(){
       F('Name spellings','Join two spellings of one name','More › People and membership','names spelling correct duplicate',function(){ moreGo('names'); },true),
       F('Group guide','What each group does and who could join it','More › People and membership','group guide likes',function(){ moreGo('groupguide'); },true),
       F('“Update your details” page','The members’ own page: questions, open or closed','More › People and membership','details page link questions update',function(){ moreGo('detailslink'); },true),
-      F('Phone alerts','A daily alert on the phones you choose','More › Follow-up and messages','alerts notifications phone',function(){ moreGo('alerts'); },true),
+      F('My Ahavah year link','Open or close it, share it on WhatsApp','More','my year link recap score share phone',function(){ AHX110.my(); },!!window.AHX110),
       F('Form editor','Change the questions on the report form','More › Report form','form questions edit',function(){ moreGo('formeditor'); },true),
       F('Open the Google Sheet','The workbook itself','More › Access, app and Sheet','sheet google spreadsheet workbook',function(){ AHX.sheet(); },true),
       F('Make a copy for another branch','An empty copy of this workbook, ready to hand over','More › Access, app and Sheet','copy branch kit',function(){ AHX_KIT.open(); },!!window.AHX_KIT),
@@ -11365,6 +11368,7 @@ window.AHX=(function(){
     [['this',W.this],['last',W.last]].forEach(function(x){ var b=x[1]; if(!b)return; b.came.forEach(function(c){ a.push('c|'+c.name+'|'+c.came); }); b.tasks.forEach(function(t){ a.push('t|'+W.week+'|'+x[0]+'|'+t); }); });
     if(W.monthly&&(W.monthly.strong||W.monthly.grow))a.push('m|'+W.monthly.key);
     if(W.review&&W.review.open)a.push('r|'+W.review.year);
+    try{ if(window.AHX110&&AHX110.news)AHX110.news().forEach(function(n){ a.push(n.id); }); }catch(x){}   // V110: plan open, programmes to register for, phone alerts
     return a;
   }
   function seenSet(){ try{ return JSON.parse(localStorage.getItem('ahx97seen')||'[]'); }catch(x){ return []; } }
@@ -11459,11 +11463,13 @@ window.AHX=(function(){
     s.style.cssText='position:fixed;inset:0;z-index:9000;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.42)';
     var body=(count(W.this)?'<div class="wk">This week</div>'+lines(W.this):'')+(count(W.last)?'<div class="wk">Last week</div>'+lines(W.last):'');
     if(!body)body='<div class="wn"><span class="em">🌱</span><div><b>Nothing yet this week</b><small>Every call is a seed. When someone you reach comes, or your tasks are done, it shows here.</small></div></div>';
-    body=grow()+body+faithful();
+    var nw=''; try{ if(window.AHX110&&AHX110.news)nw=AHX110.news().map(function(n){ return n.html; }).join(''); }catch(x){}
+    body=(nw?'<div class="wk">News</div>'+nw:'')+grow()+body+faithful();
     s.innerHTML='<div class="sh" style="width:100%;max-width:520px;background:var(--surface,var(--card,#17211C));border-radius:24px 24px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom))">'+
       '<div style="width:40px;height:5px;border-radius:3px;background:rgba(127,127,127,.35);margin:0 auto 12px"></div><h3 style="margin:0;font-size:19px;font-weight:800">Your week 🌱</h3>'+body+
       '<button type="button" data-x="1" style="width:100%;min-height:50px;margin-top:10px;border:0;border-radius:16px;background:var(--mint);color:var(--on-mint);font:inherit;font-weight:800;cursor:pointer">Keep going</button></div>';
-    s.addEventListener('click',function(ev){ if(ev.target.closest('[data-yr]')){ s.remove(); try{ AHX97.open(''); }catch(x){} return; } if(ev.target===s||ev.target.closest('[data-x]'))s.remove(); });
+    s.addEventListener('click',function(ev){ var go=ev.target.closest('[data-go]'); if(go){ ev.preventDefault(); s.remove(); var g=go.getAttribute('data-go'); try{ if(g==='plan')AHX108.open(); else if(g==='cal')AHX110.cal(); else if(g==='alerts')AHX110.alerts(); }catch(x){} return; }
+      if(ev.target.closest('[data-yr]')){ s.remove(); try{ AHX97.open(''); }catch(x){} return; } if(ev.target===s||ev.target.closest('[data-x]'))s.remove(); });
     document.body.appendChild(s); draw();
     try{ s.querySelector('[data-x]').focus(); }catch(x){}
   }
@@ -12157,9 +12163,9 @@ window.AHX=(function(){
       k:pre?'✨ Early look'+(fromDay(r||(w&&w.reviewWin))?' · leaders get theirs on '+e(fromDay(r||(w&&w.reviewWin))):''):(t?'Your recap · here for '+daysLeft(t,HOME_DAYS)+' more day'+(daysLeft(t,HOME_DAYS)===1?'':'s'):'✨ New · ready for you'),
       title:'Your '+yr+' Recap', sub:'What God did through you this year, card by card.', btn:t?'Watch again':'Open your recap', go:function(){ open(pre?'*':''); }}:null);
     // 2. your month (Me side): the first days of a month; until opened, then 3 more days
-    var m=w&&w.monthly, mt=m&&lsG(moKey(m));
-    banner('ahx101month',home,(!minSide&&m&&(m.strong||m.grow)&&(!mt||Date.now()<mt+3*864e5))?{pal:'teal',
-      k:mt?'Your recap · here for '+daysLeft(mt,3)+' more day'+(daysLeft(mt,3)===1?'':'s'):'✨ New · your month in one minute',
+    var m=w&&w.monthly, mt=m&&lsG(moKey(m)), mst=(m&&Number(m.stay))||1;   // V110: shown from the 1st to the 7th; MonthRecapStayDays after it is opened
+    banner('ahx101month',home,(!minSide&&m&&(m.strong||m.grow)&&(!mt||Date.now()<mt+mst*864e5))?{pal:'teal',
+      k:mt?'Your recap · here for '+daysLeft(mt,mst)+' more day'+(daysLeft(mt,mst)===1?'':'s'):'✨ New · your month in one minute',
       title:'Your '+m.month+' Recap', sub:'What you were faithful in, and one thing to grow in.', btn:mt?'Watch again':'Open', go:function(){ openMonth(m); }}:null);
     // 3. opens by itself on Home once, until seen
     if(!AUTO&&r&&r.open&&!seenAt(r.year)&&onHome&&!minSide&&!document.getElementById('ahx97')&&!document.getElementById('ahxBoot')&&!document.querySelector('[role="dialog"]')){ AUTO=true; setTimeout(function(){ open(''); },900); }
@@ -12724,36 +12730,52 @@ window.AHX=(function(){
     return '<button type="button" class="x6tile" style="min-height:0;width:100%;margin-bottom:12px" onclick="AHX106.office()"><small>Finance</small><b>Send to the office</b><span class="x6big" style="color:var(--x6gold);font-size:22px">'+money(x.total)+'</span><small>'+e(x.label)+' · tap to open</small></button>';
   }
 
+  /* V110: plan, registration and the next programme as short lines in Needs you (no big cards) */
+  function extraNeeds(side){
+    var act=[], next='', S=null; try{ S=window.AHX108&&AHX108.summary?AHX108.summary():null; }catch(x){}
+    function row(ic,t,sub,go,btn){ return '<div class="x6nr"'+(go?' role="button" tabindex="0" style="cursor:pointer" onclick="'+go+'"':'')+'><span class="ic">'+ic+'</span><span class="t">'+t+'<small>'+sub+'</small></span>'+(btn||'')+'</div>'; }
+    if(S){
+      if(S.boss&&S.waiting)act.push(row('⏳',S.waiting+' goal'+(S.waiting===1?'':'s')+' waiting for you','Pass, change or send back','AHX108.open()'));
+      if(S.planning&&S.can&&!S.goals)act.push(row('🗓','Plan '+S.planYear+' not started','Set the goals for the year','AHX108.open()'));
+      if(S.due)act.push(row('🎯',S.due+' plan step'+(S.due===1?'':'s')+' due this week',side==='min'?'From the plan':'From your plan','AHX108.open()'));
+    }
+    try{ if(window.AHX110){ var r=AHX110.regLine(), n=AHX110.nextLine();
+      if(r)act.push(row('📝','Register for '+e(r.name),e(r.when),'AHX110.cal()','<a class="x6mini" style="text-decoration:none;background:var(--x6mint);color:#06130D;font-weight:850;flex:none" target="_blank" rel="noopener" href="'+e(r.link)+'" onclick="event.stopPropagation()">Register</a>'));
+      if(n&&!(r&&r.name===n.name))next=row('📅','Next: '+e(n.name),e(n.when),'AHX110.cal()'); } }catch(x){}
+    return {act:act,next:next};
+  }
+  function planSub(){ try{ var S=AHX108.summary(); if(!S)return ''; return S.planning?('Plan '+S.planYear+(S.goals?' · '+S.goals+' goals':' · not started')):(S.goals?S.ok+' of '+S.goals+' on track':'No goals yet'); }catch(x){ return ''; } }
+  function calSub(){ try{ var n=AHX110.nextLine(); return n?n.name:'The year at a glance'; }catch(x){ return ''; } }
+
   /* ---------------- Home: Me ---------------- */
   function meHome(){
     var m=M(), wk=w(), h='';
+    h+=brkCard(false);   // V110: the full break card at the very top; the rest of Home stays
     h+='<div class="x6hello"><h1>Hello, '+e(first(m.name))+'</h1>'+sprout()+flame()+'</div>';
     if(m.titles&&m.titles.length)h+='<div class="x6pills">'+m.titles.slice(0,4).map(function(t){ return '<span>'+e(t)+'</span>'; }).join('')+'</div>';
     var left='', right='';
     left+=word();
     left+=recap(['ahx101month','ahx100home'],false);
-    left+=(window.AHX108?AHX108.homeCard('me'):'')+(window.AHX109?AHX109.homeCard('me'):'');
-    if(brk()){
-      left+=brkCard(false)+bdays();
-      right+=swipeRow('me');
-      return h+'<div class="x6cols"><div>'+left+'</div><div>'+right+'</div></div>';
-    }
+    if(brk())left+=bdays();
     var tasks=m.tasks||[], td=tasks.filter(function(t){ return t.done; }).length, fu=m.myFu||{reached:0,total:0}, wait=Math.max(0,(fu.total||0)-(fu.reached||0)), np=newPeople(), pr=wk&&wk.programme;
     var T=[];
     T.push(tile('This week','My work',tasks.length?td+'/'+tasks.length:'✓','',tasks.length?'':'Nothing given to you this week',"showView('checks')"));
     if(fu.total)T.push(tile('Follow-up','My people',String(wait),wait?'var(--x6gold)':'',wait?'waiting · '+fu.reached+' reached':'all reached this week',fuGo('mine')));
     else if(P('peopleMine')||P('peopleAll'))T.push(tile('People','My people',String((m.people||[]).length),'','','AHX_MY.people()'));
-    T.push(tile(pr&&pr.dateText?e(pr.dateText):'This Saturday','This week','<span style="font-size:17px;color:var(--x6sky)">'+e(noMeet()?'No Ahavah · '+noMeet().name:(pr&&pr.name?pr.name:'Weekly prep'))+'</span>','',wk&&wk.seeAll&&!boss()?'You see the whole list':'',"showView('checks')"));
+    T.push(tile(pr&&pr.dateText?e(pr.dateText):'This Saturday','This week','<span style="font-size:17px;color:var(--x6sky)">'+e(brk()?'No Ahavah · '+brk().name:(noMeet()?'No Ahavah · '+noMeet().name:(pr&&pr.name?pr.name:'Weekly prep')))+'</span>','',wk&&wk.seeAll&&!boss()?'You see the whole list':'',"showView('checks')"));
     if(np)T.push(tile('First six weeks','New people',String(np.n),np.n?'var(--x6rose)':'',np.n?'not reached this week':'all reached',fuGo('mine')));
     right+='<div class="x6grid">'+T.join('')+'</div>';
     if(wk&&wk.office&&!boss())right+=office(wk.office);
     var open=[]; tasks.forEach(function(t,i){ if(!t.done)open.push([t,i]); });
-    var tdo=(m.todo||[]), nn=open.length+tdo.length;
-    if(nn){
-      var rows=open.slice(0,2).map(function(x){ return '<div class="x6nr"><button type="button" class="x6ck" aria-label="Done" onclick="AHX106.tickMine('+x[1]+',true)"></button><span class="t">'+e(x[0].text)+'<small>'+e(x[0].kind==='event'?x[0].list:('Weekly prep'+(wk&&wk.programme&&wk.programme.name?' · '+wk.programme.name:'')))+'</small></span></div>'; });
-      tdo.slice(0,Math.max(0,2-rows.length)).forEach(function(t){ rows.push('<div class="x6nr"><span class="ic">'+(t.birthdayKey?'🎂':'•')+'</span><span class="t">'+e(t.category)+'<small>'+e(t.message)+'</small></span></div>'); });
-      left+='<div class="x6card x6need"><div class="x6h"><b>Needs you</b><span class="x6red">'+nn+'</span></div>'+rows.join('')+
-        '<button type="button" class="x6showall" style="margin:4px 0 0;min-height:36px" onclick="AHX106.needs()">See all '+nn+' ›</button></div>';
+    var tdo=(m.todo||[]), xl=extraNeeds('me'), nn=open.length+tdo.length+xl.act.length;
+    if(nn||xl.next){
+      var rows=xl.act.slice();
+      open.slice(0,2).map(function(x){ return '<div class="x6nr"><button type="button" class="x6ck" aria-label="Done" onclick="AHX106.tickMine('+x[1]+',true)"></button><span class="t">'+e(x[0].text)+'<small>'+e(x[0].kind==='event'?x[0].list:('Weekly prep'+(wk&&wk.programme&&wk.programme.name?' · '+wk.programme.name:'')))+'</small></span></div>'; })
+      .forEach(function(x){ rows.push(x); });
+      tdo.slice(0,Math.max(0,2-open.length)).forEach(function(t){ rows.push('<div class="x6nr"><span class="ic">'+(t.birthdayKey?'🎂':'•')+'</span><span class="t">'+e(t.category)+'<small>'+e(t.message)+'</small></span></div>'); });
+      if(xl.next)rows.push(xl.next);
+      left+='<div class="x6card x6need"><div class="x6h"><b>'+(nn?'Needs you':'Coming up')+'</b>'+(nn?'<span class="x6red">'+nn+'</span>':'')+'</div>'+rows.join('')+
+        (open.length+tdo.length?'<button type="button" class="x6showall" style="margin:4px 0 0;min-height:36px" onclick="AHX106.needs()">See all '+(open.length+tdo.length)+' ›</button>':'')+'</div>';
     }
     right+=swipeRow('me');
     h+='<div class="x6cols"><div>'+left+'</div><div>'+right+'</div></div>';
@@ -12769,12 +12791,18 @@ window.AHX=(function(){
   function swipeRow(which){
     var m=M(), C=[];
     if(which==='me'){
+      if(window.AHX108)C.push(bx('🎯','My plan',planSub(),'AHX108.open()'));
+      if(window.AHX110)C.push(bx('📅','Calendar',e(calSub()),'AHX110.cal()'));
       ME_SECS.forEach(function(x){ var b=secBtn(x[0]); if(b)C.push(bx(x[1],x[2],secSub(b,(b.querySelector('b')||b).textContent.trim()),"AHX106.sec2('"+x[0]+"')")); });
       C.push(bx('📝','Send a report','For a meeting you led','openReportForm()'));
       if(m&&m.star&&m.star.names&&m.star.names.length&&(boss()||m.starShown===true))C.push(bx('🏅','Leader of the week',e(m.star.names.map(first).join(' and ')),'AHX106.star()'));
       if(window.AHX80&&document.getElementById('ahx80fire')){ var fn=(String((document.getElementById('ahx80fire')||{}).textContent||'').match(/\d+/)||['0'])[0]; C.push(bx('🔥','Streak',fn+' days','AHX80.streak()')); }
       if(window.AHX_CONS&&(P('hConsistent')||boss()))C.push(bx('🏆','Consistent: everyone','Month, every month, year','AHX_CONS.open()'));
     } else {
+      if(window.AHX108)C.push(bx('🎯','Our plan',planSub(),'AHX108.open()'));
+      if(window.AHX110)C.push(bx('📅','Calendar',e(calSub()),'AHX110.cal()'));
+      if(window.AHX108&&boss())C.push(bx('🗣','Review meeting','Plan against what was done','AHX108.review()'));
+      if(window.AHX110&&boss())C.push(bx('🗓','My Ahavah year link','Open, close, share','AHX110.my()'));
       MIN_SECS.forEach(function(x){ var el=document.getElementById(x[0]); if(el&&String(el.textContent||'').trim())C.push(bx(x[1],x[2],'','AHX106.card(\''+x[0]+'\',\''+q(x[2])+'\')')); });
     }
     if(!C.length)return '';
@@ -12814,11 +12842,10 @@ window.AHX=(function(){
   }
   function minHome(){
     var m=M(), d=mw(), wk=w(), h='', left='', right='';
-    h+='<div class="x6hello"><h1>'+e((B().app||'Ahavah')+(B().branch?' '+B().branch:''))+'</h1></div>'+brkCard(true);
+    h+=brkCard(false)+'<div class="x6hello"><h1>'+e((B().app||'Ahavah')+(B().branch?' '+B().branch:''))+'</h1></div>';
     left+='<div class="x6hero"><small>'+(d&&d.last?'Last meeting · '+e(d.last.dateText)+(d.last.programme?' · '+e(d.last.programme):''):'This week')+'</small><div class="x6nums">'+
       '<div><b>'+(d?d.came:'–')+'</b><small>came</small></div><div><b>'+(d?d.fresh:'–')+'</b><small>new faces</small></div><div><b>'+(d?d.reached:'–')+'</b><small>reached this week</small></div></div></div>';
     left+=recap(['ahx97min'],true);
-    left+=(window.AHX108?AHX108.homeCard('min'):'')+(window.AHX109?AHX109.homeCard('min'):'');
     var needs=0; try{ needs=parseInt((document.getElementById('notifBadge')||{}).textContent,10)||0; }catch(x){}
     var T=[];
     T.push(tile('Right now','Needs you',String(needs),needs?'var(--x6rose)':'','',"TODO_TAB='actions';showView('checks')"));
@@ -12826,6 +12853,7 @@ window.AHX=(function(){
     if(wk&&wk.office)T.push('<button type="button" class="x6tile" onclick="AHX106.office()"><small>Finance</small><b>Send to office</b><span class="x6big" style="color:var(--x6gold);font-size:'+(wk.office.months?'19px':'22px')+'">'+(wk.office.months?money(wk.office.total):'✓')+'</span><small>'+e(wk.office.months?wk.office.label:'All sent')+'</small></button>');
     T.push(tile('Leaders','To check on',d?String(d.toCheck):'…',d&&d.toCheck?'var(--x6sky)':'','',fuGo('leader')));
     left+='<div class="x6grid">'+T.join('')+'</div>';
+    var xm=extraNeeds('min'); if(xm.act.length||xm.next)left+='<div class="x6card x6need"><div class="x6h"><b>'+(xm.act.length?'Also needs you':'Coming up')+'</b>'+(xm.act.length?'<span class="x6red">'+xm.act.length+'</span>':'')+'</div>'+xm.act.join('')+(xm.next||'')+'</div>';
     if(d&&d.consistent){
       var cs=d.consistent;
       right+='<div class="x6card"><div class="x6h"><b>Consistent this year</b><span class="x6cnt">'+cs.length+' '+(cs.length===1?'person':'people')+'</span></div><div class="x6sub" style="margin-bottom:4px">Each person counted from the first meeting they came to this year.</div>'+
@@ -13201,14 +13229,14 @@ window.AHX=(function(){
   function num(n){ n=Number(n)||0; return (Math.round(n*100)/100).toLocaleString(); }
   function repaint(){ try{ if(window.AHX106)AHX106.paint(); }catch(x){} }
 
-  var D=null, AT=0, BUSY=false, Y=0, AREA='', VIEW='plan', G=null, T=null, RQ=null, OPEN={};
-  var KEY=function(){ return 'ahx108|'+k6(); };
+  var D=null, AT=0, BUSY=false, Y=0, AREA='', VIEW='plan', G=null, T=null, RQ=null, OPEN={}, GRP='', SUB='';
+  var KEY=function(y){ return 'ahx108|'+k6()+(y?'|'+y:''); };
   function load(force,cb){
     if(!pin())return;
-    if(!D){ var s=lsG(KEY()); if(s&&s.d){ D=s.d; } }
+    if(!D){ var s=lsG(KEY(Y)); if(s&&s.d){ D=s.d; } }
     if(BUSY||(!force&&D&&Date.now()-AT<120000)){ if(cb)cb(); return; }
     BUSY=true;
-    google.script.run.withSuccessHandler(function(r){ BUSY=false; if(r&&!r.error){ D=r; AT=Date.now(); if(!Y||Y===r.year)lsS(KEY(),{d:r}); } if(cb)cb(); draw(); repaint(); })
+    google.script.run.withSuccessHandler(function(r){ BUSY=false; if(r&&!r.error){ if(!Y||Y===r.year){ D=r; AT=Date.now(); lsS(KEY(Y),{d:r}); } } if(cb)cb(); draw(); repaint(); })
       .withFailureHandler(function(){ BUSY=false; if(cb)cb(); }).getPlanV108(pin(),Y||0);
   }
   function call(fn,args,ok,msg){
@@ -13243,7 +13271,7 @@ window.AHX=(function(){
     var x=document.getElementById('x8'); if(!x||!x.classList.contains('on'))return;
     var b=document.getElementById('x8B'), h='';
     if(!D){ head('Our plan','Loading…'); b.innerHTML='<div class="x6sub" style="padding:20px">Getting the plan…</div>'; return; }
-    if(VIEW==='goal')h=goalForm(); else if(VIEW==='task')h=taskForm(); else if(VIEW==='review')h=review(); else if(VIEW==='from')h=fromLast(); else h=plan();
+    if(VIEW==='goal')h=goalForm(); else if(VIEW==='task')h=taskForm(); else if(VIEW==='review')h=review(); else if(VIEW==='from')h=fromLast(); else if(VIEW==='wait')h=waitView(); else h=plan();
     var st=b.scrollTop; b.innerHTML=h; if(VIEW==='plan')b.scrollTop=st;
   }
 
@@ -13253,17 +13281,31 @@ window.AHX=(function(){
     var h='';
     var ys=(D.years||[]).filter(function(v){ return v>=D.workYear-1; });
     if(ys.length>1)h+='<div class="x8seg">'+ys.map(function(v){ return '<button type="button" class="'+(v===y?'on':'')+'" onclick="AHX108.year('+v+')">'+v+'</button>'; }).join('')+'</div>';
-    if(y>D.workYear)h+='<div class="x6card x6brk" style="padding:12px 14px"><div class="x6sub" style="color:#eef4f0;font-weight:700">🗓 Planning '+y+'. '+D.workYear+' stays as it is'+(D.brk&&D.brk.on?'. Open until we resume on '+e(D.brk.resumeText):'')+'. Use “From '+(y-1)+'” to start from last year.</div></div>';
-    if(A.length>1)h+='<div class="x8areas">'+A.map(function(a){ var n=a.goals.length+(isProg(a)?a.tasks.length:0); return '<button type="button" class="'+(a.name===AREA?'on':'')+'" onclick="AHX108.area(\''+q(a.name)+'\')">'+e(a.name)+(n?' <i>'+n+'</i>':'')+'</button>'; }).join('')+'</div>';
+    if(y>D.workYear)h+='<div class="x6card x6brk" style="padding:12px 14px"><div class="x6sub" style="color:#eef4f0;font-weight:700">🗓 Planning '+y+'. '+D.workYear+' stays as it is'+(D.brk&&D.brk.on?'. Open until we resume on '+e(D.brk.resumeText):'')+'. Last year’s goals show in each area: Keep, Edit or Drop them.</div></div>';
+    if(D.boss&&D.waiting)h+='<button type="button" class="x6card x8wait" onclick="AHX108.waits()"><b>⏳ '+D.waiting+' goal'+(D.waiting===1?'':'s')+' waiting for you</b><small>Pass, change or send back what the leaders proposed ›</small></button>';
+    var GR=D.groups&&D.groups.length?D.groups:[]; var a0=areaOf(AREA);
+    if(!GRP||GR.indexOf(GRP)===-1)GRP=(a0&&a0.grp)||GR[0]||'';
+    var IN=A.filter(function(x){ return !GR.length||x.grp===GRP; });
+    if(!a0||(GR.length&&a0.grp!==GRP))AREA=((IN.filter(function(x){ return x.goals.length||x.tasks.length; })[0])||IN[0]||{}).name||'';
+    function cnt(x){ return x.goals.length+(isProg(x)?x.tasks.length:0); }
+    if(GR.length>1)h+='<div class="x8areas x8g1">'+GR.map(function(g){ var n=0; A.forEach(function(x){ if(x.grp===g)n+=cnt(x); }); return '<button type="button" class="'+(g===GRP?'on':'')+'" onclick="AHX108.grp(\''+q(g)+'\')">'+e(g)+(n?' <i>'+n+'</i>':'')+'</button>'; }).join('')+'</div>';
     var a=areaOf(AREA); if(!a)return h+'<div class="x6sub">Nothing planned yet.</div>';
+    if(a.subs&&a.subs.length){ if(SUB&&a.subs.indexOf(SUB)===-1)SUB='';
+      h+='<div class="x8areas x8g2"><button type="button" class="'+(!SUB?'on':'')+'" onclick="AHX108.sub(\'\')">All</button>'+a.subs.map(function(s2){ var n=a.goals.filter(function(g){ return g.section===s2; }).length; return '<button type="button" class="'+(s2===SUB?'on':'')+'" onclick="AHX108.sub(\''+q(s2)+'\')">'+e(s2)+(n?' <i>'+n+'</i>':'')+'</button>'; }).join('')+'</div>'; }
+    else { SUB=''; if(IN.length>1)h+='<div class="x8areas x8g2">'+IN.map(function(x){ var n=cnt(x); return '<button type="button" class="'+(x.name===AREA?'on':'')+'" onclick="AHX108.area(\''+q(x.name)+'\')">'+e(x.name)+(n?' <i>'+n+'</i>':'')+'</button>'; }).join('')+'</div>'; }
     if(isProg(a))h+=progBlock(a);
-    var sec=''; a.goals.forEach(function(g){ var s=g.section||''; if(s&&s!==sec){ h+='<div class="x6grp">'+e(s)+'</div>'; sec=s; } h+=goalCard(g,a); });
-    if(!a.goals.length&&!isProg(a))h+='<div class="x6card"><div class="x6sub">No goals for '+e(a.name)+' in '+y+' yet.'+(a.can?' Add one, or start from last year.':'')+'</div></div>';
-    if(a.can&&!isProg(a)){
-      h+='<button type="button" class="x8dash" onclick="AHX108.newGoal()">+ Add a goal</button>';
-      h+='<button type="button" class="x8dash" onclick="AHX108.from()">From '+(y-1)+' · how each goal ended</button>';
+    var GL=a.goals.filter(function(g){ return !SUB||g.section===SUB; }), sec='';
+    GL.forEach(function(g){ var s=g.section||''; if(!SUB&&s&&s!==sec){ h+='<div class="x6grp">'+e(s)+'</div>'; sec=s; } h+=goalCard(g,a); });
+    var SG=(a.sugg||[]).filter(function(g){ return !SUB||g.section===SUB; });
+    if(!GL.length&&!isProg(a)&&!SG.length)h+='<div class="x6card"><div class="x6sub">No goals for '+e(SUB||a.name)+' in '+y+' yet.'+(a.can?' Add one below.':'')+'</div></div>';
+    if(SG.length&&!isProg(a)){
+      h+='<div class="x6grp">From '+(y-1)+' · use again?</div><div class="x6card" style="padding:4px 14px">'+SG.map(function(g){
+        return '<div class="x8sg"><span class="t"><b>'+e(g.title)+'</b><small>'+e(g.line)+(g.section&&!SUB?' · '+e(g.section):'')+'</small></span>'+(a.can?'<span class="x8sgb"><button type="button" class="x6mini x8use" onclick="AHX108.keep(\''+g.id+'\',this)">Keep</button><button type="button" class="x6mini" onclick="AHX108.sedit(\''+g.id+'\')">Edit</button><button type="button" class="x6mini" onclick="AHX108.sdrop(\''+g.id+'\',this)">Drop</button></span>':'')+'</div>'; }).join('')+'</div>'+
+        (a.can?'<div class="x6sub" style="margin:0 4px 10px">Keep copies it as it was'+(D.boss?'':' and sends it to the President')+'. Edit lets you change the number first. Drop hides it.</div>':'');
     }
-    if(D.boss)h+='<button type="button" class="x6btn" style="margin-top:6px" onclick="AHX108.review()">Review meeting · plan against what was done</button>';
+    if(a.can&&!isProg(a))h+='<button type="button" class="x8dash" onclick="AHX108.newGoal()">+ New goal for '+e(SUB||a.name)+'</button>';
+    if(D.boss){ h+='<button type="button" class="x6btn" style="margin-top:6px" onclick="AHX108.review()">Review meeting · plan against what was done</button>';
+      h+='<button type="button" class="x8dash" onclick="AHX108.print(this)">🖨 The final plan for '+y+' · print or save as PDF</button>'; }
     h+='<div class="x6sub" style="margin:10px 4px 20px">Everything here is on the Year Plan tab of the Sheet, so it can be seen and changed there too.</div>';
     return h;
   }
@@ -13284,8 +13326,22 @@ window.AHX=(function(){
       });
     }
     (g.steps||[]).forEach(function(t){ h+=itemRow(t,true); });
-    if(a.can||g.mine)h+='<div class="x8acts"><button type="button" class="x6mini" onclick="AHX108.editGoal(\''+g.id+'\')">Change</button>'+(a.can?'<button type="button" class="x6mini" onclick="AHX108.drop(\''+g.id+'\')">Drop</button>':'')+'</div>';
+    if(g.state==='wait'&&!D.boss)h+='<div class="x8st w">⏳ Waiting for the President</div>';
+    if(g.state==='back')h+='<div class="x8st b">↩ Sent back'+(g.notes?': '+e(g.notes):'')+'. Change it and send again.</div>';
+    if(g.state==='wait'&&D.boss)h+=decide(g);
+    else if(a.can||g.mine)h+='<div class="x8acts"><button type="button" class="x6mini" onclick="AHX108.editGoal(\''+g.id+'\')">Change</button>'+(a.can?'<button type="button" class="x6mini" onclick="AHX108.drop(\''+g.id+'\')">Drop</button>':'')+'</div>';
     return h+'</div>';
+  }
+  function decide(g){ return '<div class="x8acts x8dec"><button type="button" class="x6mini x8pass" onclick="AHX108.pass(\''+g.id+'\',this)">✓ Pass</button><button type="button" class="x6mini" onclick="AHX108.editGoal(\''+g.id+'\')">Edit</button><button type="button" class="x6mini" onclick="AHX108.sendBack(\''+g.id+'\')">↩ Send back</button></div>'; }
+  function waitView(){
+    var L=[]; (D.areas||[]).forEach(function(a){ a.goals.forEach(function(g){ if(g.state==='wait')L.push([a,g]); }); });
+    head('Waiting for you', L.length+' goal'+(L.length===1?'':'s')+' · '+D.year);
+    if(!L.length)return '<div class="x6card"><div class="x6sub">Nothing waiting. Every goal has been passed.</div></div>';
+    var h='', ar='';
+    L.forEach(function(x){ if(x[0].name!==ar){ ar=x[0].name; h+='<div class="x6grp">'+e(ar)+'</div>'; } var g=x[1];
+      h+='<div class="x6card x8g"><div class="x8gh"><b>'+e(g.title)+'</b></div><div class="x8src">'+(MEAS[g.measure]?MEAS[g.measure][0]+' '+e(MEAS[g.measure][1]):'')+(g.target?' · '+money(g,g.target):'')+(g.of?' · '+e(g.of):'')+(g.owner?' · '+e(g.owner):'')+'</div>'+
+        (g.steps||[]).map(function(t){ return '<div class="x6sub" style="margin-top:4px">• '+e(t.title)+' · '+e(t.repeat)+'</div>'; }).join('')+decide(g)+'</div>'; });
+    return h;
   }
   function remind(g,a,s,nxt){
     var u=g.measure==='brought'?'new people':(g.measure==='reached'?'people reached':'');
@@ -13321,16 +13377,20 @@ window.AHX=(function(){
       h+='<div class="x8q">What do you want to grow?</div><div class="x8qs">Pick one. The app counts it for you from the Sheet.</div>';
       (D.measures||[]).forEach(function(m){ h+='<button type="button" class="x8opt'+(g.measure===m[0]?' on':'')+'" onclick="AHX108.gset(\'measure\',\''+m[0]+'\');AHX108.gstep(2)"><i>'+(MEAS[m[0]]||['•'])[0]+'</i><span><b>'+e(m[1])+'</b><small>'+e(m[2])+'</small></span></button>'; });
       if(D.boss)[['att','People at a meeting'],['love','Love gift a week'],['leaders','Number of leaders'],['ftform','First timers recorded (%)'],['say','I’ll mark it at the review']].forEach(function(m){ if((D.measures||[]).some(function(x){ return x[0]===m[0]; }))return; h+='<button type="button" class="x8opt'+(g.measure===m[0]?' on':'')+'" onclick="AHX108.gset(\'measure\',\''+m[0]+'\');AHX108.gstep(2)"><i>'+MEAS[m[0]][0]+'</i><span><b>'+e(m[1])+'</b><small>'+e(SRC[m[0]])+'</small></span></button>'; });
+      h+='<button type="button" class="x8opt'+(g.own?' on':'')+'" onclick="AHX108.own()"><i>✏️</i><span><b>My own</b><small>Type it yourself. You tick its steps when they are done.</small></span></button>';
       h+='<div class="x8foot"><button type="button" class="x8b2" onclick="AHX108.back()">Cancel</button></div>';
       return h;
     }
     if(s===2){
-      var m=g.measure;
-      h+='<div class="x8q">What is the goal?</div><input class="x8in" id="x8gt" value="'+e(g.title||'')+'" placeholder="e.g. Bring 10 new people this year" oninput="AHX108.gset(\'title\',this.value,1)">';
+      var m=g.measure, tq='<div class="x8q"'+(g.own?'':' style="margin-top:14px"')+'>'+(g.own?'What is your goal?':'The goal')+'</div>'+(g.own?'':'<div class="x8qs">Written for you from the number. Change the words if you like.</div>')+
+        '<input class="x8in" id="x8gt" value="'+e(g.title||'')+'" placeholder="'+(g.own?'e.g. Start a prayer chain for the team':'')+'" oninput="AHX108.gset(\'title\',this.value,1)">';
+      if(g.own)h+=tq;
+      if((m==='att'||m==='meet')&&!g.of)G.of=g.of=(D.programmes||[])[0]||'';
+      if(!g.own&&!g.touched&&!g.title)G.title=g.title=autoTitle(g);
       if(m==='att'||m==='meet')h+='<div class="x8k">WHICH MEETING</div><select class="x8in" onchange="AHX108.gset(\'of\',this.value,1)">'+(D.programmes||[]).map(function(p){ return '<option'+(g.of===p?' selected':'')+'>'+e(p)+'</option>'; }).join('')+'</select>';
       if(m==='members')h+='<div class="x8k">WHICH TEAM</div><select class="x8in" onchange="AHX108.gset(\'of\',this.value,1)"><option value="">'+e(g.area||AREA)+'</option>'+(D.groups||[]).map(function(p){ return '<option'+(String(g.of).toLowerCase()===p?' selected':'')+'>'+e(p)+'</option>'; }).join('')+'</select>';
       if(m!=='say'){
-        h+='<div class="x8q" style="margin-top:14px">How many in '+yr+'?</div><div class="x8big"><button type="button" onclick="AHX108.tgt(-1)">−</button><input type="number" inputmode="decimal" id="x8tg" value="'+e(g.target===null||g.target===undefined?'':g.target)+'" oninput="AHX108.gset(\'target\',this.value,1)"><button type="button" onclick="AHX108.tgt(1)">+</button></div>';
+        h+='<div class="x8q" style="margin-top:14px">'+(g.own?'How many times? (optional)':'How many in '+yr+'?')+'</div><div class="x8big"><button type="button" onclick="AHX108.tgt(-1)">−</button><input type="number" inputmode="decimal" id="x8tg" value="'+e(g.target===null||g.target===undefined?'':g.target)+'" oninput="AHX108.gset(\'target\',this.value,1)"><button type="button" onclick="AHX108.tgt(1)">+</button></div>';
       }
       if(m==='brought'||m==='reached'||m==='tick'){
         var wh=g.whose||'Just me';
@@ -13341,6 +13401,7 @@ window.AHX=(function(){
           h+='<button type="button" class="x8dash" style="margin:4px 0" onclick="AHX108.share(-1)">+ Add a person</button><datalist id="x8ppl">'+(D.people||[]).map(function(n){ return '<option value="'+e(n)+'">'; }).join('')+'</datalist>';
         }
       }
+      if(!g.own)h+=tq;
       h+='<div class="x8foot"><button type="button" class="x8b2" onclick="AHX108.gstep(1)">Back</button><button type="button" class="x8b1" onclick="AHX108.gstep(3)">Next: what you’ll do</button></div>';
       return h;
     }
@@ -13349,12 +13410,13 @@ window.AHX=(function(){
     st.forEach(function(t,i){ if(t.drop)return;
       h+='<div class="x6card" style="padding:10px 12px"><input class="x8in" value="'+e(t.title)+'" placeholder="e.g. Invite one friend to Creative Night" oninput="AHX108.step('+i+',\'title\',this.value)">'+
         '<div class="x8chips">'+['Once','Weekly','Every 2 weeks','Monthly','Quarterly'].map(function(v){ return '<button type="button" class="'+((t.repeat||'Weekly')===v?'on':'')+'" onclick="AHX108.step('+i+',\'repeat\',\''+v+'\')">'+v+'</button>'; }).join('')+'</div>'+
-        '<div class="x8two"><label><small>'+(t.repeat==='Once'?'On':'Starting')+'</small><input class="x8in" type="date" value="'+e(t.due||'')+'" onchange="AHX108.step('+i+',\'due\',this.value)"></label><label><small>Who</small><input class="x8in" list="x8ppl2" value="'+e(t.owner||'')+'" placeholder="Me" oninput="AHX108.step('+i+',\'owner\',this.value)"></label></div>'+
+        (t.more||t.due||t.owner?'<div class="x8two"><label><small>'+(t.repeat==='Once'?'On':'Starting')+'</small><input class="x8in" type="date" value="'+e(t.due||'')+'" onchange="AHX108.step('+i+',\'due\',this.value)"></label><label><small>Who</small><input class="x8in" list="x8ppl2" value="'+e(t.owner||'')+'" placeholder="Me" oninput="AHX108.step('+i+',\'owner\',this.value)"></label></div>'
+          :'<button type="button" class="x8more" onclick="AHX108.step('+i+',\'more\',true)">More: a start date or someone else ▸</button>')+
         (st.filter(function(x){ return !x.drop; }).length>1||t.id?'<button type="button" class="x6mini" style="margin-top:6px" onclick="AHX108.step('+i+',\'drop\',true)">Remove this step</button>':'')+'</div>';
     });
     h+='<datalist id="x8ppl2">'+(D.people||[]).map(function(n){ return '<option value="'+e(n)+'">'; }).join('')+'</datalist>';
     if(st.filter(function(x){ return !x.drop; }).length<3)h+='<button type="button" class="x8dash" onclick="AHX108.step(-1)">+ Another step (optional)</button>';
-    h+='<div class="x8foot"><button type="button" class="x8b2" onclick="AHX108.gstep(2)">Back</button><button type="button" class="x8b1" onclick="AHX108.saveGoal(this)">Save goal</button></div>';
+    h+='<div class="x8foot"><button type="button" class="x8b2" onclick="AHX108.gstep(2)">Back</button><button type="button" class="x8b1" onclick="AHX108.saveGoal(this)">'+(D.boss?'Save goal':'Send to the President')+'</button></div>';
     return h;
   }
 
@@ -13435,12 +13497,40 @@ window.AHX=(function(){
     return '<div class="x6it"><button type="button" class="x6ck" aria-label="Done" onclick="AHX108.tick(\''+t.id+'\',false)"></button><span>'+pr+e(t.title)+'<small style="display:block;color:var(--x6m);font-size:12px">'+(t.overdue?'<span style="color:var(--x6rose)">'+e(t.dueText)+' · late</span>':e(t.dueText))+(t.goalTitle?' · '+e(t.goalTitle):(t.section?' · '+e(t.section):''))+'</small></span></div>';
   }
 
+  /* ---------- the goal sentence, written from the number ---------- */
+  function autoTitle(g){ var n=(g.target===''||g.target===null||g.target===undefined)?'…':num(g.target), of=g.of||'', ar=g.area||AREA;
+    switch(g.measure){
+      case 'att': return 'An average of '+n+' people at '+(of||'Ahavah');
+      case 'meet': return 'Hold '+n+' '+(of||ar)+' meetings';
+      case 'brought': return 'Bring '+n+' new people';
+      case 'reached': return 'Reach '+n+' people';
+      case 'members': return 'Grow '+(of||ar)+' to '+n+' members';
+      case 'leaders': return 'Have '+n+' leaders';
+      case 'love': return 'A love gift of GH₵'+n+' a week';
+      case 'ftform': return 'Record '+n+'% of first timers on the form';
+      default: return g.title||''; } }
+  function autoT(){ if(!G||G.touched||G.own)return; G.title=autoTitle(G); var i=document.getElementById('x8gt'); if(i)i.value=G.title; }
+  /* ---------- the final plan, printed (or saved as PDF from the print screen) ---------- */
+  function printPlan(r){
+    var old=document.getElementById('x8pr'); if(old)old.remove();
+    var d=document.createElement('div'); d.id='x8pr'; var gp='', ar='', h='<div class="pt"><small>'+e(r.app)+'</small><h1>Our plan for '+r.year+'</h1><p>'+r.goals.length+' goals, passed by the President · printed '+new Date().toLocaleDateString()+'</p></div>';
+    r.goals.forEach(function(g){ if(g.grp!==gp){ gp=g.grp; h+='<h2>'+e(gp)+'</h2>'; ar=''; } if(g.area!==ar&&g.area!==gp){ ar=g.area; h+='<h3>'+e(ar)+'</h3>'; }
+      h+='<div class="pg"><b>'+e(g.title)+'</b>'+(g.section?'<span>'+e(g.section)+'</span>':'')+(g.owner?'<small>'+e(g.owner)+'</small>':'')+(g.steps.length?'<ul>'+g.steps.map(function(s){ return '<li>'+e(s)+'</li>'; }).join('')+'</ul>':'')+'</div>'; });
+    if(!r.goals.length)h+='<p>No goals have been passed yet.</p>';
+    d.innerHTML=h; document.body.appendChild(d); document.documentElement.classList.add('x8printing');
+    function done(){ document.documentElement.classList.remove('x8printing'); d.remove(); window.removeEventListener('afterprint',done); }
+    window.addEventListener('afterprint',done); setTimeout(function(){ window.print(); setTimeout(function(){ if(document.getElementById('x8pr'))done(); },60000); },200);
+  }
+
   /* ---------- actions ---------- */
   window.AHX108={
     homeCard:homeCard, todoCard:todoCard, load:load,
+    summary:function(){ if(!pin())return null; if(!D){ load(false); return null; } var L=myGoals(), can=(D.areas||[]).some(function(a){ return a.can&&!isProg(a); });
+      return { due:(D.due||[]).length, planning:D.planYear>D.workYear, planYear:D.planYear, workYear:D.workYear, goals:L.length, can:can, boss:!!D.boss, waiting:D.waiting||0,
+        ok:L.filter(function(g){ return g.judge&&(g.judge.state==='met'||g.judge.state==='track'); }).length }; },
     open:function(area){ var x=page(); VIEW='plan'; if(area)AREA=area; x.classList.add('on'); try{ document.body.style.overflow='hidden'; }catch(z){} draw(); load(false); },
-    back:function(){ if(VIEW!=='plan'){ VIEW='plan'; G=null; T=null; draw(); return; } var x=document.getElementById('x8'); if(x)x.classList.remove('on'); try{ document.body.style.overflow=''; }catch(z){} if(Y){ Y=0; D=lsG(KEY())&&lsG(KEY()).d; load(true); } repaint(); },
-    year:function(v){ Y=v; D=null; draw(); load(true); },
+    back:function(){ if(VIEW!=='plan'){ VIEW='plan'; G=null; T=null; draw(); return; } var x=document.getElementById('x8'); if(x)x.classList.remove('on'); try{ document.body.style.overflow=''; }catch(z){} if(Y){ Y=0; var c=lsG(KEY()); D=c&&c.d||null; load(true); } repaint(); },
+    year:function(v){ var c=lsG(KEY(v)); Y=v; D=c&&c.d||null; draw(); load(true); },
     area:function(n){ AREA=n; draw(); var b=document.getElementById('x8B'); if(b)b.scrollTop=0; },
     sec:function(s){ OPEN[s]=OPEN[s]===false; draw(); },
     review:function(){ AHX108.open(); VIEW='review'; draw(); },
@@ -13455,24 +13545,25 @@ window.AHX=(function(){
     },
     say:function(id,v){ call('sayPlanV108',[id,v],null,'Marked: '+v); },
     drop:function(id){ if(!confirm('Drop this? It stays on the Sheet marked Dropped, and can be brought back there.'))return; VIEW='plan'; call('dropPlanV108',[id,false],null,'Dropped'); },
-    newGoal:function(){ G={area:AREA,year:D.year,step:1,measure:'',title:'',target:'',whose:'Just me',shares:[],steps:[]}; VIEW='goal'; draw(); },
-    editGoal:function(id){ var a=areaOf(AREA), g=a&&a.goals.filter(function(x){ return x.id===id; })[0]; if(!g)return;
-      G={id:g.id,area:AREA,year:D.year,step:2,measure:g.measure,title:g.title,of:g.of,target:g.target,whose:g.whose||'Just me',owner:g.owner,
+    newGoal:function(){ G={area:AREA,year:D.year,step:1,section:SUB||'',measure:'',title:'',target:'',whose:'Just me',shares:[],steps:[]}; VIEW='goal'; draw(); },
+    editGoal:function(id){ var a=null, g=null; (D.areas||[]).forEach(function(x){ x.goals.forEach(function(y){ if(y.id===id){ a=x; g=y; } }); }); if(!g)return; AREA=a.name; GRP=a.grp||GRP;
+      G={id:g.id,area:AREA,year:D.year,step:2,touched:1,section:g.section||'',measure:g.measure,title:g.title,of:g.of,target:g.target,whose:g.whose||'Just me',owner:g.owner,
          shares:(g.shares||[]).map(function(s){ return {name:s.name,target:s.target}; }),steps:(g.steps||[]).map(function(t){ return {id:t.id,title:t.title,repeat:t.repeat,due:t.due,owner:t.owner}; })};
       VIEW='goal'; draw(); },
-    gset:function(k,v,quiet){ G[k]=v; if(!quiet)draw(); },
+    gset:function(k,v,quiet){ G[k]=v; if(k==='title')G.touched=1; if(k==='target'||k==='of')autoT(); if(k==='measure'){ G.own=0; if(!G.touched)G.title=''; } if(!quiet)draw(); },
+    own:function(){ G.measure='tick'; G.own=1; G.title=''; G.touched=1; G.step=2; draw(); },
     gstep:function(n){ if(n===3&&!String(G.title||'').trim()){ alert('Say what the goal is first.'); return; } if(n===2&&!G.measure)return; G.step=n; draw(); document.getElementById('x8B').scrollTop=0; },
-    tgt:function(d){ var v=Math.max(0,(Number(G.target)||0)+d); G.target=v; var i=document.getElementById('x8tg'); if(i)i.value=v; },
+    tgt:function(d){ var v=Math.max(0,(Number(G.target)||0)+d); G.target=v; var i=document.getElementById('x8tg'); if(i)i.value=v; autoT(); },
     share:function(i,k,v){ G.shares=G.shares||[]; if(i<0){ G.shares.push({name:'',target:''}); draw(); return; } if(k==='x'){ G.shares.splice(i,1); draw(); return; } G.shares[i][k]=v; },
-    step:function(i,k,v){ G.steps=G.steps||[]; if(i<0){ G.steps.push({title:'',repeat:'Weekly',due:''}); draw(); return; } G.steps[i][k]=v; if(k==='repeat'||k==='drop')draw(); },
+    step:function(i,k,v){ G.steps=G.steps||[]; if(i<0){ G.steps.push({title:'',repeat:'Weekly',due:''}); draw(); return; } G.steps[i][k]=v; if(k==='repeat'||k==='drop'||k==='more')draw(); },
     saveGoal:function(btn){
       var g=G; if(!String(g.title||'').trim()){ alert('Say what the goal is.'); return; }
-      btn.disabled=true; btn.textContent='Saving…';
-      var out={id:g.id||'',year:g.year,area:g.area,title:g.title,measure:g.measure,of:g.of||'',target:g.target,whose:/everyone/i.test(g.whose)?'Everyone in area':'Just me',owner:g.owner||'',
+      btn.disabled=true; btn.textContent=D.boss?'Saving…':'Sending…';
+      var out={id:g.id||'',section:g.section||'',year:g.year,area:g.area,title:g.title,measure:g.measure,of:g.of||'',target:g.target,whose:/everyone/i.test(g.whose)?'Everyone in area':'Just me',owner:g.owner||'',
                shares:(g.shares||[]).filter(function(s){ return s.name; }),from:g.from||'',steps:(g.steps||[]).filter(function(s){ return s.drop?s.id:String(s.title||'').trim(); })};
-      google.script.run.withSuccessHandler(function(r){ if(!r||r.error){ btn.disabled=false; btn.textContent='Save goal'; alert((r&&r.error)||'Not saved.'); return; }
-          if(r.plan&&!r.plan.error){ D=r.plan; AT=Date.now(); } VIEW='plan'; G=null; toast('Goal saved'); draw(); repaint(); })
-        .withFailureHandler(function(){ btn.disabled=false; btn.textContent='Save goal'; alert('Not saved. Check your connection and try again.'); }).savePlanGoalV108(pin(),out);
+      google.script.run.withSuccessHandler(function(r){ if(!r||r.error){ btn.disabled=false; btn.textContent=D.boss?'Save goal':'Send to the President'; alert((r&&r.error)||'Not saved.'); return; }
+          if(r.plan&&!r.plan.error){ D=r.plan; AT=Date.now(); lsS(KEY(Y),{d:D}); } VIEW='plan'; G=null; toast(D.boss?'Goal saved':'Sent to the President'); draw(); repaint(); })
+        .withFailureHandler(function(){ btn.disabled=false; btn.textContent=D.boss?'Save goal':'Send to the President'; alert('Not saved. Check your connection and try again.'); }).savePlanGoalV108(pin(),out);
     },
     newTask:function(){ T={area:AREA,section:'',title:'',due:'',repeat:'Once',pr:3,owner:'',notes:''}; VIEW='task'; draw(); },
     edit:function(id){ var a=areaOf(AREA)||{tasks:[]}, t=a.tasks.filter(function(x){ return x.id===id; })[0];
@@ -13480,6 +13571,21 @@ window.AHX=(function(){
       T={id:t.id,area:t.area,section:t.section,title:t.title,due:t.due,repeat:t.repeat,pr:t.pr,owner:t.owner,notes:t.notes}; VIEW='task'; draw(); },
     tset:function(k,v,re){ T[k]=v; if(re)draw(); },
     saveTask:function(btn){ if(!String(T.title||'').trim()){ alert('Say what the task is.'); return; } btn.disabled=true; btn.textContent='Saving…'; var t=T; VIEW='plan'; T=null; draw(); call('savePlanTaskV108',[t],null,'Task saved'); },
+    grp:function(g){ GRP=g; SUB=''; AREA=''; draw(); var b=document.getElementById('x8B'); if(b)b.scrollTop=0; },
+    sub:function(s){ SUB=s; draw(); },
+    keep:function(id,btn){ btn.disabled=true; btn.textContent='…'; call('suggestPlanV110',[D.year,id,true],null,D.boss?'Kept for '+D.year:'Kept and sent to the President'); },
+    sdrop:function(id,btn){ btn.disabled=true; (D.areas||[]).forEach(function(a){ a.sugg=(a.sugg||[]).filter(function(x){ return x.id!==id; }); }); draw(); call('suggestPlanV110',[D.year,id,false],null,'Dropped'); },
+    sedit:function(id){ var g=null; (D.areas||[]).forEach(function(a){ (a.sugg||[]).forEach(function(x){ if(x.id===id)g=x; }); }); if(!g)return;
+      G={area:AREA,year:D.year,step:2,touched:1,section:g.section||'',measure:g.measure==='say'&&!D.boss?'tick':g.measure,title:g.title,of:g.of,target:g.target,whose:g.whose||'Just me',owner:g.owner,from:g.id,
+         shares:String(g.shares||'').split(/[;\n]/).map(function(p){ var m=p.split('='); return m[0]&&m[0].trim()?{name:m[0].trim(),target:Number(m[1])||''}:null; }).filter(Boolean),
+         steps:(g.steps||[]).map(function(t){ return {title:t.title,repeat:t.repeat||'Weekly',due:''}; })};
+      VIEW='goal'; draw(); },
+    waits:function(){ VIEW='wait'; draw(); var b=document.getElementById('x8B'); if(b)b.scrollTop=0; },
+    pass:function(id,btn){ btn.disabled=true; btn.textContent='Passed ✓'; (D.areas||[]).forEach(function(a){ a.goals.forEach(function(g){ if(g.id===id)g.state='final'; }); }); D.waiting=Math.max(0,(D.waiting||1)-1); setTimeout(draw,500); call('decidePlanV110',[id,true,''],null,'Passed · on the final list'); },
+    sendBack:function(id){ var n=prompt('What should they change? (They see this note.)',''); if(n===null)return; (D.areas||[]).forEach(function(a){ a.goals.forEach(function(g){ if(g.id===id){ g.state='back'; g.notes=n; } }); }); D.waiting=Math.max(0,(D.waiting||1)-1); draw(); call('decidePlanV110',[id,false,n],null,'Sent back'); },
+    print:function(btn){ btn.disabled=true; var t=btn.textContent; btn.textContent='Getting the final plan…';
+      google.script.run.withSuccessHandler(function(r){ btn.disabled=false; btn.textContent=t; if(!r||r.error){ alert((r&&r.error)||'Could not get the plan.'); return; } printPlan(r); })
+        .withFailureHandler(function(){ btn.disabled=false; btn.textContent=t; alert('Could not get the plan. Check your connection.'); }).getFinalPlanV110(pin(),D.year); },
     from:function(){ VIEW='from'; draw(); if(D&&!D.prev)google.script.run.withSuccessHandler(function(r){ if(r&&!r.error){ D.prev=r; draw(); } }).getPlanV108(pin(),D.year-1); },
     reuse:function(id){ var g=prevGoals(AREA).filter(function(x){ return x.id===id; })[0]; if(!g)return;
       G={area:AREA,year:D.year,step:2,measure:g.measure==='say'&&!D.boss?'tick':g.measure,title:g.title,of:g.of,target:g.target,whose:g.whose||'Just me',owner:g.owner,from:g.id,
@@ -13488,6 +13594,19 @@ window.AHX=(function(){
   };
 
   /* ---------- look ---------- */
+  var css2=document.createElement('style');
+  css2.textContent='#x8 .x8g1{margin-bottom:6px}#x8 .x8g2 button{font-size:13px;min-height:34px;padding:0 12px;opacity:.95}'+
+    '#x8 .x8wait{display:block;width:100%;text-align:left;border:1px solid var(--x6gold);cursor:pointer;font:inherit;color:inherit}#x8 .x8wait b{display:block;color:var(--x6gold)}#x8 .x8wait small{color:var(--x6m)}'+
+    '#x8 .x8st{margin-top:8px;font-size:13px;font-weight:700;padding:6px 10px;border-radius:10px}#x8 .x8st.w{color:var(--x6gold);background:rgba(232,184,92,.12)}#x8 .x8st.b{color:var(--x6rose);background:rgba(232,120,130,.12)}'+
+    '#x8 .x8dec .x8pass{background:var(--x6mint);color:#0b1a12;border-color:var(--x6mint);font-weight:800}'+
+    '#x8 .x8sg{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--x6l)}#x8 .x8sg:last-child{border-bottom:0}#x8 .x8sg .t{flex:1;min-width:0}#x8 .x8sg .t b{display:block;font-size:14px}#x8 .x8sg .t small{color:var(--x6m);font-size:12px}'+
+    '#x8 .x8sgb{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;max-width:150px}#x8 .x8sgb .x6mini{min-height:30px;padding:0 9px}'+
+    '#x8 .x8more{background:none;border:0;color:var(--x6sky);font:inherit;font-size:13px;font-weight:700;padding:8px 0 0;cursor:pointer}'+
+    '#x8pr{display:none}@media print{html.x8printing body>*:not(#x8pr){display:none!important}html.x8printing #x8pr{display:block!important;color:#111;background:#fff;font-family:system-ui,Segoe UI,Roboto,sans-serif;padding:0 6mm}'+
+    '#x8pr .pt{border-bottom:3px solid #1d6b4a;padding-bottom:8px;margin-bottom:6px}#x8pr .pt small{color:#1d6b4a;font-weight:800;letter-spacing:.08em;text-transform:uppercase}#x8pr h1{margin:2px 0;font-size:24pt}#x8pr .pt p{margin:0;color:#555;font-size:10pt}'+
+    '#x8pr h2{font-size:15pt;color:#1d6b4a;margin:16px 0 4px;border-bottom:1px solid #cfe3d8}#x8pr h3{font-size:12pt;margin:10px 0 2px}'+
+    '#x8pr .pg{break-inside:avoid;padding:5px 0 5px 10px;border-left:3px solid #e8b85c;margin:5px 0;font-size:11pt}#x8pr .pg span{margin-left:8px;font-size:9pt;color:#1d6b4a;font-weight:700}#x8pr .pg small{display:block;color:#666;font-size:9.5pt}#x8pr ul{margin:3px 0 0 16px;padding:0;font-size:10pt;color:#333}@page{margin:14mm}}';
+  document.head.appendChild(css2);
   var css=document.createElement('style');
   css.textContent='#x8{--x6c:var(--card,#17211C);--x6c2:var(--raised,#1E2B25);--x6l:var(--line,rgba(127,127,127,.18));--x6m:var(--muted,#9DB0A5);--x6mint:var(--mint,#5FD3A0);--x6gold:var(--amber,#F2B65A);--x6rose:#F09A8C;--x6sky:#7CC8E0}#x8{position:fixed;inset:0;z-index:2147480000;background:var(--bg,#0E1411);color:var(--text,#EEF4F0);display:none;flex-direction:column}#x8.on{display:flex}'+
     '#x8 .x8top{display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top,0px) + 12px) 14px 10px;border-bottom:1px solid var(--x6l)}#x8 .x8back{width:42px;height:42px;min-height:0!important;padding:0!important;border-radius:50%;background:var(--x6c);border:1px solid var(--x6l);color:inherit;font-size:22px;line-height:1}'+
@@ -13645,7 +13764,7 @@ window.AHX=(function(){
           });
         }).then(function(token){
           if(!token)return fail();
-          google.script.run.withSuccessHandler(function(r){ if(!r||r.error)return fail(r&&r.error); lsS(PUSH_KEY,'on'); toast('Phone alerts are on 🔔'); repaint(); })
+          google.script.run.withSuccessHandler(function(r){ if(!r||r.error)return fail(r&&r.error); lsS(PUSH_KEY,'on'); lsS(PUSH_KEY+'|tok',token); toast('Phone alerts are on 🔔'); repaint(); try{ if(window.AHX110)AHX110.redraw(); }catch(z){} })
             .withFailureHandler(function(){ fail(); }).savePushTokenV109(pin(),token,(isIOS()?'iPhone':(/android/i.test(navigator.userAgent)?'Android':'Computer'))+' · '+new Date().toDateString());
         }).catch(function(err){ fail('Alerts could not be turned on: '+(err&&err.message?err.message:err)); });
       });
@@ -13653,7 +13772,10 @@ window.AHX=(function(){
   }
 
   window.AHX109={
-    homeCard:function(side){ return pushCard()+comingCard(side); },
+    homeCard:function(side){ return ''; },   // V110: what was here now lives in Needs you, the sprout, More for you, Calendar and Phone alerts
+    oldCards:function(side){ return pushCard()+comingCard(side); },
+    cu:function(){ if(!CU)loadCU(); return CU; },
+    canPush:canPush, isIOS:isIOS, standalone:standalone, key:PUSH_KEY,
     push:turnOn,
     later:function(){ lsS(PUSH_KEY+'|later',String(Date.now()+14*86400000)); repaint(); },
     test:function(){ google.script.run.withSuccessHandler(function(r){ alert(r&&r.ok?'Sent to '+r.sent+' phone(s). It should arrive in a few seconds.':((r&&r.error)||'Not sent.')); }).testPushV109(pin()); },
@@ -13668,6 +13790,258 @@ window.AHX=(function(){
     '.x9none,.x9hint{font-size:13px;opacity:.85;width:100%}.x9ok{font-size:13px;font-weight:800;color:var(--mint,#5FD3A0)}';
   document.head.appendChild(css);
   (function wait(){ if(!pin()){ setTimeout(wait,1500); return; } loadCU(true); setInterval(function(){ loadCU(false); },600000); })();
+})();
+</script>
+<script>
+/* ===== V110 (13 Dec 2026): CALENDAR AND PHONE ALERTS =====
+ * More › Calendar (and a box on Home): every leader sees the month, Ahavah Saturdays, breaks,
+ * CYI programmes with Register, and the next thing coming up. The President changes it all here:
+ * programmes and their dates, which programme each Saturday has, the Christmas break, and the
+ * day of our own programme. More › Phone alerts: on or off for this phone, a test, and the
+ * morning time (President).
+ */
+(function(){
+  function e(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
+  function q(s){ return String(s==null?'':s).replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/"/g,'&quot;'); }
+  function pin(){ return (typeof PIN!=='undefined'&&PIN)?PIN:''; }
+  function k6(){ return String(pin()).slice(-6); }
+  function lsG(k){ try{ return JSON.parse(localStorage.getItem(k)||'null'); }catch(x){ return null; } }
+  function lsS(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(x){} }
+  function raw(k){ try{ return localStorage.getItem(k); }catch(x){ return null; } }
+  function toast(t){ try{ showToast(t); }catch(x){} }
+  function repaint(){ try{ if(window.AHX106)AHX106.paint(); }catch(x){} }
+  var MON=['January','February','March','April','May','June','July','August','September','October','November','December'];
+  var DAY=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  function iso(d){ return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); }
+  function dt(s){ var m=String(s||'').match(/^(\d{4})-(\d{2})-(\d{2})/); return m?new Date(+m[1],+m[2]-1,+m[3],12):null; }
+  function nice(s,yr){ var d=dt(s); return d?DAY[d.getDay()]+' '+d.getDate()+' '+MON[d.getMonth()].slice(0,3)+(yr?' '+d.getFullYear():''):''; }
+  function today(){ var t=new Date(); t.setHours(12,0,0,0); return t; }
+
+  /* ---------- data: one year at a time, kept on this phone ---------- */
+  var C={}, AT={}, BUSY={}, VY=today().getFullYear(), VM=today().getMonth(), SEL='', VIEW='cal', EV=null;
+  function key(y){ return 'ahx110|'+k6()+'|'+y; }
+  function get(y){ if(!C[y]){ var s=lsG(key(y)); if(s)C[y]=s; } return C[y]||null; }
+  function load(y,force,cb){
+    if(!pin())return; get(y);
+    if(BUSY[y]||(!force&&C[y]&&Date.now()-(AT[y]||0)<600000)){ if(cb)cb(); return; }
+    BUSY[y]=true;
+    google.script.run.withSuccessHandler(function(r){ BUSY[y]=false; if(r&&!r.error){ C[y]=r; AT[y]=Date.now(); lsS(key(y),r); } if(cb)cb(); draw(); repaint(); })
+      .withFailureHandler(function(){ BUSY[y]=false; }).getCalendarV110(pin(),y);
+  }
+  /* everything on a day: [{kind:'sat'|'ev'|'brk'|'own', name, ...}] */
+  function dayItems(d){
+    var y=d.getFullYear(), c=get(y), s=iso(d), L=[]; if(!c)return L;
+    (c.breaks||[]).forEach(function(b){ if(s>=b.from&&s<=b.to)L.push({kind:'brk',name:b.name,b:b}); });
+    (c.sats||[]).forEach(function(x){ if(x.date===s)L.push({kind:'sat',name:x.name}); });
+    (c.events||[]).forEach(function(ev){ if(s>=ev.from&&s<=(ev.to||ev.from))L.push({kind:'ev',name:ev.name,ev:ev,first:s===ev.from}); });
+    if(c.own&&c.own.date===s)L.push({kind:'own',name:c.own.name});
+    return L;
+  }
+  /* the next things coming up for everyone, from today */
+  function upcoming(n){
+    var out=[], t=today(), y=t.getFullYear(); [y,y+1].forEach(function(yy){ get(yy); });
+    for(var i=0;i<400&&out.length<(n||3);i++){ var d=new Date(t.getTime()+i*864e5);
+      dayItems(d).forEach(function(it){ if(it.kind==='brk')return; if(it.kind==='ev'&&!it.first&&i>0)return; out.push({d:d,days:i,it:it}); }); }
+    return out.slice(0,n||3);
+  }
+  function whenTxt(days){ return days===0?'Today':(days===1?'Tomorrow':(days<7?'In '+days+' days':(days<14?'Next week':'In '+Math.round(days/7)+' weeks'))); }
+  function tag(it){ return it.kind==='sat'?'Ahavah':(it.kind==='own'?'Our programme':(it.kind==='brk'?'Break':(it.ev.noMeet?'CYI · no Ahavah':'CYI'))); }
+
+  /* ---------- the page ---------- */
+  function page(){
+    var x=document.getElementById('x10'); if(x)return x;
+    x=document.createElement('div'); x.id='x10'; x.setAttribute('role','dialog'); x.setAttribute('aria-modal','true');
+    x.innerHTML='<div class="x10top"><button type="button" class="x10back" aria-label="Back" onclick="AHX110.back()">‹</button><div class="tt"><b id="x10T"></b><small id="x10S"></small></div></div><div class="x10body" id="x10B"></div>';
+    document.body.appendChild(x);
+    document.addEventListener('keydown',function(ev){ if(ev.key==='Escape'&&x.classList.contains('on'))AHX110.back(); });
+    return x;
+  }
+  function head(t,s){ document.getElementById('x10T').textContent=t; document.getElementById('x10S').textContent=s||''; }
+  function boss(){ var c=get(VY)||get(today().getFullYear()); return !!(c&&c.can); }
+  function draw(){
+    var x=document.getElementById('x10'); if(!x||!x.classList.contains('on'))return;
+    var b=document.getElementById('x10B'), st=b.scrollTop, h;
+    if(VIEW==='alerts')h=alerts(); else if(VIEW==='my')h=myYearView(); else if(VIEW==='ev')h=evForm(); else if(VIEW==='set')h=settingsView(); else h=cal();
+    b.innerHTML=h; if(VIEW==='cal'||VIEW==='set')b.scrollTop=st;
+  }
+
+  function cal(){
+    var c=get(VY); head('Calendar', VY+(c?'':' · loading…'));
+    if(!c){ load(VY); return '<div class="x6sub" style="padding:20px">Getting the calendar…</div>'; }
+    var h='', up=upcoming(1)[0];
+    if(up&&VY===today().getFullYear()||up&&VY===up.d.getFullYear()){
+      var it=up.it, ev=it.ev||{};
+      h+='<div class="x10next"><small>NEXT · '+e(whenTxt(up.days)).toUpperCase()+'</small><b>'+e(it.name)+'</b><span>'+e(nice(iso(up.d)))+(ev.to&&ev.to!==ev.from?' to '+e(nice(ev.to)):'')+' · '+e(tag(it))+'</span>'+
+        (ev.link?'<a class="x10reg" target="_blank" rel="noopener" href="'+e(ev.link)+'">Register</a>':'')+'</div>';
+    }
+    h+='<div class="x10mon"><button type="button" aria-label="Last month" onclick="AHX110.mon(-1)">‹</button><b>'+MON[VM]+' '+VY+'</b><button type="button" aria-label="Next month" onclick="AHX110.mon(1)">›</button></div>';
+    h+='<div class="x10grid">'+DAY.map(function(d,i){ return '<i class="'+(i===6?'sat':'')+'">'+d.slice(0,1)+'</i>'; }).join('');
+    var f=new Date(VY,VM,1,12), n=new Date(VY,VM+1,0).getDate(), t=iso(today());
+    for(var k=0;k<f.getDay();k++)h+='<span class="em"></span>';
+    for(var dd=1;dd<=n;dd++){ var d=new Date(VY,VM,dd,12), s=iso(d), L=dayItems(d), cls=[];
+      L.forEach(function(it){ cls.push('k-'+it.kind); });
+      if(s===t)cls.push('today'); if(s===SEL)cls.push('sel');
+      var dots=L.filter(function(it){ return it.kind!=='brk'; }).map(function(it){ return '<em class="d-'+it.kind+(it.kind==='ev'&&it.ev.noMeet?' nm':'')+'"></em>'; }).join('');
+      h+='<button type="button" class="'+cls.join(' ')+'" onclick="AHX110.day(\''+s+'\')" aria-label="'+e(nice(s))+(L.length?': '+e(L.map(function(x){ return x.name; }).join(', ')):'')+'"><b>'+dd+'</b><span>'+dots+'</span></button>'; }
+    h+='</div>';
+    h+='<div class="x10key"><span><em class="d-sat"></em>Ahavah</span><span><em class="d-ev"></em>CYI</span><span><em class="d-own"></em>'+e(c.own?c.own.name:'Our programme')+'</span><span><em class="d-brk"></em>Break</span></div>';
+    // the month's list (or the day tapped)
+    var rows=[], a=new Date(VY,VM,1,12);
+    for(var j=0;j<n;j++){ var d2=new Date(a.getTime()+j*864e5), s2=iso(d2); if(SEL&&s2!==SEL)continue;
+      dayItems(d2).forEach(function(it){ if(it.kind==='brk'&&!SEL&&s2!==it.b.from&&j!==0)return; if(it.kind==='ev'&&!it.first&&!SEL&&j!==0)return; rows.push([s2,it]); }); }
+    h+='<div class="x6grp" style="margin-top:12px">'+(SEL?e(nice(SEL,true))+' <button type="button" class="x10clr" onclick="AHX110.day(\'\')">Show the month</button>':'In '+MON[VM])+'</div>';
+    if(!rows.length)h+='<div class="x6card"><div class="x6sub">'+(SEL?'Nothing on this day.':'Nothing this month.')+'</div></div>';
+    else h+='<div class="x6card" style="padding:2px 14px">'+rows.map(function(r){ var it=r[1], ev=it.ev, past=r[0]<t&&!(ev&&ev.to>=t);
+      var sub=it.kind==='brk'?'Until '+nice(it.b.to)+' · we resume '+nice(it.b.resume):(ev?(ev.to&&ev.to!==ev.from?nice(ev.from)+' to '+nice(ev.to):nice(r[0]))+(ev.noMeet?' · no Ahavah that Saturday':'')+(ev.forWho&&!/everyone/i.test(ev.forWho)?' · '+ev.forWho:'')+(ev.notes?' · '+ev.notes:''):nice(r[0]));
+      return '<div class="x10row'+(past?' past':'')+'"><em class="d-'+it.kind+'"></em><span class="t"><b>'+e(it.name)+'</b><small>'+e(sub)+'</small></span>'+
+        (ev&&ev.link&&!past?'<a class="x10reg sm" target="_blank" rel="noopener" href="'+e(ev.link)+'">Register</a>':'')+
+        (c.can&&ev?'<button type="button" class="x6mini" onclick="AHX110.edit('+ev.row+')">Change</button>':'')+'</div>'; }).join('')+'</div>';
+    if(c.can){
+      h+='<button type="button" class="x10dash" onclick="AHX110.add()">+ Add a programme or a day with no Ahavah</button>';
+      h+='<button type="button" class="x10dash" onclick="AHX110.sets()">Saturday programmes, the Christmas break and '+e(c.own?c.own.name:'our programme')+'’s date ›</button>';
+      h+='<div class="x6sub" style="margin:8px 4px 20px">Everything here is on the Ministry Calendar tab of the Sheet too. Every leader sees this calendar.</div>';
+    } else h+='<div class="x6sub" style="margin:8px 4px 20px">The President keeps this calendar up to date.</div>';
+    return h;
+  }
+
+  /* ---------- the President: add or change a programme ---------- */
+  function evForm(){
+    var v=EV; head(v.row?'Change programme':'Add a programme', v.row?v.name:'');
+    function f(lbl,inner){ return '<label class="x10f"><small>'+lbl+'</small>'+inner+'</label>'; }
+    var h='<div class="x6card">'+
+      f('Name','<input class="x10in" value="'+e(v.name)+'" placeholder="e.g. Camp Discovered" oninput="AHX110.set(\'name\',this.value)">')+
+      '<div class="x10two">'+f('From','<input class="x10in" type="date" value="'+e(v.from)+'" onchange="AHX110.set(\'from\',this.value)">')+f('Until (if more than a day)','<input class="x10in" type="date" value="'+e(v.to&&v.to!==v.from?v.to:'')+'" onchange="AHX110.set(\'to\',this.value)">')+'</div>'+
+      '<div class="x10tog"><span><b>No Ahavah that Saturday</b><small>The week is not graded, and leaders are told there is no meeting.</small></span><button type="button" role="switch" aria-checked="'+(!!v.noMeet)+'" class="'+(v.noMeet?'on':'')+'" onclick="AHX110.set(\'noMeet\','+(!v.noMeet)+',1)"><i></i></button></div>'+
+      f('Register link (optional)','<input class="x10in" type="url" value="'+e(v.link)+'" placeholder="https://…" oninput="AHX110.set(\'link\',this.value)">')+
+      '<div class="x10two">'+f('Start reminding (days before)','<input class="x10in" type="number" inputmode="numeric" value="'+e(v.remind||30)+'" oninput="AHX110.set(\'remind\',this.value)">')+
+      f('For','<select class="x10in" onchange="AHX110.set(\'forWho\',this.value)">'+['Everyone','Leaders'].map(function(o){ return '<option'+(String(v.forWho||'Everyone').toLowerCase().indexOf(o.toLowerCase())===0?' selected':'')+'>'+o+'</option>'; }).join('')+'</select>')+'</div>'+
+      f('Notes (optional)','<input class="x10in" value="'+e(v.notes)+'" placeholder="e.g. Confirm the date with CYI" oninput="AHX110.set(\'notes\',this.value)">')+
+      '<div class="x6sub" style="margin-top:6px">Phone alerts start on the first reminder day, then weekly, then every day in the last week.</div></div>'+
+      '<div class="x10foot">'+(v.row?'<button type="button" class="x10b2 del" onclick="AHX110.del(this)">Delete</button>':'')+'<button type="button" class="x10b2" onclick="AHX110.back()">Cancel</button><button type="button" class="x10b1" onclick="AHX110.save(this)">Save</button></div>';
+    return h;
+  }
+  /* ---------- the President: Saturdays, break, own programme ---------- */
+  function settingsView(){
+    var c=get(VY)||{}; head('Calendar settings', VY);
+    var N=['1st','2nd','3rd','4th','5th'], h='<div class="x6grp">Which programme each Saturday has</div><div class="x6card">';
+    (c.progs||[]).forEach(function(p){ h+='<label class="x10f row"><small>'+N[p.n-1]+' Saturday</small><input class="x10in" value="'+e(p.name)+'" placeholder="'+(p.n===5?'Only in months with five':'')+'" onchange="AHX110.sat('+p.n+',this.value)"></label>'; });
+    h+='<div class="x6sub">Saved as you leave each box. Two programmes on one Saturday: write them with a comma.</div></div>';
+    var r=c.rule;
+    h+='<div class="x6grp">The Christmas break</div><div class="x6card">';
+    if(r){ function sel(id,val,opts){ return '<select class="x10in" id="'+id+'">'+opts.map(function(o,i){ return '<option value="'+(i+1)+'"'+(i+1===val?' selected':'')+'>'+o+'</option>'; }).join('')+'</select>'; }
+      h+='<div class="x10f"><small>Last meeting of the year</small><div class="x10two">'+sel('x10ln',r.sn,N.map(function(x){ return x+' Saturday'; }))+sel('x10lm',r.sm+1,MON)+'</div></div>'+
+        '<div class="x10f"><small>First meeting after the break</small><div class="x10two">'+sel('x10rn',r.rn,N.map(function(x){ return x+' Saturday'; }))+sel('x10rm',r.rm+1,MON)+'</div></div>'+
+        '<button type="button" class="x10b1" style="width:100%;margin-top:8px" onclick="AHX110.brk(this)">Save the break</button>'+
+        '<div class="x6sub" style="margin-top:6px">The week before we resume is a normal week, so everyone can prepare.</div>';
+      var bb=(c.breaks||[])[0]; if(bb)h+='<div class="x6sub" style="margin-top:4px">This year: '+e(nice(bb.from))+' to '+e(nice(bb.to))+', back on '+e(nice(bb.resume,true))+'.</div>';
+    } else h+='<div class="x6sub">The break rule is on row 2 of the Ministry Calendar tab.</div>';
+    h+='</div><div class="x6grp">'+e(c.own?c.own.name:'Our programme')+'</div><div class="x6card"><label class="x10f"><small>The day</small><input class="x10in" type="date" value="'+e(c.own?c.own.date:'')+'" onchange="AHX110.own(this.value)"></label><div class="x6sub">Its plan counts the weeks down to this day.</div></div>';
+    return h;
+  }
+
+  /* ---------- phone alerts ---------- */
+  var PCFG=null;
+  function alerts(){
+    head('Phone alerts','This phone');
+    var X=window.AHX109||{}, K=X.key||'ahx109push', on=raw(K)==='on'&&('Notification' in window)&&Notification.permission==='granted', tok=raw(K+'|tok');
+    var h='<div class="x6card"><div class="x10tog big"><span><b>Alerts on this phone</b><small>'+(on?'On. One short message in the morning when something needs you.':'Off')+'</small></span>'+
+      '<button type="button" role="switch" aria-checked="'+on+'" class="'+(on?'on':'')+'" onclick="AHX110.pushTog(this)"><i></i></button></div></div>';
+    if(X.isIOS&&X.isIOS()&&X.standalone&&!X.standalone())h+='<div class="x6card"><div class="x6sub">On iPhone, alerts work only when the app is on your Home Screen: tap Share, then “Add to Home Screen”, and open it from there.</div></div>';
+    else if('Notification' in window&&Notification.permission==='denied')h+='<div class="x6card"><div class="x6sub">This phone has blocked alerts for the app. Allow them in your phone’s settings (site settings › Notifications), then come back here.</div></div>';
+    if(on)h+='<button type="button" class="x10dash" onclick="AHX110.test(this)">🔔 Send a test alert to my phones</button>';
+    h+='<div class="x6grp">What it looks like</div><div class="x10note"><div class="ic">A</div><div><b>Good morning 👋</b><small>2 things today: call Ama; Camp Discovered: registration closes in 5 days.</small></div><span>7:00</span></div>'+
+      '<div class="x6sub" style="margin:6px 4px 0">It comes in your phone’s notification area like any message. Tap it to open the app. Nothing comes on days with nothing for you.</div>';
+    if(PCFG&&PCFG.boss)h+='<div class="x6grp">Morning time (for everyone)</div><div class="x6card"><select class="x10in" onchange="AHX110.hour(this.value)">'+[5,6,7,8,9,10,12,17,18].map(function(hh){ return '<option value="'+hh+'"'+(hh===PCFG.hour?' selected':'')+'>'+(hh<12?hh+':00 am':(hh===12?'12:00 noon':(hh-12)+':00 pm'))+'</option>'; }).join('')+'</select><div class="x6sub" style="margin-top:6px">Alerts go out around this hour each day (Google may send them up to an hour later).</div></div>';
+    else if(!PCFG&&pin())google.script.run.withSuccessHandler(function(r){ if(r&&!r.error){ PCFG=r; draw(); } }).getPushConfigV109(pin());
+    return h;
+  }
+
+  /* ---------- Home pieces ---------- */
+  function nextLine(){   // for Needs you: the next programme
+    var y=today().getFullYear(); load(y); load(y+1);
+    var u=upcoming(1)[0]; if(!u)return null; var ev=u.it.ev||{};
+    return { name:u.it.name, when:whenTxt(u.days)+' · '+nice(iso(u.d)), link:ev.link||'', days:u.days, kind:u.it.kind };
+  }
+  function regLine(){   // a CYI programme with a Register link, within its reminder window
+    var L=upcoming(8).filter(function(u){ var ev=u.it.ev; return ev&&ev.link&&u.days<=(Number(ev.remind)||30); });
+    return L[0]?{ name:L[0].it.name, when:whenTxt(L[0].days), link:L[0].it.ev.link, days:L[0].days }:null;
+  }
+  /* news for the sprout: [{id, html}] */
+  function news(){
+    var N=[], S=window.AHX108&&AHX108.summary?AHX108.summary():null, r=regLine();
+    if(S&&S.planning&&(S.can||S.boss))N.push({id:'n|plan|'+S.planYear,html:'<div class="wn"><span class="em">🎯</span><div><b>Plan '+S.planYear+' is open</b><small>'+(S.goals?S.goals+' goal'+(S.goals===1?'':'s')+' so far.':'Set your goals for the year.')+' <a href="#" data-go="plan">Open the plan ›</a></small></div></div>'});
+    if(r)N.push({id:'n|ev|'+r.name,html:'<div class="wn"><span class="em">📅</span><div><b>'+e(r.name)+' · '+e(r.when)+'</b><small><a href="'+e(r.link)+'" target="_blank" rel="noopener">Register ›</a> &nbsp; <a href="#" data-go="cal">Calendar ›</a></small></div></div>'});
+    if(pushWanted())N.push({id:'n|push',html:'<div class="wn"><span class="em">🔔</span><div><b>Turn on phone alerts</b><small>A short message in the morning when something needs you. <a href="#" data-go="alerts">Turn on ›</a></small></div></div>'});
+    return N;
+  }
+  function myYearView(){
+    head('My Ahavah year link','Everyone checks their own year');
+    var X=window.AHX109, cu=X&&X.cu?X.cu():null, my=cu&&cu.myYear;
+    if(!my||!my.url)return '<div class="x6card"><div class="x6sub">'+(cu?'Only the President sees this.':'Getting the link…')+'</div></div>';
+    var on=my.on, u=my.url;
+    return '<div class="x6card"><div class="x10tog big"><span><b>The link is '+(on?'open':'closed')+'</b><small>Anyone with it types their name and the phone number we have for them, and sees only their own year.</small></span><button type="button" role="switch" aria-checked="'+on+'" class="'+(on?'on':'')+'" onclick="AHX109.myYear('+(!on)+');setTimeout(AHX110.redraw,1500)"><i></i></button></div></div>'+
+      (on?'<a class="x10dash" style="text-align:center;text-decoration:none;line-height:30px" target="_blank" rel="noopener" href="https://wa.me/?text='+encodeURIComponent('Check your Ahavah year 🎉 Type your name and phone number: '+u)+'">Share on WhatsApp</a><button type="button" class="x10dash" onclick="AHX109.copy(\''+q(u)+'\')">Copy the link</button>':'');
+  }
+  function pushWanted(){ var X=window.AHX109; if(!X||!X.canPush||!X.canPush())return false; if(raw(X.key)==='on'&&Notification.permission==='granted')return false; if(Notification.permission==='denied')return false; return true; }
+
+  window.AHX110={
+    cal:function(){ var x=page(); VIEW='cal'; SEL=''; x.classList.add('on'); try{ document.body.style.overflow='hidden'; }catch(z){} draw(); load(VY,false); },
+    alerts:function(){ var x=page(); VIEW='alerts'; x.classList.add('on'); try{ document.body.style.overflow='hidden'; }catch(z){} draw(); },
+    back:function(){ if(VIEW==='ev'||VIEW==='set'){ VIEW='cal'; EV=null; draw(); return; } var x=document.getElementById('x10'); if(x)x.classList.remove('on'); try{ document.body.style.overflow=''; }catch(z){} repaint(); },
+    my:function(){ var x=page(); VIEW='my'; x.classList.add('on'); try{ document.body.style.overflow='hidden'; }catch(z){} draw(); },
+    news:news, redraw:draw, nextLine:nextLine, regLine:regLine, pushWanted:pushWanted, load:load,
+    mon:function(d){ VM+=d; if(VM<0){ VM=11; VY--; } if(VM>11){ VM=0; VY++; } SEL=''; draw(); load(VY,false); },
+    day:function(s){ SEL=SEL===s?'':s; draw(); },
+    add:function(){ var d=new Date(VY,VM,SEL?+SEL.slice(8):1,12); EV={row:0,name:'',from:SEL||iso(d),to:'',noMeet:false,link:'',remind:30,forWho:'Everyone',notes:''}; VIEW='ev'; draw(); document.getElementById('x10B').scrollTop=0; },
+    edit:function(row){ var v=null; [VY-1,VY,VY+1].forEach(function(y){ ((get(y)||{}).events||[]).forEach(function(ev){ if(ev.row===row)v=ev; }); }); if(!v)return; EV=JSON.parse(JSON.stringify(v)); VIEW='ev'; draw(); document.getElementById('x10B').scrollTop=0; },
+    set:function(k,v,re){ EV[k]=v; if(re)draw(); },
+    save:function(btn){ if(!String(EV.name||'').trim()||!EV.from){ alert('Type the name and the first day.'); return; } btn.disabled=true; btn.textContent='Saving…';
+      var y=+EV.from.slice(0,4);
+      google.script.run.withSuccessHandler(function(r){ if(!r||r.error){ btn.disabled=false; btn.textContent='Save'; alert((r&&r.error)||'Not saved.'); return; } toast('Saved on the calendar'); VIEW='cal'; EV=null; C={}; load(y,true); load(VY,true); draw(); })
+        .withFailureHandler(function(){ btn.disabled=false; btn.textContent='Save'; alert('Not saved. Check your connection.'); }).saveEventV110(pin(),EV,false); },
+    del:function(btn){ if(!confirm('Delete “'+EV.name+'” from the calendar? It is cleared from the Ministry Calendar tab.'))return; btn.disabled=true;
+      google.script.run.withSuccessHandler(function(r){ if(!r||r.error){ btn.disabled=false; alert((r&&r.error)||'Not deleted.'); return; } toast('Deleted'); VIEW='cal'; EV=null; C={}; load(VY,true); draw(); }).saveEventV110(pin(),EV,true); },
+    sets:function(){ VIEW='set'; draw(); document.getElementById('x10B').scrollTop=0; },
+    sat:function(n,v){ google.script.run.withSuccessHandler(function(r){ if(!r||r.error){ alert((r&&r.error)||'Not saved.'); return; } toast('Saved'); C={}; load(VY,true); }).saveSatProgV110(pin(),n,v); },
+    brk:function(btn){ var g=function(i){ return document.getElementById(i).value; }; btn.disabled=true; btn.textContent='Saving…';
+      google.script.run.withSuccessHandler(function(r){ btn.disabled=false; btn.textContent='Save the break'; if(!r||r.error){ alert((r&&r.error)||'Not saved.'); return; } toast('Break saved'); C={}; load(VY,true); })
+        .saveBreakRuleV110(pin(),g('x10ln'),MON[g('x10lm')-1],g('x10rn'),MON[g('x10rm')-1]); },
+    own:function(v){ google.script.run.withSuccessHandler(function(r){ if(!r||r.error){ alert((r&&r.error)||'Not saved.'); return; } toast('Date saved'); C={}; load(VY,true); }).saveOwnDateV110(pin(),v); },
+    pushTog:function(btn){ var X=window.AHX109||{}, K=X.key||'ahx109push', on=raw(K)==='on'&&Notification.permission==='granted', tok=raw(K+'|tok');
+      if(on){ try{ localStorage.setItem(K,'off'); }catch(z){} draw(); if(tok)google.script.run.withSuccessHandler(function(){ toast('Alerts off on this phone'); }).setPushOnV110(pin(),tok,false); else toast('Alerts off on this phone'); return; }
+      if(tok&&Notification.permission==='granted'){ google.script.run.withSuccessHandler(function(r){ if(r&&r.ok){ try{ localStorage.setItem(K,'on'); }catch(z){} toast('Alerts on 🔔'); draw(); } else X.push(null); }).setPushOnV110(pin(),tok,true); return; }
+      if(X.push)X.push(null); },
+    test:function(btn){ btn.disabled=true; btn.textContent='Sending…'; google.script.run.withSuccessHandler(function(r){ btn.disabled=false; btn.textContent='🔔 Send a test alert to my phones'; alert(r&&r.ok?(r.sent?'Sent to '+r.sent+' phone(s). It should arrive in a few seconds.':'No phone of yours is on the list yet. Turn alerts on first.'):((r&&r.error)||'Not sent.')); }).testPushV109(pin()); },
+    hour:function(v){ google.script.run.withSuccessHandler(function(r){ if(!r||r.error){ alert((r&&r.error)||'Not changed.'); return; } PCFG.hour=r.hour; toast('Alerts will come around '+(r.hour<12?r.hour+' am':(r.hour===12?'noon':(r.hour-12)+' pm'))); }).setAlertHourV110(pin(),v); }
+  };
+
+  var css=document.createElement('style');
+  css.textContent='#ahx94sheet .wn small a{color:var(--mint,#5FD3A0);font-weight:800;text-decoration:none;opacity:1}'+
+    '#x10{--x6c:var(--card,#17211C);--x6c2:var(--raised,#1E2B25);--x6l:var(--line,rgba(127,127,127,.18));--x6m:var(--muted,#9DB0A5);--x6mint:var(--mint,#5FD3A0);--x6gold:var(--amber,#F2B65A);--x6rose:#F09A8C;--x6sky:#7CC8E0;position:fixed;inset:0;z-index:2147480000;background:var(--bg,#0E1411);color:var(--text,#EEF4F0);display:none;flex-direction:column}#x10.on{display:flex}'+
+    '#x10 .x10top{display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top,0px) + 12px) 14px 10px;border-bottom:1px solid var(--x6l)}#x10 .x10back{width:42px;height:42px;min-height:0!important;padding:0!important;border-radius:50%;background:var(--x6c);border:1px solid var(--x6l);color:inherit;font-size:22px;line-height:1}'+
+    '#x10 .tt{flex:1;min-width:0}#x10 .tt b{display:block;font-size:20px;font-weight:850}#x10 .tt small{color:var(--x6m);font-size:13px}'+
+    '#x10 .x10body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:12px 14px calc(env(safe-area-inset-bottom,0px) + 30px);max-width:620px;width:100%;margin:0 auto;box-sizing:border-box}'+
+    '#x10 .x10next{position:relative;background:linear-gradient(135deg,#1d5a43,#163a2e);border-radius:18px;padding:14px 16px;margin-bottom:12px;color:#eef4f0}#x10 .x10next small{font-size:11px;font-weight:800;letter-spacing:.08em;color:#a8e6c8}#x10 .x10next b{display:block;font-size:18px;font-weight:850;margin:2px 0;padding-right:90px}#x10 .x10next span{font-size:13px;opacity:.85}'+
+    '#x10 .x10reg{display:inline-flex;align-items:center;min-height:36px;padding:0 14px;border-radius:18px;background:var(--x6gold);color:#1b1206;font-weight:850;font-size:13.5px;text-decoration:none}#x10 .x10next .x10reg{position:absolute;right:14px;top:50%;transform:translateY(-50%)}#x10 .x10reg.sm{min-height:30px;padding:0 10px;font-size:12.5px}'+
+    '#x10 .x10mon{display:flex;align-items:center;justify-content:space-between;margin:4px 0 8px}#x10 .x10mon b{font-size:17px;font-weight:850}#x10 .x10mon button{width:40px;height:40px;min-height:0!important;padding:0!important;border-radius:50%;border:1px solid var(--x6l);background:var(--x6c);color:inherit;font-size:20px}'+
+    '#x10 .x10grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}#x10 .x10grid>i{font-style:normal;text-align:center;font-size:11px;font-weight:800;color:var(--x6m);padding:2px 0}#x10 .x10grid>i.sat{color:var(--x6mint)}'+
+    '#x10 .x10grid>button{aspect-ratio:1/1.05;min-height:0!important;padding:4px 0 0!important;border-radius:12px;border:1px solid transparent;background:var(--x6c);color:inherit;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:3px;font:inherit;cursor:pointer}'+
+    '#x10 .x10grid>button b{font-size:14px;font-weight:700}#x10 .x10grid>button span{display:flex;gap:3px;flex-wrap:wrap;justify-content:center}#x10 .x10grid em,#x10 .x10key em,#x10 .x10row>em{width:7px;height:7px;border-radius:50%;display:inline-block}'+
+    '#x10 .d-sat{background:var(--x6mint)}#x10 .d-ev{background:var(--x6gold)}#x10 .d-ev.nm{box-shadow:0 0 0 2px rgba(242,182,90,.35)}#x10 .d-own{background:var(--x6sky)}#x10 .d-brk{background:repeating-linear-gradient(45deg,#4a5a52 0 2px,transparent 2px 4px);border:1px solid #6b7d74}'+
+    '#x10 .x10grid>button.k-brk{background:repeating-linear-gradient(45deg,rgba(127,127,127,.10) 0 6px,transparent 6px 12px);color:var(--x6m)}#x10 .x10grid>button.today{border-color:var(--x6mint)}#x10 .x10grid>button.today b{color:var(--x6mint)}#x10 .x10grid>button.sel{background:var(--x6mint);color:#06130D}#x10 .x10grid>button.sel em{box-shadow:0 0 0 1.5px #06130D}#x10 .x10grid .em{display:block}'+
+    '#x10 .x10key{display:flex;flex-wrap:wrap;gap:12px;margin:10px 2px 0;font-size:12px;color:var(--x6m)}#x10 .x10key span{display:inline-flex;align-items:center;gap:5px}'+
+    '#x10 .x10row{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--x6l)}#x10 .x10row:last-child{border-bottom:0}#x10 .x10row>em{width:10px;height:10px;flex:none}#x10 .x10row .t{flex:1;min-width:0}#x10 .x10row .t b{display:block;font-size:15px;font-weight:750}#x10 .x10row .t small{color:var(--x6m);font-size:12.5px}#x10 .x10row.past{opacity:.5}'+
+    '#x10 .x10clr{background:none;border:0;color:var(--x6sky);font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;padding:0 0 0 6px;min-height:0!important}'+
+    '#x10 .x10dash{display:block;width:100%;min-height:48px;margin-top:10px;border:1.5px dashed var(--x6l);border-radius:14px;background:transparent;color:var(--x6mint);font:inherit;font-weight:800;font-size:14px;cursor:pointer;padding:8px 12px}'+
+    '#x10 .x10f{display:block;margin-bottom:10px}#x10 .x10f small{display:block;font-size:12px;font-weight:700;color:var(--x6m);margin-bottom:4px}#x10 .x10f.row{display:flex;align-items:center;gap:10px}#x10 .x10f.row small{width:92px;flex:none;margin:0}'+
+    '#x10 .x10in{width:100%;box-sizing:border-box;min-height:44px;border-radius:12px;border:1px solid var(--x6l);background:var(--x6c2);color:inherit;font:inherit;font-size:15px;padding:8px 12px}'+
+    '#x10 .x10two{display:grid;grid-template-columns:1fr 1fr;gap:8px}'+
+    '#x10 .x10tog{display:flex;align-items:center;gap:12px;margin:4px 0 12px}#x10 .x10tog span{flex:1}#x10 .x10tog b{display:block;font-size:14.5px}#x10 .x10tog small{color:var(--x6m);font-size:12.5px}#x10 .x10tog.big{margin:0}#x10 .x10tog.big b{font-size:16px}'+
+    '#x10 .x10tog button{width:52px;height:30px;min-height:0!important;padding:0!important;border-radius:15px;border:0;background:#3a4842;position:relative;flex:none;cursor:pointer}#x10 .x10tog button i{position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .18s}#x10 .x10tog button.on{background:var(--x6mint)}#x10 .x10tog button.on i{left:25px}'+
+    '#x10 .x10foot{display:flex;gap:8px;margin-top:12px}#x10 .x10b1,#x10 .x10b2{min-height:48px;border-radius:14px;font:inherit;font-weight:800;font-size:15px;cursor:pointer;padding:0 16px}#x10 .x10b1{flex:1;border:0;background:var(--x6mint);color:#06130D}#x10 .x10b2{border:1px solid var(--x6l);background:var(--x6c);color:inherit}#x10 .x10b2.del{color:var(--x6rose)}'+
+    '#x10 .x10note{display:flex;gap:10px;align-items:flex-start;background:#f4f6f5;color:#1a1f1c;border-radius:18px;padding:12px 14px;box-shadow:0 4px 18px rgba(0,0,0,.25)}#x10 .x10note .ic{width:34px;height:34px;border-radius:9px;background:#1d6b4a;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:900;flex:none}#x10 .x10note div{flex:1}#x10 .x10note b{display:block;font-size:14px}#x10 .x10note small{font-size:13px;color:#3c4741}#x10 .x10note>span{font-size:11.5px;color:#6b756f}';
+  document.head.appendChild(css);
+  (function wait(){ if(!pin()){ setTimeout(wait,1500); return; } var y=today().getFullYear(); load(y,false); if(today().getMonth()>=9)setTimeout(function(){ load(y+1,false); },4000); })();
 })();
 </script>
 </body>
