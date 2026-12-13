@@ -5,7 +5,7 @@
 // V74 (safer): the app page itself is fetched fresh first (up to 4 seconds), and the phone's copy is
 // used only if the internet is slow or off. Nothing here can ever leave the screen blank: if the phone's
 // storage does not answer within 2 seconds, the request simply goes to the internet.
-var C = 'ahavah-v78';
+var C = 'ahavah-v79';
 var FILES = ['./', './index.html', './details.html', './config.js', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
 
 function wait(ms, v) { return new Promise(function (res) { setTimeout(function () { res(v); }, ms); }); }
@@ -58,13 +58,19 @@ self.addEventListener('push', function (e) {
   var d = {};
   try { var j = e.data ? e.data.json() : {}; d = j.data || (j.notification ? { title: j.notification.title, body: j.notification.body } : j) || {}; } catch (x) { d = { body: e.data ? e.data.text() : '' }; }
   var title = d.title || 'Ahavah Tema', body = d.body || '';
-  e.waitUntil(self.registration.showNotification(title, { body: body, icon: './icon-192.png', badge: './icon-192.png', data: { url: d.url || './' }, tag: d.tag || 'ahavah-daily' }));
+  // V111: each alert keeps its own place (tag), so five things are five alerts, not one replacing another.
+  e.waitUntil(self.registration.showNotification(title, { body: body, icon: './icon-192.png', badge: './icon-192.png', data: { url: d.url || './' }, tag: d.tag || ('ahavah-' + Date.now()) }));
 });
+// V111: a tap goes straight to the thing: a register page opens as it is; an app page opens the app at that place.
 self.addEventListener('notificationclick', function (e) {
   e.notification.close();
   var url = (e.notification.data && e.notification.data.url) || './';
+  var mine = url.indexOf(self.registration.scope) === 0 || url.charAt(0) === '.' || url.charAt(0) === '?';
+  if (!mine) { e.waitUntil(self.clients.openWindow ? self.clients.openWindow(url) : Promise.resolve()); return; }
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (cs) {
-    for (var i = 0; i < cs.length; i++) { if ('focus' in cs[i]) { return cs[i].focus(); } }
+    for (var i = 0; i < cs.length; i++) {
+      if ('focus' in cs[i]) { cs[i].postMessage({ type: 'ahx-go', url: url }); return cs[i].focus(); }
+    }
     return self.clients.openWindow ? self.clients.openWindow(url) : null;
   }));
 });

@@ -53,6 +53,8 @@
   function vis(el){ if(!el||!el.getClientRects().length)return false; var c=getComputedStyle(el); return c.display!=='none'&&c.visibility!=='hidden'; }   // works for pinned (fixed) pop-ups too
   function clickBtn(root,re){ var b=[].filter.call(root.querySelectorAll('button'),function(x){ return vis(x)&&re.test((x.textContent||'').trim()); })[0]; if(b){ b.click(); return true; } return false; }
   function back(){
+    // 0. V111: the newer screens (plan, calendar, phone alerts and their pop-ups) say whether they took the back
+    try{ if(typeof window.AHX_BACK_EXTRA==='function'&&window.AHX_BACK_EXTRA())return true; }catch(e){}
     // 1. an open sheet or pop-up: its own Cancel / Close
     var inst=document.getElementById('ahxInst'); if(vis(inst)){ inst.remove(); return true; }
     var pk=[].filter.call(document.querySelectorAll('.ahx68'),vis).pop(); if(pk){ pk.style.display='none'; try{ document.activeElement.blur(); }catch(e){} return true; }
@@ -11129,14 +11131,13 @@ window.AHX=(function(){
     if(master())L=L.concat([
       F('Passwords and access','Each person: password, roles, what they see, their tasks','More','password access pin roles views who sees what permission',function(){ AHX_ACC.open(); },true),
       F('Who sees what','Roles and each person’s views','More › Passwords and access','views roles titles permission',function(){ AHX_WHO.open(); },!!window.AHX_WHO),
-      F('Links to share','The app, the report form, the details page, guest links','More','link share url',function(){ AHX_LINKS.open(); },!!window.AHX_LINKS),
+      F('Links to share','The app, the report form, the details page, My Ahavah year, guest links','More','link share url',function(){ AHX_LINKS.open(); },!!window.AHX_LINKS),
       F('Guest view links','Look-only links that end','More › Access, app and Sheet','guest link view only',function(){ AHX_GUESTS.open(); },!!window.AHX_GUESTS),
       F('Refresh for everyone','Work everything out again now','More','refresh rebuild latest',function(){ AHX.refresh(); },true),
       F('Print reports','Ministry, people, finance or everything','More','print pdf report',function(){ AHX.open(); },true),
       F('Name spellings','Join two spellings of one name','More › People and membership','names spelling correct duplicate',function(){ moreGo('names'); },true),
       F('Group guide','What each group does and who could join it','More › People and membership','group guide likes',function(){ moreGo('groupguide'); },true),
       F('“Update your details” page','The members’ own page: questions, open or closed','More › People and membership','details page link questions update',function(){ moreGo('detailslink'); },true),
-      F('My Ahavah year link','Open or close it, share it on WhatsApp','More','my year link recap score share phone',function(){ AHX110.my(); },!!window.AHX110),
       F('Form editor','Change the questions on the report form','More › Report form','form questions edit',function(){ moreGo('formeditor'); },true),
       F('Open the Google Sheet','The workbook itself','More › Access, app and Sheet','sheet google spreadsheet workbook',function(){ AHX.sheet(); },true),
       F('Make a copy for another branch','An empty copy of this workbook, ready to hand over','More › Access, app and Sheet','copy branch kit',function(){ AHX_KIT.open(); },!!window.AHX_KIT),
@@ -12682,7 +12683,7 @@ window.AHX=(function(){
   function flame(){
     var f=document.getElementById('ahx80fire'); if(!f||!window.AHX80)return '';
     var n=(String(f.textContent||'').match(/\d+/)||[''])[0], c=/full/.test(f.className)?'x6full':(/half/.test(f.className)?'x6half':(/none/.test(f.className)?'x6none':''));
-    return '<button type="button" class="x6circ x6fire '+c+'" onclick="AHX80.streak()" aria-label="App streak: '+e(n||0)+' days">🔥<b>'+e(n||'0')+'</b></button>';
+    return '<button type="button" class="x6circ x6fire '+c+'" onclick="AHX80.streak()" aria-label="App streak: '+e(n||0)+' days"><span class="x11f">🔥</span><b>'+e(n||'0')+'</b></button>';
   }
   function sprout(){
     var s=document.getElementById('ahx94'); if(!s||!window.AHX94)return '';
@@ -12793,7 +12794,7 @@ window.AHX=(function(){
       if(window.AHX108)C.push(bx('🎯','Our plan',planSub(),'AHX108.open()'));
       if(window.AHX110)C.push(bx('📅','Calendar',e(calSub()),'AHX110.cal()'));
       if(window.AHX108&&boss())C.push(bx('🗣','Review meeting','Plan against what was done','AHX108.review()'));
-      if(window.AHX110&&boss())C.push(bx('🗓','My Ahavah year link','Open, close, share','AHX110.my()'));
+      if(window.AHX_LINKS&&boss())C.push(bx('🔗','Links to share','The app, the form, My Ahavah year','AHX_LINKS.open()'));
       MIN_SECS.forEach(function(x){ var el=document.getElementById(x[0]); if(el&&String(el.textContent||'').trim())C.push(bx(x[1],x[2],'','AHX106.card(\''+x[0]+'\',\''+q(x[2])+'\')')); });
     }
     if(!C.length)return '';
@@ -12932,15 +12933,16 @@ window.AHX=(function(){
   }
 
   /* ---------------- More ---------------- */
-  var ICON=[[/finance|amount|money/i,'💵'],[/report|form editor/i,'📝'],[/print/i,'🖨'],[/password|access/i,'🔑'],[/who sees/i,'👁'],[/link/i,'🔗'],[/refresh|rebuild/i,'🔄'],[/back ?up/i,'💾'],[/sheet|copy/i,'📗'],
+  var ICON=[[/\bplan\b/i,'🎯'],[/calendar/i,'📅'],[/^guide/i,'📘'],[/phone alerts/i,'🔔'],[/finance|amount|money/i,'💵'],[/report|form editor/i,'📝'],[/print/i,'🖨'],[/password|access/i,'🔑'],[/who sees/i,'👁'],[/link/i,'🔗'],[/refresh|rebuild/i,'🔄'],[/back ?up/i,'💾'],[/sheet|copy/i,'📗'],
     [/consistent/i,'⭐'],[/first timer/i,'👋'],[/birthday/i,'🎂'],[/left or/i,'🧳'],[/could join|group/i,'🧩'],[/leader/i,'🧭'],[/name/i,'🔤'],[/follow|six|quiet/i,'☎'],[/figure|graph|ministry/i,'📊'],
     [/event|prep|remind/i,'📅'],[/alert/i,'🔔'],[/light|dark/i,'🌗'],[/streak|motivation/i,'🔥'],[/win/i,'🌱'],[/people|member|everyone/i,'👥'],[/to do/i,'✓'],[/details/i,'🪪']];
   function icon(t){ for(var i=0;i<ICON.length;i++)if(ICON[i][0].test(t))return ICON[i][1]; return '•'; }
   var ITEMS=[];
   var GROUPS=[
+    ['Plan and calendar',['Our plan','My plan','Calendar','Phone alerts']],
     ['Reports and money',['Finance report','Finance snapshot','Correct a finance amount','Print reports']],
     ['People',['People','Everyone','Members','First timers','First timers’ forms','Birthdays','Left or travelled','Could join','Consistent people','Name spellings','Group guide','“Update your details” page']],
-    ['Follow-up',['Follow-up','This week','Six weeks','Gone quiet','Follow-up history','Phone alerts']],
+    ['Follow-up',['Follow-up','This week','Six weeks','Gone quiet','Follow-up history']],
     ['Leaders and groups',['Groups and leaders','Leaders','Figures and graphs','Event prep lists','To do']],
     ['Access and sharing',['Passwords and access','Who sees what','Links to share','Guest view links']],
     ['App and Sheet',['Refresh for everyone','Refresh','Rebuild from RAW','Back up now','Open the Google Sheet','Make a copy for another branch','Light or dark','Form editor','Guide']]
@@ -13291,7 +13293,7 @@ window.AHX=(function(){
     if(!GL.length&&!isProg(a)&&!SG.length)h+='<div class="x6card"><div class="x6sub">No goals for '+e(SUB||a.name)+' in '+y+' yet.'+(a.can?' Add one below.':'')+'</div></div>';
     if(SG.length&&!isProg(a)){
       h+='<div class="x6grp">From '+(y-1)+' · use again?</div><div class="x6card" style="padding:4px 14px">'+SG.map(function(g){
-        return '<div class="x8sg"><span class="t"><b>'+e(g.title)+'</b><small>'+e(g.line)+(g.section&&!SUB?' · '+e(g.section):'')+'</small></span>'+(a.can?'<span class="x8sgb"><button type="button" class="x6mini x8use" onclick="AHX108.keep(\''+g.id+'\',this)">Keep</button><button type="button" class="x6mini" onclick="AHX108.sedit(\''+g.id+'\')">Edit</button><button type="button" class="x6mini" onclick="AHX108.sdrop(\''+g.id+'\',this)">Drop</button></span>':'')+'</div>'; }).join('')+'</div>'+
+        return '<div class="x8sg"><span class="t"><b>'+e(g.title)+'</b><small>'+e(g.line)+(g.section&&!SUB?' · '+e(g.section):'')+'</small>'+(g.hint?'<small class="x8hint">💡 '+e(g.hint.text)+'</small>':'')+'</span>'+(a.can?'<span class="x8sgb"><button type="button" class="x6mini x8use" onclick="AHX108.keep(\''+g.id+'\',this)">Keep</button><button type="button" class="x6mini" onclick="AHX108.sedit(\''+g.id+'\')">Edit</button><button type="button" class="x6mini" onclick="AHX108.sdrop(\''+g.id+'\',this)">Drop</button></span>':'')+'</div>'; }).join('')+'</div>'+
         (a.can?'<div class="x6sub" style="margin:0 4px 10px">Keep copies it as it was'+(D.boss?'':' and sends it to the President')+'. Edit lets you change the number first. Drop hides it.</div>':'');
     }
     if(a.can&&!isProg(a))h+='<button type="button" class="x8dash" onclick="AHX108.newGoal()">+ New goal for '+e(SUB||a.name)+'</button>';
@@ -13567,7 +13569,8 @@ window.AHX=(function(){
     keep:function(id,btn){ btn.disabled=true; btn.textContent='…'; call('suggestPlanV110',[D.year,id,true],null,D.boss?'Kept for '+D.year:'Kept and sent to the President'); },
     sdrop:function(id,btn){ btn.disabled=true; (D.areas||[]).forEach(function(a){ a.sugg=(a.sugg||[]).filter(function(x){ return x.id!==id; }); }); draw(); call('suggestPlanV110',[D.year,id,false],null,'Dropped'); },
     sedit:function(id){ var g=null; (D.areas||[]).forEach(function(a){ (a.sugg||[]).forEach(function(x){ if(x.id===id)g=x; }); }); if(!g)return;
-      G={area:AREA,year:D.year,step:2,touched:1,section:g.section||'',measure:g.measure==='say'&&!D.boss?'tick':g.measure,title:g.title,of:g.of,target:g.target,whose:g.whose||'Just me',owner:g.owner,from:g.id,
+      var H=g.hint&&g.hint.measure?g.hint:null;
+      G={area:AREA,year:D.year,step:2,touched:1,section:g.section||'',measure:H?H.measure:(g.measure==='say'&&!D.boss?'tick':g.measure),title:g.title,of:H?(H.of||g.of):g.of,target:H&&H.target!==''?H.target:g.target,whose:g.whose||'Just me',owner:g.owner,from:g.id,
          shares:String(g.shares||'').split(/[;\n]/).map(function(p){ var m=p.split('='); return m[0]&&m[0].trim()?{name:m[0].trim(),target:Number(m[1])||''}:null; }).filter(Boolean),
          steps:(g.steps||[]).map(function(t){ return {title:t.title,repeat:t.repeat||'Weekly',due:''}; })};
       VIEW='goal'; draw(); },
@@ -13592,6 +13595,7 @@ window.AHX=(function(){
     '#x8 .x8dec .x8pass{background:var(--x6mint);color:#0b1a12;border-color:var(--x6mint);font-weight:800}'+
     '#x8 .x8sg{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--x6l)}#x8 .x8sg:last-child{border-bottom:0}#x8 .x8sg .t{flex:1;min-width:0}#x8 .x8sg .t b{display:block;font-size:14px}#x8 .x8sg .t small{color:var(--x6m);font-size:12px}'+
     '#x8 .x8sgb{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;max-width:150px}#x8 .x8sgb .x6mini{min-height:30px;padding:0 9px}'+
+    '#x8 .x8hint{display:block;margin-top:4px;color:var(--x6gold)!important;font-weight:700;line-height:1.35}'+
     '#x8 .x8more{background:none;border:0;color:var(--x6sky);font:inherit;font-size:13px;font-weight:700;padding:8px 0 0;cursor:pointer}'+
     '#x8pr{display:none}@media print{html.x8printing body>*:not(#x8pr){display:none!important}html.x8printing #x8pr{display:block!important;color:#111;background:#fff;font-family:system-ui,Segoe UI,Roboto,sans-serif;padding:0 6mm}'+
     '#x8pr .pt{border-bottom:3px solid #1d6b4a;padding-bottom:8px;margin-bottom:6px}#x8pr .pt small{color:#1d6b4a;font-weight:800;letter-spacing:.08em;text-transform:uppercase}#x8pr h1{margin:2px 0;font-size:24pt}#x8pr .pt p{margin:0;color:#555;font-size:10pt}'+
@@ -14036,6 +14040,214 @@ window.AHX=(function(){
     '#x10 .x10note{display:flex;gap:10px;align-items:flex-start;background:#f4f6f5;color:#1a1f1c;border-radius:18px;padding:12px 14px;box-shadow:0 4px 18px rgba(0,0,0,.25)}#x10 .x10note .ic{width:34px;height:34px;border-radius:9px;background:#1d6b4a;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:900;flex:none}#x10 .x10note div{flex:1}#x10 .x10note b{display:block;font-size:14px}#x10 .x10note small{font-size:13px;color:#3c4741}#x10 .x10note>span{font-size:11.5px;color:#6b756f}';
   document.head.appendChild(css);
   (function wait(){ if(!pin()){ setTimeout(wait,1500); return; } var y=today().getFullYear(); load(y,false); if(today().getMonth()>=9)setTimeout(function(){ load(y+1,false); },4000); })();
+})();
+</script>
+<script>
+/* ===== V111 (13 Dec 2026): STRAIGHT TO THE THING, CALM MOTION =====
+ * 1. Tapping a phone alert opens the right place: a birthday opens WhatsApp with the birthday message,
+ *    follow-up opens Follow-up, prep opens To do, a plan step opens the plan, a programme its register page.
+ * 2. Phone alerts: until they are on, a small pop-up asks when the app opens (Not now = ask again next time).
+ * 3. The back gesture (and Android's back button) also closes the plan, the calendar, phone alerts and pop-ups.
+ * 4. My Ahavah year link lives in Links to share (President).
+ * 5. Calm motion: a flickering flame, a red line going round Needs you, twinkles on the Christmas card,
+ *    a short nudge on Call and Text, a sprout that droops when left alone, a soft pop on ticks.
+ *    Phones set to "reduce motion" get none of it.
+ * 6. Refresh: turning arrows and the seconds by the logo, instead of the bar.
+ * 7. The year recap: a Plan button always there, and after sharing.
+ */
+(function(){
+  function e(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
+  function pin(){ return (typeof PIN!=='undefined'&&PIN)?PIN:''; }
+  function raw(k){ try{ return localStorage.getItem(k); }catch(x){ return null; } }
+  function vis(el){ return !!(el&&el.getClientRects().length); }
+
+  /* ---------- 1. alerts open the right place ---------- */
+  function person(who){
+    var num='';
+    try{ if(typeof bdFind==='function'){ var b=bdFind(who); if(b)num=b.waNumber||(typeof waNumberOf==='function'?waNumberOf(b.contact):''); } }catch(x){}
+    try{ if(!num&&typeof phoneOf==='function'&&typeof waNumberOf==='function')num=waNumberOf(phoneOf({name:who})); }catch(x){}
+    return num;
+  }
+  function textSheet(who,kind,num){
+    var url=''; try{ url=(typeof waLink==='function')?waLink(num,kind,who):'https://wa.me/'+num; }catch(x){ url='https://wa.me/'+num; }
+    var w=window.open(url,'_blank','noopener'); if(w)return;   // straight to WhatsApp
+    var d=document.createElement('div'); d.id='x11ask'; d.className='x11ask';
+    d.innerHTML='<div class="x11card"><div class="x11ic">'+(kind==='birthday'?'🎂':'💬')+'</div><b>'+(kind==='birthday'?'It’s '+e(who)+'’s birthday':'Text '+e(who))+'</b>'+
+      '<p>'+(kind==='birthday'?'Send the birthday message on WhatsApp. You can change the words before sending.':'Open WhatsApp with a message ready.')+'</p>'+
+      '<a class="x11go" href="'+e(url)+'" target="_blank" rel="noopener" onclick="setTimeout(function(){var x=document.getElementById(\'x11ask\');if(x)x.remove();},300)">Open WhatsApp</a>'+
+      '<button type="button" class="x11later" onclick="this.closest(\'.x11ask\').remove()">Not now</button></div>';
+    document.body.appendChild(d);
+  }
+  function go(q){
+    var p={}; String(q||'').replace(/^[^?]*\?/,'').split('&').forEach(function(kv){ var m=kv.split('='); if(m[0])p[decodeURIComponent(m[0])]=decodeURIComponent((m[1]||'').replace(/\+/g,' ')); });
+    if(!p.go)return;
+    var tries=0;
+    (function run(){
+      if(!pin()||typeof window.showView!=='function'){ if(++tries<60)setTimeout(run,500); return; }
+      try{
+        if(p.go==='text'&&p.who){ var n=person(p.who); if(n)textSheet(p.who,p.k||'hello',n); else { showView('bdays'); } }
+        else if(p.go==='followup')showView('followup');
+        else if(p.go==='todo')showView('checks');
+        else if(p.go==='plan'&&window.AHX108)AHX108.open();
+        else if(p.go==='cal'&&window.AHX110)AHX110.cal();
+      }catch(x){}
+    })();
+    try{ if(/[?&]go=/.test(location.search))history.replaceState(null,'',location.pathname); }catch(x){}
+  }
+  go(location.search);
+  try{ navigator.serviceWorker&&navigator.serviceWorker.addEventListener('message',function(ev){ if(ev.data&&ev.data.type==='ahx-go')go(ev.data.url); }); }catch(x){}
+
+  /* ---------- 2. the phone alerts pop-up ---------- */
+  function ask(){
+    if(document.getElementById('x11push'))return;
+    var X=window.AHX109||{}, ios=X.isIOS&&X.isIOS(), home=!X.standalone||X.standalone();
+    var d=document.createElement('div'); d.id='x11push'; d.className='x11ask';
+    d.innerHTML='<div class="x11card"><div class="x11ic bell">🔔</div><b>Turn on phone alerts</b>'+
+      '<p>One short message in the morning when something needs you: a birthday to wish, people to follow up, your tasks, a camp to register for. Tap it and you are taken straight there.</p>'+
+      (ios&&!home?'<p class="x11tip">On iPhone: tap Share, then “Add to Home Screen”, and open the app from there. Then turn alerts on.</p>':'<button type="button" class="x11go" onclick="AHX111.pushOn(this)">Turn on</button>')+
+      '<button type="button" class="x11later" onclick="AHX111.pushLater()">Not now</button></div>';
+    document.body.appendChild(d);
+  }
+  function maybeAsk(){
+    try{
+      if(!pin()||!window.AHX110||!AHX110.pushWanted||sessionStorage.getItem('x11pushLater'))return;
+      if(document.getElementById('x8')&&document.getElementById('x8').classList.contains('on'))return;
+      if(AHX110.pushWanted())ask();
+    }catch(x){}
+  }
+  (function wait(n){ if(!pin()||!window.AHX109){ if(n<40)setTimeout(function(){ wait(n+1); },1500); return; } setTimeout(maybeAsk,2500); })(0);
+
+  /* ---------- 3. back ---------- */
+  window.AHX_BACK_EXTRA=function(){
+    var a=document.getElementById('x11ask'); if(a){ a.remove(); return true; }
+    var p=document.getElementById('x11push'); if(p){ AHX111.pushLater(); return true; }
+    var sh=document.getElementById('ahx94sheet'); if(vis(sh)){ sh.remove(); return true; }
+    var x10=document.getElementById('x10'); if(x10&&x10.classList.contains('on')&&window.AHX110){ AHX110.back(); return true; }
+    var x8=document.getElementById('x8'); if(x8&&x8.classList.contains('on')&&window.AHX108){ AHX108.back(); return true; }
+    var pr=document.getElementById('x11plan'); if(pr){ pr.remove(); return true; }
+    return false;
+  };
+
+  /* ---------- 4. My Ahavah year in Links to share ---------- */
+  function yearCard(){
+    var X=window.AHX109, cu=X&&X.cu?X.cu():null, my=cu&&cu.myYear; if(!my||!my.url)return '';
+    var on=my.on, u=my.url, msg='Check your Ahavah year 🎉 Type your name and the phone number we have for you: '+u;
+    return '<div class="ahx-card" id="x11my"><b>My Ahavah year</b><p class="ahx-muted" style="margin:4px 0 10px">Everyone types their name and phone number and sees only their own year: how often they came, who they brought, their streak. '+(on?'The link is <b>open</b>.':'The link is <b>closed</b>: open it when you want people to look.')+'</p>'+
+      '<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="ahx-btn sm'+(on?' sec':'')+'" onclick="AHX109.myYear('+(!on)+');setTimeout(AHX111.year,1600)">'+(on?'Close the link':'Open the link')+'</button>'+
+      (on?'<button type="button" class="ahx-btn sec sm" onclick="AHX111.shareYear()">Share with a message</button><button type="button" class="ahx-btn sec sm" onclick="AHX109.copy(\''+u.replace(/'/g,"\\'")+'\')">Copy</button>':'')+'</div>'+
+      '<textarea id="x11myM" style="width:100%;margin-top:8px;min-height:70px;box-sizing:border-box'+(on?'':';display:none')+'">'+e(msg)+'</textarea></div>';
+  }
+  function putYear(){
+    var el=document.getElementById('ahxIn'); if(!el||!el.querySelector('.ahx-card'))return false;
+    var old=document.getElementById('x11my'), h=yearCard(); if(!h){ if(old)old.remove(); return true; }
+    if(old)old.outerHTML=h; else { var cards=el.querySelectorAll('.ahx-card'); cards[cards.length-1].insertAdjacentHTML('beforebegin',h); }
+    return true;
+  }
+  if(window.AHX_LINKS&&AHX_LINKS.open){
+    var oOpen=AHX_LINKS.open;
+    AHX_LINKS.open=function(){ var r=oOpen.apply(this,arguments); var n=0; (function t(){ if(putYear()||++n>40)return; setTimeout(t,400); })(); return r; };
+  }
+
+  /* ---------- 5. calm motion ---------- */
+  var LAST_SPROUT='x11sprout';
+  if(window.AHX94&&AHX94.open){ var oS=AHX94.open; AHX94.open=function(){ try{ localStorage.setItem(LAST_SPROUT,String(Date.now())); }catch(x){} document.documentElement.classList.remove('x11wilt'); return oS.apply(this,arguments); }; }
+  function wilt(){   // drooping: not opened for 7 days
+    var t=Number(raw(LAST_SPROUT)||0); if(!t){ try{ localStorage.setItem(LAST_SPROUT,String(Date.now())); }catch(x){} return; }
+    document.documentElement.classList.toggle('x11wilt',Date.now()-t>7*864e5);
+  }
+  setTimeout(wilt,3000); setInterval(wilt,3600e3);
+  // a short nudge on Call and Text when Follow-up opens
+  if(typeof window.showView==='function'){
+    var oSV=window.showView;
+    window.showView=function(n){ var r=oSV.apply(this,arguments); if(n==='followup'){ document.documentElement.classList.remove('x11nudge'); setTimeout(function(){ document.documentElement.classList.add('x11nudge'); setTimeout(function(){ document.documentElement.classList.remove('x11nudge'); },3200); },400); } return r; };
+  }
+
+  /* ---------- 6. refresh: turning arrows and seconds by the logo ---------- */
+  var RF={on:false,at:0,t:null};
+  function pill(){ var lg=document.querySelector('#ahx106 .x6logo'); if(!lg)return null; var p=lg.querySelector('.x11rf'); if(!p){ p=document.createElement('span'); p.className='x11rf'; lg.appendChild(p); } return p; }
+  var ARROWS='<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.3-4.9L4 8"/><path d="M4 3v5h5"/><path d="M4 13a8 8 0 0 0 14.3 4.9L20 16"/><path d="M20 21v-5h-5"/></svg>';
+  function paintRf(){
+    var p=pill(); if(!p)return;
+    if(RF.on){ p.className='x11rf on'; p.innerHTML='<i>'+ARROWS+'</i>'+Math.floor((Date.now()-RF.at)/1000)+'s'; }
+    else if(RF.done&&Date.now()-RF.done<3000){ p.className='x11rf on ok'; p.innerHTML='✓'; }
+    else p.className='x11rf';
+  }
+  window.addEventListener('ahx-refresh',function(ev){
+    if(ev.detail==='start'){ RF.on=true; RF.at=Date.now(); clearInterval(RF.t); RF.t=setInterval(paintRf,1000); }
+    else { RF.on=false; if(ev.detail==='done')RF.done=Date.now(); setTimeout(function(){ clearInterval(RF.t); paintRf(); },3100); }
+    paintRf();
+  });
+
+  /* ---------- 7. the recap: Plan is always there, and after sharing ---------- */
+  function planYear(){ try{ var S=AHX108.summary(); if(S&&S.planYear)return S.planYear; }catch(x){} var d=new Date(); return d.getMonth()>=9?d.getFullYear()+1:d.getFullYear(); }
+  function goPlan(){ try{ var o=document.getElementById('ahx97'); if(o)o.remove(); }catch(x){} var p=document.getElementById('x11plan'); if(p)p.remove(); if(window.AHX108)AHX108.open(); }
+  new MutationObserver(function(){
+    var r=document.getElementById('ahx97'); if(!r||r.querySelector('.x11planpill')||!window.AHX108)return;
+    var b=document.createElement('button'); b.type='button'; b.className='x11planpill'; b.innerHTML='🎯 Plan '+planYear(); b.onclick=goPlan; r.appendChild(b);
+  }).observe(document.body,{childList:true});
+  if(navigator.share){
+    var oShare=navigator.share.bind(navigator);
+    try{ navigator.share=function(d){ var inRecap=!!document.getElementById('ahx97'); return oShare(d).then(function(v){ if(inRecap)afterShare(); return v; }); }; }catch(x){}
+  }
+  function afterShare(){
+    if(!window.AHX108||document.getElementById('x11plan'))return;
+    var d=document.createElement('div'); d.id='x11plan'; d.className='x11ask';
+    d.innerHTML='<div class="x11card"><div class="x11ic">🎯</div><b>Shared. Now, '+planYear()+'?</b><p>What you didn’t reach this year is where next year starts. Set your goals while it is fresh.</p>'+
+      '<button type="button" class="x11go" onclick="AHX111.plan()">Plan '+planYear()+'</button><button type="button" class="x11later" onclick="this.closest(\'.x11ask\').remove()">Later</button></div>';
+    document.body.appendChild(d);
+  }
+
+  window.AHX111={
+    pushOn:function(btn){ var X=window.AHX109; var p=document.getElementById('x11push'); if(p)p.remove(); if(X&&X.push)X.push(btn); },
+    pushLater:function(){ try{ sessionStorage.setItem('x11pushLater','1'); }catch(x){} var p=document.getElementById('x11push'); if(p)p.remove(); },
+    year:putYear,
+    shareYear:function(){ var t=(document.getElementById('x11myM')||{}).value||''; try{ if(navigator.share){ navigator.share({text:t}).catch(function(){}); return; } }catch(x){} try{ navigator.clipboard.writeText(t).then(function(){ alert('Message copied. Paste it into WhatsApp.'); }); }catch(x){ prompt('Copy this message',t); } },
+    plan:goPlan, go:go
+  };
+
+  var css=document.createElement('style');
+  css.textContent=
+    /* pop-ups */
+    '.x11ask{position:fixed;inset:0;z-index:2147480500;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center;padding:16px;animation:x11fade .2s ease-out}'+
+    '.x11card{width:100%;max-width:440px;background:var(--card,#17211C);color:var(--text,#EEF4F0);border:1px solid var(--line,rgba(127,127,127,.2));border-radius:24px;padding:22px 20px calc(env(safe-area-inset-bottom,0px) + 16px);text-align:center;animation:x11up .28s cubic-bezier(.2,.9,.3,1.2)}'+
+    '.x11card b{display:block;font-size:19px;font-weight:850;margin:6px 0 6px}.x11card p{margin:0 0 14px;font-size:14px;line-height:1.45;color:var(--muted,#9DB0A5)}.x11card .x11tip{color:var(--text,#EEF4F0);font-weight:700}'+
+    '.x11ic{font-size:38px;line-height:1}.x11ic.bell{display:inline-block;transform-origin:50% 10%;animation:x11ring 2.4s ease-in-out .4s 2}'+
+    '.x11go{display:flex;align-items:center;justify-content:center;width:100%;min-height:50px;border:0;border-radius:16px;background:var(--mint,#5FD3A0);color:#06130D;font:inherit;font-weight:850;font-size:16px;text-decoration:none;cursor:pointer}'+
+    '.x11later{display:block;width:100%;margin-top:8px;min-height:44px;border:0;background:none;color:var(--muted,#9DB0A5);font:inherit;font-weight:700;font-size:14.5px;cursor:pointer}'+
+    '@keyframes x11fade{from{opacity:0}}@keyframes x11up{from{transform:translateY(40px);opacity:0}}'+
+    '@keyframes x11ring{0%,60%,100%{transform:rotate(0)}10%{transform:rotate(14deg)}20%{transform:rotate(-12deg)}30%{transform:rotate(8deg)}40%{transform:rotate(-5deg)}}'+
+    /* refresh pill by the logo */
+    '.x11rf{display:none;position:absolute;left:calc(100% + 8px);top:50%;transform:translateY(-50%);align-items:center;gap:5px;white-space:nowrap;padding:5px 10px 5px 7px;border-radius:999px;background:rgba(95,211,160,.14);color:var(--mint,#5FD3A0);font:800 13px/1 system-ui,sans-serif;font-variant-numeric:tabular-nums}'+
+    '.x11rf.on{display:inline-flex}.x11rf i{display:flex;animation:x11spin 1.1s linear infinite}.x11rf.ok{padding:5px 9px;font-size:14px}'+
+    '#x6rf.busy,.x6rf.busy{display:none!important}'+
+    '@keyframes x11spin{to{transform:rotate(360deg)}}'+
+    /* recap plan pill */
+    '.x11planpill{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 18px);z-index:2147480400;border:0;border-radius:999px;padding:11px 20px;background:rgba(255,255,255,.92);color:#0b1a12;font:850 14.5px/1 system-ui,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.3);cursor:pointer}'+
+    '@media (prefers-reduced-motion:no-preference){'+
+      /* flame: a soft flicker */
+      '.x6fire{animation:x11glow 3.2s ease-in-out infinite}'+
+      '.x11f{display:inline-block;transform-origin:50% 90%;animation:x11flick 1.9s ease-in-out infinite}'+
+      '@keyframes x11flick{0%,100%{transform:scale(1,1) rotate(0)}25%{transform:scale(.96,1.07) rotate(-3deg)}50%{transform:scale(1.03,.95) rotate(2deg)}75%{transform:scale(.98,1.05) rotate(-1deg)}}'+
+      '@keyframes x11glow{0%,100%{box-shadow:0 0 0 0 rgba(255,140,40,0)}50%{box-shadow:0 0 14px 1px rgba(255,140,40,.35)}}'+
+      /* Needs you: a red line going round */
+      '@property --x11a{syntax:"<angle>";initial-value:0deg;inherits:false}'+
+      '.x6need{border:1.5px solid transparent!important;background:linear-gradient(var(--card,#17211C),var(--card,#17211C)) padding-box,conic-gradient(from var(--x11a),rgba(229,72,77,.18) 0deg,rgba(229,72,77,.18) 250deg,#E5484D 320deg,rgba(229,72,77,.18) 360deg) border-box!important;animation:x11round 7s linear infinite}'+
+      '@keyframes x11round{to{--x11a:360deg}}'+
+      /* Christmas card: twinkles drifting down */
+      '.x6brk{position:relative;overflow:hidden}.x6brk::after{content:"";position:absolute;inset:-60px 0 0 0;pointer-events:none;opacity:.55;'+
+        'background-image:radial-gradient(2px 2px at 12% 20%,#fff 50%,transparent 51%),radial-gradient(1.5px 1.5px at 30% 60%,#ffe9a8 50%,transparent 51%),radial-gradient(2px 2px at 52% 35%,#fff 50%,transparent 51%),radial-gradient(1.5px 1.5px at 70% 75%,#fff 50%,transparent 51%),radial-gradient(2px 2px at 86% 15%,#ffe9a8 50%,transparent 51%),radial-gradient(1.5px 1.5px at 94% 55%,#fff 50%,transparent 51%);'+
+        'background-size:100% 60px;animation:x11snow 9s linear infinite}'+
+      '@keyframes x11snow{to{transform:translateY(60px)}}'+
+      /* Follow-up: Call and Text nudge twice */
+      '.x11nudge .ahx5-wa,.x11nudge a[href^="tel:"].actbtn,.x11nudge #pCall{animation:x11nud 1.4s ease-in-out 2}'+
+      '@keyframes x11nud{0%,100%{transform:scale(1)}40%{transform:scale(1.08);box-shadow:0 0 0 6px rgba(95,211,160,.18)}}'+
+      /* to do: a soft pop when ticked */
+      '.x6ck.on,.ahx-tick.on,input[type=checkbox]:checked{animation:x11pop .32s ease-out}'+
+      '@keyframes x11pop{50%{transform:scale(1.18)}}'+
+    '}'+
+    /* the sprout droops when it has been left alone for a week */
+    '.x11wilt #ahx106 .x6circ[aria-label="Your wins"]{filter:grayscale(.85) brightness(.85);transform:rotate(-14deg);transition:transform .6s,filter .6s}';
+  document.head.appendChild(css);
 })();
 </script>
 </body>
