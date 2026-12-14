@@ -13870,11 +13870,6 @@ window.AHX=(function(){
       h+='<div class="x10next"><small>NEXT · '+e(whenTxt(up.days)).toUpperCase()+'</small><b>'+e(it.name)+'</b><span>'+e(nice(iso(up.d)))+(ev.to&&ev.to!==ev.from?' to '+e(nice(ev.to)):'')+' · '+e(tag(it))+'</span>'+
         (ev.link?'<a class="x10reg" target="_blank" rel="noopener" href="'+e(ev.link)+'">Register</a>':'')+'</div>';
     }
-    // V112: the CYI programmes coming up, each with Register, before the month grid
-    var CU=[], seen={}; [VY,VY+1].forEach(function(yy){ get(yy); }); (function(){ var t=today(); for(var i=0;i<400&&CU.length<10;i++){ var d=new Date(t.getTime()+i*864e5); dayItems(d).forEach(function(it){ if(it.kind!=='ev')return; var k=it.ev.name; if(seen[k])return; if(!it.first&&i>0)return; seen[k]=1; CU.push({d:d,days:i,ev:it.ev}); }); } })();
-    if(CU.length){ h+='<div class="x6grp">Coming up</div><div class="x6card" style="padding:2px 14px;margin-bottom:12px">'+CU.map(function(u){ var ev=u.ev;
-      return '<div class="x10row"><em class="d-ev'+(ev.noMeet?' nm':'')+'"></em><span class="t"><b>'+e(ev.name)+'</b><small>'+e(nice(ev.from))+(ev.to&&ev.to!==ev.from?' to '+e(nice(ev.to)):'')+' · '+e(whenTxt(u.days))+(ev.noMeet?' · no Ahavah':'')+'</small></span>'+
-        (ev.link?'<a class="x10reg sm" target="_blank" rel="noopener" href="'+e(ev.link)+'">Register</a>':'')+(c.can?'<button type="button" class="x6mini" onclick="AHX110.edit('+ev.row+')">Change</button>':'')+'</div>'; }).join('')+'</div>'; }
     h+='<div class="x10mon"><button type="button" aria-label="Last month" onclick="AHX110.mon(-1)">‹</button><b>'+MON[VM]+' '+VY+'</b><button type="button" aria-label="Next month" onclick="AHX110.mon(1)">›</button></div>';
     h+='<div class="x10grid">'+DAY.map(function(d,i){ return '<i class="'+(i===6?'sat':'')+'">'+d.slice(0,1)+'</i>'; }).join('');
     var f=new Date(VY,VM,1,12), n=new Date(VY,VM+1,0).getDate(), t=iso(today());
@@ -13953,6 +13948,12 @@ window.AHX=(function(){
     if(X.isIOS&&X.isIOS()&&X.standalone&&!X.standalone())h+='<div class="x6card"><div class="x6sub">On iPhone, alerts work only when the app is on your Home Screen: tap Share, then “Add to Home Screen”, and open it from there.</div></div>';
     else if('Notification' in window&&Notification.permission==='denied')h+='<div class="x6card"><div class="x6sub">This phone has blocked alerts for the app. Allow them in your phone’s settings (site settings › Notifications), then come back here.</div></div>';
     if(on)h+='<button type="button" class="x10dash" onclick="AHX110.test(this)">🔔 Send a test alert to my phones</button>';
+    var BM=(window.AHX111&&AHX111.badgeMode)?AHX111.badgeMode():'needs';
+    h+='<div class="x6grp">Number on the app icon</div><div class="x6card">'+
+      [['needs','Everything in Needs you','The same number as Needs you on Home.'],['alerts','Only today’s phone alerts','How many alerts came this morning. It clears when you open the app.'],['off','No number','The icon stays plain.']].map(function(o){
+        return '<button type="button" class="x10opt'+(BM===o[0]?' on':'')+'" onclick="AHX111.setBadgeMode(\''+o[0]+'\');AHX110.redraw()"><i></i><span><b>'+o[1]+'</b><small>'+o[2]+'</small></span></button>'; }).join('')+
+      '<button type="button" class="x10dash" style="margin-top:8px" onclick="AHX111.testBadge(this)">Show the number now</button>'+
+      '<div class="x6sub" style="margin-top:6px">This phone only. The number shows when the app is on your Home Screen and alerts are allowed (iPhone: iOS 16.4 or newer).</div></div>';
     h+='<div class="x6grp">What it looks like</div><div class="x10note"><div class="ic">A</div><div><b>Good morning 👋</b><small>2 things today: call Ama; Camp Discovered: registration closes in 5 days.</small></div><span>7:00</span></div>'+
       '<div class="x6sub" style="margin:6px 4px 0">It comes in your phone’s notification area like any message. Tap it to open the app. Nothing comes on days with nothing for you.</div>';
     if(PCFG&&PCFG.boss)h+='<div class="x6grp">Morning time (for everyone)</div><div class="x6card"><select class="x10in" onchange="AHX110.hour(this.value)">'+[5,6,7,8,9,10,12,17,18].map(function(hh){ return '<option value="'+hh+'"'+(hh===PCFG.hour?' selected':'')+'>'+(hh<12?hh+':00 am':(hh===12?'12:00 noon':(hh-12)+':00 pm'))+'</option>'; }).join('')+'</select><div class="x6sub" style="margin-top:6px">Alerts go out around this hour each day (Google may send them up to an hour later).</div></div>';
@@ -14042,6 +14043,8 @@ window.AHX=(function(){
     '#x10 .x10two{display:grid;grid-template-columns:1fr 1fr;gap:8px}'+
     '#x10 .x10tog{display:flex;align-items:center;gap:12px;margin:4px 0 12px}#x10 .x10tog span{flex:1}#x10 .x10tog b{display:block;font-size:14.5px}#x10 .x10tog small{color:var(--x6m);font-size:12.5px}#x10 .x10tog.big{margin:0}#x10 .x10tog.big b{font-size:16px}'+
     '#x10 .x10tog button{width:52px;height:30px;min-height:0!important;padding:0!important;border-radius:15px;border:0;background:#3a4842;position:relative;flex:none;cursor:pointer}#x10 .x10tog button i{position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .18s}#x10 .x10tog button.on{background:var(--x6mint)}#x10 .x10tog button.on i{left:25px}'+
+    '#x10 .x10opt{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--x6l);padding:11px 0;color:inherit;font:inherit;cursor:pointer}#x10 .x10opt:last-of-type{border-bottom:0}'+
+    '#x10 .x10opt i{width:20px;height:20px;border-radius:50%;border:2px solid var(--x6m);flex:none;box-sizing:border-box}#x10 .x10opt.on i{border:6px solid var(--x6mint)}#x10 .x10opt b{display:block;font-size:14.5px}#x10 .x10opt small{color:var(--x6m);font-size:12.5px}'+
     '#x10 .x10foot{display:flex;gap:8px;margin-top:12px}#x10 .x10b1,#x10 .x10b2{min-height:48px;border-radius:14px;font:inherit;font-weight:800;font-size:15px;cursor:pointer;padding:0 16px}#x10 .x10b1{flex:1;border:0;background:var(--x6mint);color:#06130D}#x10 .x10b2{border:1px solid var(--x6l);background:var(--x6c);color:inherit}#x10 .x10b2.del{color:var(--x6rose)}'+
     '#x10 .x10note{display:flex;gap:10px;align-items:flex-start;background:#f4f6f5;color:#1a1f1c;border-radius:18px;padding:12px 14px;box-shadow:0 4px 18px rgba(0,0,0,.25)}#x10 .x10note .ic{width:34px;height:34px;border-radius:9px;background:#1d6b4a;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:900;flex:none}#x10 .x10note div{flex:1}#x10 .x10note b{display:block;font-size:14px}#x10 .x10note small{font-size:13px;color:#3c4741}#x10 .x10note>span{font-size:11.5px;color:#6b756f}';
   document.head.appendChild(css);
@@ -14248,16 +14251,23 @@ window.AHX=(function(){
   // turn off the keyboard strip on every name box as it appears
   new MutationObserver(function(){ document.querySelectorAll('input[list]').forEach(function(i){ i.setAttribute('data-x11list',i.getAttribute('list')); i.removeAttribute('list'); i.setAttribute('autocomplete','off'); i.setAttribute('readonly','readonly'); i.addEventListener('click',function(){ pickOpen(i); }); }); }).observe(document.body,{childList:true,subtree:true});
 
-  /* ---------- 9. V112: a number on the app icon (what needs you) ---------- */
+  /* ---------- 9. V112b: a number on the app icon; each phone chooses what it counts ----------
+   * needs  = everything in Needs you (set while the app is open)
+   * alerts = this morning's phone alerts (set by the alert itself; cleared when the app is opened)
+   * off    = no number. The choice is also kept where the alert helper (sw.js) can read it. */
+  var BK='x11badge';
+  function bMode(){ var m=raw(BK); return m==='alerts'||m==='off'?m:'needs'; }
+  function bTell(){ try{ caches.open('ahx-pref').then(function(c){ c.put('/badge-mode',new Response(bMode())); }); }catch(x){} }
+  function needsCount(){ var el=document.querySelector('#ahx106 .x6need .x6red'); return el?Number((el.textContent.match(/\d+/)||['0'])[0]):0; }
+  function bSet(n){ try{ if(!('setAppBadge' in navigator))return Promise.reject(new Error('none')); return n>0?navigator.setAppBadge(n):navigator.clearAppBadge(); }catch(x){ return Promise.reject(x); } }
   function badge(){
-    try{
-      if(!('setAppBadge' in navigator))return;
-      var el=document.querySelector('#ahx106 .x6need .x6red'), n=el?Number((el.textContent.match(/\d+/)||['0'])[0]):0;
-      if(!document.querySelector('#ahx106'))return;
-      if(n>0)navigator.setAppBadge(n).catch(function(){}); else navigator.clearAppBadge().catch(function(){});
-    }catch(x){}
+    var m=bMode();
+    if(m==='off'){ bSet(0).catch(function(){}); return; }
+    if(m==='alerts'){ if(!document.hidden)bSet(0).catch(function(){}); return; }
+    if(!document.querySelector('#ahx106'))return;
+    bSet(needsCount()).catch(function(){});
   }
-  setInterval(badge,20000); setTimeout(badge,6000);
+  bTell(); setInterval(badge,20000); setTimeout(badge,6000);
   document.addEventListener('visibilitychange',function(){ if(!document.hidden)setTimeout(badge,1500); });
 
   window.AHX111={
@@ -14265,7 +14275,16 @@ window.AHX=(function(){
     pushLater:function(){ try{ sessionStorage.setItem('x11pushLater','1'); }catch(x){} var p=document.getElementById('x11push'); if(p)p.remove(); },
     year:putYear,
     shareYear:function(){ var t=(document.getElementById('x11myM')||{}).value||''; try{ if(navigator.share){ navigator.share({text:t}).catch(function(){}); return; } }catch(x){} try{ navigator.clipboard.writeText(t).then(function(){ alert('Message copied. Paste it into WhatsApp.'); }); }catch(x){ prompt('Copy this message',t); } },
-    plan:goPlan, go:go
+    plan:goPlan, go:go,
+    badgeMode:bMode,
+    setBadgeMode:function(m){ try{ localStorage.setItem(BK,m); }catch(x){} bTell(); badge(); },
+    testBadge:function(btn){
+      var m=bMode(), n=m==='needs'?(needsCount()||1):3;
+      if(m==='off'){ alert('The number is switched off. Choose one of the other two first.'); return; }
+      if(!('setAppBadge' in navigator)){ alert('This phone or browser cannot show a number on the app icon. On iPhone it needs iOS 16.4 or newer, the app opened from the Home Screen, and alerts allowed.'); return; }
+      if(('Notification' in window)&&Notification.permission!=='granted'){ alert('Allow alerts for the app first (turn on Phone alerts above). The phone shows the number only then.'); return; }
+      bSet(n).then(function(){ alert('Done: the app icon now shows '+n+'. Go to your Home Screen to see it.'+(m==='alerts'?' (A test number; it clears when you come back.)':'')); }).catch(function(e){ alert('The phone refused the number: '+(e&&e.message||e)); });
+    }
   };
 
   var css=document.createElement('style');

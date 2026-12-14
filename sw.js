@@ -5,7 +5,7 @@
 // V74 (safer): the app page itself is fetched fresh first (up to 4 seconds), and the phone's copy is
 // used only if the internet is slow or off. Nothing here can ever leave the screen blank: if the phone's
 // storage does not answer within 2 seconds, the request simply goes to the internet.
-var C = 'ahavah-v80';
+var C = 'ahavah-v81';
 var FILES = ['./', './index.html', './details.html', './config.js', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
 
 function wait(ms, v) { return new Promise(function (res) { setTimeout(function () { res(v); }, ms); }); }
@@ -22,7 +22,7 @@ self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(C).then(function (c) { return c.addAll(FILES); }).catch(function () {}));
 });
 self.addEventListener('activate', function (e) {
-  e.waitUntil(caches.keys().then(function (ks) { return Promise.all(ks.filter(function (k) { return k !== C; }).map(function (k) { return caches.delete(k); })); })
+  e.waitUntil(caches.keys().then(function (ks) { return Promise.all(ks.filter(function (k) { return k !== C && k !== 'ahx-pref'; }).map(function (k) { return caches.delete(k); })); })
     .catch(function () {}).then(function () { return self.clients.claim(); }));
 });
 self.addEventListener('fetch', function (e) {
@@ -60,7 +60,10 @@ self.addEventListener('push', function (e) {
   var title = d.title || 'Ahavah Tema', body = d.body || '';
   // V111: each alert keeps its own place (tag), so five things are five alerts, not one replacing another.
   // V112: the number on the app icon (how many things today), where the phone allows it
-  try { if (d.badge && self.navigator && self.navigator.setAppBadge) self.navigator.setAppBadge(Number(d.badge) || 1); } catch (x) {}
+  // V112b: unless this phone chose "No number", the alert sets the number (in "Needs you" mode the app corrects it when opened)
+  var badgeP = caches.open('ahx-pref').then(function (c) { return c.match('/badge-mode'); }).then(function (r) { return r ? r.text() : 'needs'; }).catch(function () { return 'needs'; })
+    .then(function (m) { if (m !== 'off' && d.badge && self.navigator && self.navigator.setAppBadge) return self.navigator.setAppBadge(Number(d.badge) || 1); }).catch(function () {});
+  e.waitUntil(badgeP);
   e.waitUntil(self.registration.showNotification(title, { body: body, icon: './icon-192.png', badge: './icon-192.png', data: { url: d.url || './' }, tag: d.tag || ('ahavah-' + Date.now()) }));
 });
 // V111: a tap goes straight to the thing: a register page opens as it is; an app page opens the app at that place.
