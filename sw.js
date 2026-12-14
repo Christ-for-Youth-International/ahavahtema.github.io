@@ -5,7 +5,7 @@
 // V74 (safer): the app page itself is fetched fresh first (up to 4 seconds), and the phone's copy is
 // used only if the internet is slow or off. Nothing here can ever leave the screen blank: if the phone's
 // storage does not answer within 2 seconds, the request simply goes to the internet.
-var C = 'ahavah-v81';
+var C = 'ahavah-v82';
 var FILES = ['./', './index.html', './details.html', './config.js', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
 
 function wait(ms, v) { return new Promise(function (res) { setTimeout(function () { res(v); }, ms); }); }
@@ -61,8 +61,16 @@ self.addEventListener('push', function (e) {
   // V111: each alert keeps its own place (tag), so five things are five alerts, not one replacing another.
   // V112: the number on the app icon (how many things today), where the phone allows it
   // V112b: unless this phone chose "No number", the alert sets the number (in "Needs you" mode the app corrects it when opened)
-  var badgeP = caches.open('ahx-pref').then(function (c) { return c.match('/badge-mode'); }).then(function (r) { return r ? r.text() : 'needs'; }).catch(function () { return 'needs'; })
-    .then(function (m) { if (m !== 'off' && d.badge && self.navigator && self.navigator.setAppBadge) return self.navigator.setAppBadge(Number(d.badge) || 1); }).catch(function () {});
+  // V112c: "alerts" (the default): each alert adds 1 to the number until the app is opened. "needs": the day's count. "off": none.
+  var badgeP = caches.open('ahx-pref').then(function (c) {
+    return c.match('/badge-mode').then(function (r) { return r ? r.text() : 'alerts'; }).then(function (m) {
+      if (m === 'off' || !(self.navigator && self.navigator.setAppBadge)) return;
+      if (m === 'needs') return self.navigator.setAppBadge(Number(d.badge) || 1);
+      return c.match('/badge-count').then(function (r) { return r ? r.text() : '0'; }).then(function (t) {
+        var n = (Number(t) || 0) + 1; return c.put('/badge-count', new Response(String(n))).then(function () { return self.navigator.setAppBadge(n); });
+      });
+    });
+  }).catch(function () {});
   e.waitUntil(badgeP);
   e.waitUntil(self.registration.showNotification(title, { body: body, icon: './icon-192.png', badge: './icon-192.png', data: { url: d.url || './' }, tag: d.tag || ('ahavah-' + Date.now()) }));
 });

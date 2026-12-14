@@ -13246,7 +13246,24 @@ window.AHX=(function(){
   function chip(j){ var c=STC[j.state]||'var(--x6m)'; return '<span class="x8chip" style="color:'+c+';border-color:'+c+'">'+e(j.label)+'</span>'; }
   function money(g,v){ return (g.measure==='love'?'GH₵':'')+num(v)+(g.measure==='ftform'?'%':''); }
   function areaOf(name){ return (D&&D.areas||[]).filter(function(a){ return a.name===name; })[0]||null; }
-  function isProg(a){ return !!(a&&D&&D.own&&a.name.toLowerCase()===String(D.own.name).toLowerCase()); }
+  function isProg(a){ return !!(a&&(a.routine||a.team||(D&&D.own&&a.name.toLowerCase()===String(D.own.name).toLowerCase()))); }
+  /* V113: repeats with days, a time and an end, kept in plain words ("Weekly on Sun, Tue at 18:30") */
+  var DOW=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], BASES=['Once','Daily','Every 2 days','Every 3 days','Weekly','Every 2 weeks','Monthly'];
+  function rp(r){ var t=String(r||'Once'), o={base:'Once',days:[],nth:'',by:'',time:'',until:''}, m;
+    m=t.match(/\s+until\s+(.+)$/i); if(m){ var d=new Date(m[1]); if(!isNaN(d))o.until=d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); t=t.slice(0,m.index); }
+    m=t.match(/\s+at\s+(\d{1,2})[:.](\d{2})/i); if(m){ o.time=('0'+m[1]).slice(-2)+':'+m[2]; t=t.slice(0,m.index); }
+    m=t.match(/\s+by the (\d{1,2})\w*/i); if(m){ o.by=m[1]; t=t.slice(0,m.index); }
+    m=t.match(/\s+on the (1st|2nd|3rd|4th|last) (\w{3})\w*/i); if(m){ o.nth=m[1]+' '+m[2].charAt(0).toUpperCase()+m[2].slice(1,3).toLowerCase(); t=t.slice(0,m.index); }
+    m=t.match(/\s+on\s+(.+)$/i); if(m){ m[1].split(/[ ,&]+|and/i).forEach(function(w){ var i=DOW.map(function(x){ return x.toLowerCase(); }).indexOf(w.slice(0,3).toLowerCase()); if(i!==-1&&o.days.indexOf(i)===-1)o.days.push(i); }); o.days.sort(); t=t.slice(0,m.index); }
+    t=t.trim(); if(/^every week$/i.test(t))t='Weekly'; if(/^every month$/i.test(t))t='Monthly'; if(/^every day$/i.test(t))t='Daily'; o.base=BASES.filter(function(b){ return b.toLowerCase()===t.toLowerCase(); })[0]||t||'Once'; return o; }
+  function rpJoin(o){ var w=/week/i.test(o.base), mo=/month/i.test(o.base), s=o.base;
+    if(w&&o.days.length)s+=' on '+o.days.map(function(d){ return DOW[d]; }).join(', ');
+    if(mo&&o.nth)s+=' on the '+o.nth; else if(mo&&o.by)s+=' by the '+o.by+(['1','21'].indexOf(o.by)!==-1?'st':(['2','22'].indexOf(o.by)!==-1?'nd':(['3','23'].indexOf(o.by)!==-1?'rd':'th')));
+    if(o.time)s+=' at '+o.time;
+    if(o.until&&o.base!=='Once'){ var d=new Date(o.until+'T12:00:00'); s+=' until '+d.getDate()+' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getMonth()]+' '+d.getFullYear(); }
+    return s; }
+  function hm12(t){ var m=String(t).match(/(\d{1,2}):(\d{2})/); if(!m)return t; var h=+m[1]; return (h%12||12)+(m[2]==='00'?'':':'+m[2])+(h<12?' am':' pm'); }
+  function rpText(r){ return String(r||'').replace(/\bat (\d{1,2}:\d{2})/,function(x,t){ return '· '+hm12(t); }); }
   function prevGoals(area){   // last year's goals of this area, for "Use again"
     var p=D&&D.prev; return p&&p.areas?((p.areas.filter(function(a){ return a.name===area; })[0]||{}).goals||[]):[];
   }
@@ -13278,7 +13295,7 @@ window.AHX=(function(){
     if(y>D.workYear)h+='<div class="x6card x6brk" style="padding:12px 14px"><div class="x6sub" style="color:#eef4f0;font-weight:700">🗓 Planning '+y+'. '+D.workYear+' stays as it is'+(D.brk&&D.brk.on?'. Open until we resume on '+e(D.brk.resumeText):'')+'. Last year’s goals show in each area: Keep, Edit or Drop them.</div></div>';
     if(D.boss&&D.waiting)h+='<button type="button" class="x6card x8wait" onclick="AHX108.waits()"><b>⏳ '+D.waiting+' goal'+(D.waiting===1?'':'s')+' waiting for you</b><small>Pass, change or send back what the leaders proposed ›</small></button>';
     var GR=D.groups&&D.groups.length?D.groups:[]; var a0=areaOf(AREA);
-    if(!GRP||GR.indexOf(GRP)===-1)GRP=(a0&&a0.grp)||GR[0]||'';
+    if(!GRP||GR.indexOf(GRP)===-1)GRP=(a0&&a0.grp)||GR.filter(function(g){ return g!=='Tasks'; })[0]||GR[0]||'';
     var IN=A.filter(function(x){ return !GR.length||x.grp===GRP; });
     if(!a0||(GR.length&&a0.grp!==GRP))AREA=((IN.filter(function(x){ return x.goals.length||x.tasks.length; })[0])||IN[0]||{}).name||'';
     function cnt(x){ return x.goals.length+(isProg(x)?x.tasks.length:0); }
@@ -13343,15 +13360,24 @@ window.AHX=(function(){
   }
   function itemRow(t,small){
     var pr=t.pr===1?'<span class="x8pr">!!!</span> ':(t.pr===2?'<span class="x8pr">!!</span> ':'');
-    var sub=[t.dueText?(t.overdue?'<span style="color:var(--x6rose)">'+e(t.dueText)+' · late</span>':e(t.dueText)):'No date', e(t.repeat), t.owner?e(first(t.owner)):''].filter(Boolean).join(' · ');
+    var sub=[t.dueText?(t.overdue?'<span style="color:var(--x6rose)">'+e(t.dueText)+' · late</span>':e(t.dueText)):'No date', e(rpText(t.repeat)), t.owner&&!(areaOf(t.area)||{}).routine?((areaOf(t.area)||{}).team?'For '+e(t.owner):e(first(t.owner))):''].filter(Boolean).join(' · ');
     return '<div class="x8it'+(small?' sm':'')+'"><button type="button" class="x6ck'+(t.done?' on':'')+'"'+(t.mine||t.can?'':' disabled')+' aria-label="Done" onclick="AHX108.tick(\''+t.id+'\','+(t.done?'true':'false')+')"></button>'+
-      '<span class="t"'+(t.can?' onclick="AHX108.edit(\''+t.id+'\')" style="cursor:pointer"':'')+'><b class="'+(t.done?'x6done':'')+'">'+pr+e(t.title)+'</b><small>'+sub+(t.n?' · done '+t.n+'×':'')+(t.notes?'<br>'+e(t.notes):'')+'</small></span></div>';
+      '<span class="t"'+(t.can?' onclick="AHX108.edit(\''+t.id+'\')" style="cursor:pointer"':'')+'><b class="'+(t.done?'x6done':'')+'">'+pr+e(t.title)+'</b><small>'+sub+(t.prog?' · <b>'+t.prog.done+' of '+t.prog.total+' done</b>':(t.n?' · done '+t.n+'×':''))+(t.prog&&t.prog.left.length&&t.prog.done<t.prog.total?'<br>Not yet: '+e(t.prog.left.slice(0,5).join(', '))+(t.prog.left.length>5?' and '+(t.prog.left.length-5)+' more':''):'')+(t.notes?'<br>'+e(t.notes):'')+'</small></span></div>';
   }
   function progBlock(a){
     var T2=a.tasks, done=T2.filter(function(t){ return t.done; }).length, late=T2.filter(function(t){ return t.overdue; }).length, wk=T2.filter(function(t){ return t.thisWeek; }).length, o=D.own||{};
-    var h='<div class="x6card"><div class="x6h"><b>'+e(a.name)+(o.dateText?' · '+e(o.dateText):'')+'</b>'+(o.daysAway!==null&&o.daysAway>=0?'<span class="x6cnt w">'+Math.ceil(o.daysAway/7)+' weeks</span>':'')+'</div>'+
+    if(a.routine||a.team)o={};
+    if(a.team){ var mineN=T2.filter(function(t){ return t.mine&&!t.done; }).length;
+      var hT='<div class="x6card"><div class="x6h"><b>👥 '+e(a.name)+'</b><span class="x6cnt w">'+T2.length+'</span></div><div class="x6sub">'+(D.boss?'Tasks you give to everyone, to a title or to named people. Each person ticks their own and gets the alert at its time; you see who hasn’t done it yet.':(mineN?mineN+' for you to do. ':'')+'Tasks the President gives you. Tick yours when it’s done.')+'</div></div>';
+      var by2={}, ord2=[]; T2.forEach(function(t){ var s3=t.section||'For the team'; if(!by2[s3]){ by2[s3]=[]; ord2.push(s3); } by2[s3].push(t); });
+      ord2.forEach(function(s3){ hT+='<div class="x6grp">'+e(s3)+'</div><div class="x6card" style="padding:2px 14px">'+by2[s3].map(function(t){ return itemRow(t); }).join('')+'</div>'; });
+      if(!T2.length)hT+='<div class="x6card"><div class="x6sub">'+(D.boss?'Nothing yet. Add a task for everyone below.':'Nothing for you here yet.')+'</div></div>';
+      if(a.can)hT+='<button type="button" class="x8dash" onclick="AHX108.newTask()">+ Give a task</button>';
+      return hT; }
+    var h=a.routine?'<div class="x6card"><div class="x6h"><b>🔁 '+e(a.name)+'</b><span class="x6cnt w">'+T2.length+'</span></div><div class="x6sub">Your own ministry tasks. Only you see them. Each shows in To do on its day; one with a time also alerts you then, until you tick it.</div></div>':'<div class="x6card"><div class="x6h"><b>'+e(a.name)+(o.dateText?' · '+e(o.dateText):'')+'</b>'+(o.daysAway!==null&&o.daysAway>=0?'<span class="x6cnt w">'+Math.ceil(o.daysAway/7)+' weeks</span>':'')+'</div>'+
       '<div class="x8nums"><div><small>THIS WEEK</small><b>'+wk+'</b></div><div><small>LATE</small><b style="color:'+(late?'var(--x6rose)':'inherit')+'">'+late+'</b></div><div><small>FINISHED</small><b>'+done+'</b></div></div>'+
       '<div class="x6sub">Repeating tasks count each time they are ticked and stop after the day. '+(o.date?'':'Set the day in More › Calendar › settings.')+'</div></div>';
+    if(a.routine)h=h.replace(/^([\s\S]*?<\/div><\/div>)[\s\S]*$/,'$1');
     var by={}, order=[]; T2.forEach(function(t){ var s=t.section||'Others'; if(!by[s]){ by[s]=[]; order.push(s); } by[s].push(t); });
     order.forEach(function(s){
       var L=by[s], open=OPEN[s]!==false, d2=L.filter(function(t){ return t.thisWeek||t.overdue; }).length;
@@ -13416,13 +13442,19 @@ window.AHX=(function(){
 
   /* ---------- a programme task ---------- */
   function taskForm(){
-    var t=T, a=areaOf(t.area)||{tasks:[]}, secs={}; a.tasks.forEach(function(x){ if(x.section)secs[x.section]=1; });
-    head(t.id?'Change task':'New task', t.area);
+    var t=T, a=areaOf(t.area)||{tasks:[]}, secs={}, R=t.rp||(t.rp=rp(t.repeat)), RT=!!a.routine, TM=!!a.team; a.tasks.forEach(function(x){ if(x.section)secs[x.section]=1; });
+    head(t.id?'Change task':'New task', RT?'Only you see this':t.area);
     var h='<div class="x8k">TASK</div><input class="x8in" value="'+e(t.title||'')+'" oninput="AHX108.tset(\'title\',this.value)" placeholder="e.g. Contact the DJ for sound">'+
       '<div class="x8k">SECTION</div><input class="x8in" list="x8secs" value="'+e(t.section||'')+'" oninput="AHX108.tset(\'section\',this.value)"><datalist id="x8secs">'+Object.keys(secs).map(function(s){ return '<option value="'+e(s)+'">'; }).join('')+'</datalist>'+
-      '<div class="x8two"><label><small>Due</small><input class="x8in" type="date" value="'+e(t.due||'')+'" onchange="AHX108.tset(\'due\',this.value)"></label><label><small>Who</small><input class="x8in" list="x8ppl3" value="'+e(t.owner||'')+'" oninput="AHX108.tset(\'owner\',this.value)"></label></div>'+
+      '<div class="x8two"><label><small>'+(R.base==='Once'?'Due':'Starting')+'</small><input class="x8in" type="date" value="'+e(t.due||'')+'" onchange="AHX108.tset(\'due\',this.value)"></label>'+(RT||TM?'':'<label><small>Who</small><input class="x8in" list="x8ppl3" value="'+e(t.owner||'')+'" oninput="AHX108.tset(\'owner\',this.value)"></label>')+'</div>'+
       '<datalist id="x8ppl3">'+(D.people||[]).map(function(n){ return '<option value="'+e(n)+'">'; }).join('')+'</datalist>'+
-      '<div class="x8k">REPEAT</div><div class="x8chips">'+['Once','Daily','Every 2 days','Every 3 days','Weekly','Every 2 weeks','Monthly'].map(function(v){ return '<button type="button" class="'+((t.repeat||'Once')===v?'on':'')+'" onclick="AHX108.tset(\'repeat\',\''+v+'\',1)">'+v+'</button>'; }).join('')+'</div>'+
+      (TM?(function(){ var ev=/^(everyone|all leaders)$/i.test(String(t.owner||'').trim())||!String(t.owner||'').trim(), L=ev?[]:String(t.owner).split(/\s*[,;]\s*/).filter(Boolean);
+        return '<div class="x8k">FOR WHOM</div><div class="x8chips"><button type="button" class="'+(ev?'on':'')+'" onclick="AHX108.tset(\'owner\',\'Everyone\',1)">👥 Everyone</button><button type="button" class="'+(!ev?'on':'')+'" onclick="AHX108.tset(\'owner\',\' \',1)">Choose people or titles</button></div>'+
+          (ev?'<div class="x6sub">Every active leader gets it.</div>':'<div class="x8chips">'+L.map(function(n,i){ return '<button type="button" class="on" onclick="AHX108.ownDel('+i+')">'+e(n)+' ✕</button>'; }).join('')+'</div><input class="x8in" list="x8who" placeholder="+ Add a person or a title" onchange="AHX108.ownAdd(this.value);this.value=\'\'"><datalist id="x8who">'+(D.titles||[]).concat(D.leaders||[]).map(function(n){ return '<option value="'+e(n)+'">'; }).join('')+'</datalist>'); })():'')+
+      '<div class="x8k">REPEAT</div><div class="x8chips">'+BASES.map(function(v){ return '<button type="button" class="'+(R.base===v?'on':'')+'" onclick="AHX108.rset(\'base\',\''+v+'\')">'+v+'</button>'; }).join('')+'</div>'+
+      (/week/i.test(R.base)?'<div class="x8k">ON WHICH DAYS</div><div class="x8chips">'+DOW.map(function(d,i){ return '<button type="button" class="'+(R.days.indexOf(i)!==-1?'on':'')+'" onclick="AHX108.rday('+i+')">'+d+'</button>'; }).join('')+'</div>':'')+
+      (/month/i.test(R.base)?'<div class="x8k">WHICH DAY OF THE MONTH</div><select class="x8in" onchange="AHX108.rmonth(this.value)"><option value="">Any day</option>'+['1st','2nd','3rd','4th','last'].map(function(n){ return DOW.map(function(d){ var v='n:'+n+' '+d; return '<option value="'+v+'"'+(R.nth===n+' '+d?' selected':'')+'>The '+n+' '+d+'</option>'; }).join(''); }).join('')+[1,5,7,10,15,20,25,28].map(function(n){ return '<option value="b:'+n+'"'+(String(R.by)===String(n)?' selected':'')+'>By the '+n+'</option>'; }).join('')+'</select>':'')+
+      '<div class="x8two"><label><small>Alert me at (optional)</small><input class="x8in" type="time" value="'+e(R.time)+'" onchange="AHX108.rset(\'time\',this.value,1)"></label>'+(R.base!=='Once'?'<label><small>Stop after (optional)</small><input class="x8in" type="date" value="'+e(R.until)+'" onchange="AHX108.rset(\'until\',this.value,1)"></label>':'')+'</div>'+
       '<div class="x8k">HOW IMPORTANT</div><div class="x8chips">'+[[1,'!!! Must'],[2,'!! Should'],[3,'Normal']].map(function(v){ return '<button type="button" class="'+((t.pr||3)===v[0]?'on':'')+'" onclick="AHX108.tset(\'pr\','+v[0]+',1)">'+v[1]+'</button>'; }).join('')+'</div>'+
       '<div class="x8k">NOTES</div><textarea class="x8in" rows="2" oninput="AHX108.tset(\'notes\',this.value)">'+e(t.notes||'')+'</textarea>'+
       '<div class="x8foot"><button type="button" class="x8b2" onclick="AHX108.back()">Cancel</button><button type="button" class="x8b1" onclick="AHX108.saveTask(this)">Save</button></div>'+
@@ -13533,7 +13565,7 @@ window.AHX=(function(){
     better:function(when,btn){ var t=document.getElementById('x8better'); if(!t)return; btn.disabled=true; call('saveReviewV108',[D.year,AREA,when,t.value],null,'Saved'); },
     tick:function(id,undo){
       var hit=null; (D.due||[]).forEach(function(t,i){ if(t.id===id)hit=i; }); if(hit!==null&&!undo)D.due.splice(hit,1);
-      (D.areas||[]).forEach(function(a){ a.tasks.concat([].concat.apply([],a.goals.map(function(g){ return g.steps||[]; }))).forEach(function(t){ if(t.id===id){ t.done=!undo&&t.repeat==='Once'; t.n+=undo?-1:1; } }); });
+      (D.areas||[]).forEach(function(a){ a.tasks.concat([].concat.apply([],a.goals.map(function(g){ return g.steps||[]; }))).forEach(function(t){ if(t.id===id){ t.done=!undo&&(t.repeat==='Once'||!!a.team); t.n+=undo?-1:1; } }); });
       draw(); repaint();
       call('tickPlanV108',[id,!!undo,''],null,function(x){ return undo?'Taken back':(x.next?'Done ✓ · next on '+x.next:'Done ✓'); });
     },
@@ -13559,12 +13591,17 @@ window.AHX=(function(){
           if(r.plan&&!r.plan.error){ D=r.plan; AT=Date.now(); lsS(KEY(Y),{d:D}); } VIEW='plan'; G=null; toast(D.boss?'Goal saved':'Sent to the President'); draw(); repaint(); })
         .withFailureHandler(function(){ btn.disabled=false; btn.textContent=D.boss?'Save goal':'Send to the President'; alert('Not saved. Check your connection and try again.'); }).savePlanGoalV108(pin(),out);
     },
-    newTask:function(){ T={area:AREA,section:'',title:'',due:'',repeat:'Once',pr:3,owner:'',notes:''}; VIEW='task'; draw(); },
+    newTask:function(){ var A0=areaOf(AREA)||{}, rt=A0.routine, tm=A0.team; T={area:AREA,section:'',title:'',due:'',repeat:rt?'Weekly':'Once',pr:rt||tm?2:3,owner:tm?'Everyone':'',notes:''}; VIEW='task'; draw(); },
     edit:function(id){ var a=areaOf(AREA)||{tasks:[]}, t=a.tasks.filter(function(x){ return x.id===id; })[0];
       if(!t){ var g=null; (a.goals||[]).forEach(function(x){ (x.steps||[]).forEach(function(s){ if(s.id===id)g=x; }); }); if(g)AHX108.editGoal(g.id); if(g){ G.step=3; draw(); } return; }
       T={id:t.id,area:t.area,section:t.section,title:t.title,due:t.due,repeat:t.repeat,pr:t.pr,owner:t.owner,notes:t.notes}; VIEW='task'; draw(); },
     tset:function(k,v,re){ T[k]=v; if(re)draw(); },
-    saveTask:function(btn){ if(!String(T.title||'').trim()){ alert('Say what the task is.'); return; } btn.disabled=true; btn.textContent='Saving…'; var t=T; VIEW='plan'; T=null; draw(); call('savePlanTaskV108',[t],null,'Task saved'); },
+    ownAdd:function(v){ v=String(v||'').trim(); if(!v)return; var L=String(T.owner||'').split(/\s*[,;]\s*/).filter(function(x){ return x&&!/^(everyone|all leaders)$/i.test(x); }); if(L.indexOf(v)===-1)L.push(v); T.owner=L.join(', '); draw(); },
+    ownDel:function(i){ var L=String(T.owner||'').split(/\s*[,;]\s*/).filter(Boolean); L.splice(i,1); T.owner=L.join(', ')||' '; draw(); },
+    rset:function(k,v,quiet){ var R=T.rp||(T.rp=rp(T.repeat)); R[k]=v; T.repeat=rpJoin(R); if(!quiet)draw(); },
+    rday:function(i){ var R=T.rp||(T.rp=rp(T.repeat)), j=R.days.indexOf(i); if(j===-1)R.days.push(i); else R.days.splice(j,1); R.days.sort(); T.repeat=rpJoin(R); draw(); },
+    rmonth:function(v){ var R=T.rp||(T.rp=rp(T.repeat)); R.nth=v.indexOf('n:')===0?v.slice(2):''; R.by=v.indexOf('b:')===0?v.slice(2):''; T.repeat=rpJoin(R); },
+    saveTask:function(btn){ if(T.rp)T.repeat=rpJoin(T.rp); delete T.rp; T.owner=String(T.owner||'').trim(); if(!String(T.title||'').trim()){ alert('Say what the task is.'); return; } btn.disabled=true; btn.textContent='Saving…'; var t=T; VIEW='plan'; T=null; draw(); call('savePlanTaskV108',[t],null,'Task saved'); },
     grp:function(g){ GRP=g; SUB=''; AREA=''; draw(); var b=document.getElementById('x8B'); if(b)b.scrollTop=0; },
     sub:function(s){ SUB=s; draw(); },
     keep:function(id,btn){ btn.disabled=true; btn.textContent='…'; call('suggestPlanV110',[D.year,id,true],null,D.boss?'Kept for '+D.year:'Kept and sent to the President'); },
@@ -13950,10 +13987,20 @@ window.AHX=(function(){
     if(on)h+='<button type="button" class="x10dash" onclick="AHX110.test(this)">🔔 Send a test alert to my phones</button>';
     var BM=(window.AHX111&&AHX111.badgeMode)?AHX111.badgeMode():'needs';
     h+='<div class="x6grp">Number on the app icon</div><div class="x6card">'+
-      [['needs','Everything in Needs you','The same number as Needs you on Home.'],['alerts','Only today’s phone alerts','How many alerts came this morning. It clears when you open the app.'],['off','No number','The icon stays plain.']].map(function(o){
+      [['alerts','Each phone alert','Every alert that arrives adds 1. Opening the app clears it.'],['needs','Everything in Needs you','The same number as Needs you on Home.'],['off','No number','The icon stays plain.']].map(function(o){
         return '<button type="button" class="x10opt'+(BM===o[0]?' on':'')+'" onclick="AHX111.setBadgeMode(\''+o[0]+'\');AHX110.redraw()"><i></i><span><b>'+o[1]+'</b><small>'+o[2]+'</small></span></button>'; }).join('')+
       '<button type="button" class="x10dash" style="margin-top:8px" onclick="AHX111.testBadge(this)">Show the number now</button>'+
       '<div class="x6sub" style="margin-top:6px">This phone only. The number shows when the app is on your Home Screen and alerts are allowed (iPhone: iOS 16.4 or newer).</div></div>';
+    if(PCFG&&PCFG.fu){ var F=PCFG.fu, DW=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+      h+='<div class="x6grp">Follow-up alerts (mine)</div><div class="x6card"><div class="x6sub" style="margin-bottom:8px">On these days you get one alert for each of your people not reached yet. Tap one and WhatsApp opens to text them. Once you’ve reached someone, their alert stops.</div>'+
+        '<div class="x8chips x10fd">'+DW.map(function(d,i){ return '<button type="button" class="'+(!F.off&&F.days.indexOf(i)!==-1?'on':'')+'" onclick="AHX110.fuDay('+i+')">'+d+'</button>'; }).join('')+'</div>'+
+        '<label class="x6sub" style="display:block;margin-top:8px">At <input class="x10in" type="time" value="'+e(F.time||'07:00')+'" style="width:auto;display:inline-block" onchange="AHX110.fuTime(this.value)"></label>'+
+        '<div class="x6sub" style="margin-top:6px">'+(F.off?'Off: no follow-up alerts.':'Every '+(F.days.length===7?'day':F.days.map(function(d){ return DW[d]; }).join(', '))+' at '+e(F.time))+'</div></div>';
+      if(PCFG.boss){ var TK=PCFG.tick||{};
+        h+='<div class="x6grp">“Tick what you did” reminder (for everyone)</div><div class="x6card"><div class="x6sub" style="margin-bottom:8px">Once a week, everyone with something still open is reminded to tick what they did. One tap each.</div>'+
+          '<div class="x10two"><select class="x10in" id="x10tkd"><option value="-1"'+(TK.off?' selected':'')+'>Off</option>'+DW.map(function(d,i){ return '<option value="'+i+'"'+(!TK.off&&TK.day===i?' selected':'')+'>'+d+'</option>'; }).join('')+'</select>'+
+          '<input class="x10in" id="x10tkt" type="time" value="'+e(TK.time||'21:00')+'"></div><button type="button" class="x10dash" style="margin-top:8px" onclick="AHX110.tickSave(this)">Save</button></div>'; }
+    }
     h+='<div class="x6grp">What it looks like</div><div class="x10note"><div class="ic">A</div><div><b>Good morning 👋</b><small>2 things today: call Ama; Camp Discovered: registration closes in 5 days.</small></div><span>7:00</span></div>'+
       '<div class="x6sub" style="margin:6px 4px 0">It comes in your phone’s notification area like any message. Tap it to open the app. Nothing comes on days with nothing for you.</div>';
     if(PCFG&&PCFG.boss)h+='<div class="x6grp">Morning time (for everyone)</div><div class="x6card"><select class="x10in" onchange="AHX110.hour(this.value)">'+[5,6,7,8,9,10,12,17,18].map(function(hh){ return '<option value="'+hh+'"'+(hh===PCFG.hour?' selected':'')+'>'+(hh<12?hh+':00 am':(hh===12?'12:00 noon':(hh-12)+':00 pm'))+'</option>'; }).join('')+'</select><div class="x6sub" style="margin-top:6px">Alerts go out around this hour each day (Google may send them up to an hour later).</div></div>';
@@ -14017,11 +14064,19 @@ window.AHX=(function(){
       if(tok&&Notification.permission==='granted'){ google.script.run.withSuccessHandler(function(r){ if(r&&r.ok){ try{ localStorage.setItem(K,'on'); }catch(z){} toast('Alerts on 🔔'); draw(); } else X.push(null); }).setPushOnV110(pin(),tok,true); return; }
       if(X.push)X.push(null); },
     test:function(btn){ btn.disabled=true; btn.textContent='Sending…'; google.script.run.withSuccessHandler(function(r){ btn.disabled=false; btn.textContent='🔔 Send a test alert to my phones'; alert(r&&r.ok?(r.sent?'Sent to '+r.sent+' phone(s). It should arrive in a few seconds.':'No phone of yours is on the list yet. Turn alerts on first.'):((r&&r.error)||'Not sent.')); }).testPushV109(pin()); },
+    fuDay:function(i){ var F=PCFG.fu, d=F.off?[]:F.days.slice(), j=d.indexOf(i); if(j===-1)d.push(i); else d.splice(j,1); AHX110.fuSave(d,F.time); },
+    fuTime:function(t){ var F=PCFG.fu; AHX110.fuSave(F.off?[0,1,2,3,4,5,6]:F.days,t); },
+    fuSave:function(days,time){ PCFG.fu={days:days.slice().sort(),time:time,off:!days.length}; draw();
+      google.script.run.withSuccessHandler(function(r){ if(!r||r.error){ alert((r&&r.error)||'Not saved.'); return; } PCFG.fu=r.fu; toast('Follow-up alerts saved'); draw(); })
+        .withFailureHandler(function(){ alert('Not saved. Check your connection.'); }).setFollowUpAlertV113(pin(),days,time); },
+    tickSave:function(btn){ var d=document.getElementById('x10tkd').value, t=document.getElementById('x10tkt').value; btn.disabled=true; btn.textContent='Saving…';
+      google.script.run.withSuccessHandler(function(r){ btn.disabled=false; btn.textContent='Save'; if(!r||r.error){ alert((r&&r.error)||'Not saved.'); return; } PCFG.tick=+d<0?{off:true}:{day:+d,time:t}; toast('Reminder saved'); }).setTickReminderV113(pin(),d,t); },
     hour:function(v){ google.script.run.withSuccessHandler(function(r){ if(!r||r.error){ alert((r&&r.error)||'Not changed.'); return; } PCFG.hour=r.hour; toast('Alerts will come around '+(r.hour<12?r.hour+' am':(r.hour===12?'noon':(r.hour-12)+' pm'))); }).setAlertHourV110(pin(),v); }
   };
 
   var css=document.createElement('style');
   css.textContent='#ahx94sheet .wn small a{color:var(--mint,#5FD3A0);font-weight:800;text-decoration:none;opacity:1}'+
+    '#x10 .x10fd{display:flex;flex-wrap:wrap;gap:6px}#x10 .x10fd button{border:1px solid var(--x6l);background:var(--x6c2);color:inherit;border-radius:999px;padding:7px 12px;font:inherit;font-weight:700}#x10 .x10fd button.on{background:var(--x6mint);color:#06140d;border-color:transparent}#x10 .x10two{display:grid;grid-template-columns:1fr 1fr;gap:8px}'+
     '#x10{--x6c:var(--card,#17211C);--x6c2:var(--raised,#1E2B25);--x6l:var(--line,rgba(127,127,127,.18));--x6m:var(--muted,#9DB0A5);--x6mint:var(--mint,#5FD3A0);--x6gold:var(--amber,#F2B65A);--x6rose:#F09A8C;--x6sky:#7CC8E0;position:fixed;inset:0;z-index:2147480000;background:var(--bg,#0E1411);color:var(--text,#EEF4F0);display:none;flex-direction:column}#x10.on{display:flex}'+
     '#x10 .x10top{display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top,0px) + 12px) 14px 10px;border-bottom:1px solid var(--x6l)}#x10 .x10back{width:42px;height:42px;min-height:0!important;padding:0!important;border-radius:50%;background:var(--x6c);border:1px solid var(--x6l);color:inherit;font-size:22px;line-height:1}'+
     '#x10 .tt{flex:1;min-width:0}#x10 .tt b{display:block;font-size:20px;font-weight:850}#x10 .tt small{color:var(--x6m);font-size:13px}'+
@@ -14112,7 +14167,7 @@ window.AHX=(function(){
     var X=window.AHX109||{}, ios=X.isIOS&&X.isIOS(), home=!X.standalone||X.standalone();
     var d=document.createElement('div'); d.id='x11push'; d.className='x11ask';
     d.innerHTML='<div class="x11card"><div class="x11ic bell">🔔</div><b>Turn on phone alerts</b>'+
-      '<p>One short message in the morning when something needs you: a birthday to wish, people to follow up, your tasks, a camp to register for. Tap it and you are taken straight there.</p>'+
+      '<p>A short message when something needs you: a birthday to wish, each person to follow up, a task at its time, a camp to register for. Tap it and you are taken straight there.</p>'+
       (ios&&!home?'<p class="x11tip">On iPhone: tap Share, then “Add to Home Screen”, and open the app from there. Then turn alerts on.</p>':'<button type="button" class="x11go" onclick="AHX111.pushOn(this)">Turn on</button>')+
       '<button type="button" class="x11later" onclick="AHX111.pushLater()">Not now</button></div>';
     document.body.appendChild(d);
@@ -14256,14 +14311,14 @@ window.AHX=(function(){
    * alerts = this morning's phone alerts (set by the alert itself; cleared when the app is opened)
    * off    = no number. The choice is also kept where the alert helper (sw.js) can read it. */
   var BK='x11badge';
-  function bMode(){ var m=raw(BK); return m==='alerts'||m==='off'?m:'needs'; }
+  function bMode(){ var m=raw(BK); return m==='needs'||m==='off'?m:'alerts'; }   // default: count the alerts
   function bTell(){ try{ caches.open('ahx-pref').then(function(c){ c.put('/badge-mode',new Response(bMode())); }); }catch(x){} }
   function needsCount(){ var el=document.querySelector('#ahx106 .x6need .x6red'); return el?Number((el.textContent.match(/\d+/)||['0'])[0]):0; }
   function bSet(n){ try{ if(!('setAppBadge' in navigator))return Promise.reject(new Error('none')); return n>0?navigator.setAppBadge(n):navigator.clearAppBadge(); }catch(x){ return Promise.reject(x); } }
   function badge(){
     var m=bMode();
     if(m==='off'){ bSet(0).catch(function(){}); return; }
-    if(m==='alerts'){ if(!document.hidden)bSet(0).catch(function(){}); return; }
+    if(m==='alerts'){ if(!document.hidden){ bSet(0).catch(function(){}); try{ caches.open('ahx-pref').then(function(c){ c.put('/badge-count',new Response('0')); }); }catch(x){} } return; }
     if(!document.querySelector('#ahx106'))return;
     bSet(needsCount()).catch(function(){});
   }
@@ -14334,6 +14389,122 @@ window.AHX=(function(){
     '}'+
     /* the sprout droops when it has been left alone for a week */
     '.x11wilt #ahx106 .x6circ[aria-label="Your wins"]{filter:grayscale(.85) brightness(.85);transform:rotate(-14deg);transition:transform .6s,filter .6s}';
+  document.head.appendChild(css);
+})();
+</script>
+<script>
+/* V113b: the Guide gets new topics (Tasks, Plan, Calendar, an up-to-date Phone alerts), a topic list that
+   wraps instead of scrolling sideways, and a search bar that finds the right part of any topic. */
+(function(){
+  if(typeof GUIDE!=='object'||typeof loadGuide!=='function')return;
+  function P(t){ return '<p style="font-size:14px;line-height:1.6;margin:8px 0">'+t+'</p>'; }
+  function H(t){ return '<h3>'+t+'</h3>'; }
+  function U(a){ return '<ul style="font-size:14px;line-height:1.6;padding-left:18px;margin:8px 0">'+a.map(function(x){ return '<li style="margin-bottom:5px">'+x+'</li>'; }).join('')+'</ul>'; }
+  var NEW={
+    tasks:{t:'Tasks',h:function(){ return [
+      P('Tasks are things to do on certain days. They show in <b>To do</b> on their day. A task with a time also sends a phone alert at that time, until it is ticked. Find them in <b>More › Our plan › Tasks</b>.'),
+      H('Make a task for everyone'),
+      U(['President or Vice President: <b>More › Our plan › Tasks › Team tasks › + Give a task</b>.',
+         'Type what to do. Under <b>For whom</b>, tap <b>👥 Everyone</b> (every active leader), or <b>Choose people or titles</b> and add names or titles (e.g. Media Team Head).',
+         'Pick how often (Once, Weekly…), the days, and <b>Alert me at</b> for the time. Tap Save.',
+         'Each person ticks their own. One person ticking does not tick it for the others.',
+         'You see “3 of 9 done” and who has not done it yet under each task.']),
+      H('My routine (my own tasks)'),
+      U(['<b>More › Our plan › Tasks › My routine</b>. Only you see your routine. Every leader can keep one.',
+         'Tap <b>+ Add a task</b>, or tap a task to change its days, time or priority.',
+         'Ticking a repeating task moves it to its next day.']),
+      H('Days, times and an end date'),
+      U(['<b>Weekly</b> or <b>Every 2 weeks</b>: tap the days (e.g. Sun, Tue, Thu).',
+         '<b>Monthly</b>: choose a day such as “The 1st Sat” or “By the 10th”.',
+         '<b>Alert me at</b>: the time the alert comes. No time = it comes in the morning alert.',
+         '<b>Stop after</b>: the last day it repeats (e.g. JOTR tasks that end in March).',
+         'In the Sheet this is written in plain words in the Year Plan tab, Repeat column, e.g. “Weekly on Tue, Thu at 18:30”.']),
+      H('The weekly “tick what you did” reminder'),
+      P('Once a week (Saturday 9 pm unless changed), everyone who still has something open that week is reminded to tick it. The President changes the day and time in <b>More › Phone alerts</b>. Nothing is sent during a break.')
+    ].join(''); }},
+    plan:{t:'Year plan',h:function(){ return [
+      P('<b>More › Our plan</b> (leaders: My plan). Each year’s goals by area: General, Family Outreach Teams, Peer Ministries, Departments and Programmes. Everything is kept in the <b>Year Plan</b> tab of the Sheet.'),
+      H('Add a goal'),
+      U(['Open your area, tap <b>+ New goal</b>, then follow the 3 steps: what kind of goal, the number, and the steps you will take.',
+         'Leaders’ goals go to the President to pass, change or send back. The President’s goals are final.',
+         'A 💡 line shows how a goal can be counted, so it is measured, not guessed.']),
+      H('Last year’s goals'),
+      P('In the planning season (from the Christmas break), last year’s goals show as suggestions: <b>Keep</b>, <b>Edit</b> or <b>Drop</b>.'),
+      H('JOTR and other programmes'),
+      U(['Programmes › JOTR holds the JOTR tasks, in sections, with their dates. The JOTR day is set in More › Calendar › settings.',
+         'Repeating JOTR tasks stop after the day; one-off ones (like the thank-you flyer) still show after it.']),
+      H('Print the plan'),
+      P('The President can print the final plan (the passed goals) from Our plan.')
+    ].join(''); }},
+    calendar:{t:'Calendar and breaks',h:function(){ return [
+      P('<b>More › Calendar</b>. Every month of the year: our Saturdays and their programmes, CYI programmes, and the days with no Ahavah. Everyone sees it; the President edits it.'),
+      H('Add or change a programme'),
+      U(['Tap a day, then <b>+ Add</b>, or tap a programme to change it.',
+         'Fill in the <b>Register link</b> and how many days before to remind. Alerts start then, go weekly, and are daily in the last week.',
+         '“No Ahavah that Saturday?” = Yes for camps and the like, so the app knows there is no meeting.']),
+      H('The Christmas break'),
+      P('Calendar › settings. The break starts after the 2nd Saturday of December and ends on the 3rd Saturday of January. During it, follow-up, prep and routine alerts stop; birthdays still show. Things open again the week before we resume.'),
+      H('Saturday programmes'),
+      P('Calendar › settings: which programme runs on the 1st to 5th Saturday (Say It Loud, Creative Night and the others).')
+    ].join(''); }},
+    alerts:{t:'Phone alerts',h:function(){ return [
+      P('<b>More › Phone alerts</b>. Turn them on for this phone once and allow alerts when asked. A tap on an alert takes you straight to the right place.'),
+      H('What comes'),
+      U(['<b>Morning</b> (7 am unless the President changes it): birthdays, plan steps and tasks without a time, programmes to register for.',
+         '<b>At a task’s time</b>: each task with a time, on its days, until you tick it.',
+         '<b>Follow-up</b>: one alert per person you have not reached yet. Tap it and WhatsApp opens to text them. Once they are marked reached, their alert stops.',
+         '<b>Saturday night</b>: “Tick what you did this week”, only if something is still open.']),
+      H('My follow-up days and time'),
+      P('In Phone alerts, tap the days you want follow-up alerts and set the time. Each leader sets their own.'),
+      H('The number on the app icon'),
+      U(['<b>Each phone alert</b>: every alert adds 1 until you open the app.','<b>Everything in Needs you</b>: the same number as on Home.','<b>No number</b>.']),
+      H('iPhone'),
+      P('Add the app to the Home Screen first (Share › Add to Home Screen) and open it from there. In iPhone Settings › Notifications › Ahavah, turn on Allow Notifications and Badges.')
+    ].join(''); }}
+  };
+  var G2={}; Object.keys(GUIDE).forEach(function(k){ if(k==='alerts')return; G2[k]=GUIDE[k]; if(k==='checks'){ G2.tasks=NEW.tasks; G2.plan=NEW.plan; G2.calendar=NEW.calendar; G2.alerts=NEW.alerts; } });
+  ['tasks','plan','calendar','alerts'].forEach(function(k){ if(!G2[k])G2[k]=NEW[k]; });
+  Object.keys(GUIDE).forEach(function(k){ delete GUIDE[k]; }); Object.keys(G2).forEach(function(k){ GUIDE[k]=G2[k]; });
+
+  function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  function txt(h){ var d=document.createElement('div'); d.innerHTML=h; return d.textContent||''; }
+  var SYN={task:['to do','todo','routine'],todo:['task','to do'],alert:['notification','phone'],notification:['alert'],money:['finance','office'],plan:['goal'],goal:['plan'],remind:['alert','reminder'],everyone:['everybody','all leaders'],everybody:['everyone'],badge:['icon','number'],whatsapp:['text','follow-up'],break:['christmas','holiday']};
+  function sections(){ var out=[]; Object.keys(GUIDE).forEach(function(k){ var html=''; try{ html=GUIDE[k].h(); }catch(x){ return; }
+      html.split(/(?=<h3>)/).forEach(function(part,i){ var m=part.match(/^<h3>([\s\S]*?)<\/h3>/), title=m?txt(m[1]):GUIDE[k].t; out.push({k:k,topic:GUIDE[k].t,title:title,text:txt(part.replace(/^<h3>[\s\S]*?<\/h3>/,'')),first:i===0}); }); });
+    return out; }
+  function search(q){
+    var words=q.toLowerCase().split(/\s+/).filter(function(w){ return w.length>1; }); if(!words.length)return [];
+    return sections().map(function(s){ var hay=(s.topic+' '+s.title+' '+s.text).toLowerCase(), head=(s.topic+' '+s.title).toLowerCase(), sc=0, ok=true;
+      words.forEach(function(w){ var alts=[w].concat(SYN[w]||SYN[w.replace(/s$/,'')]||[]), base=w.replace(/s$/,''); if(base!==w)alts.push(base);
+        var hit=alts.some(function(a){ return hay.indexOf(a)!==-1; }); if(!hit)ok=false; alts.forEach(function(a,j){ if(head.indexOf(a)!==-1)sc+=j===0?8:3; }); if(hay.indexOf(base)!==-1)sc+=2; else if(hit)sc+=1; });
+      return ok?{s:s,sc:sc}:null; }).filter(Boolean).sort(function(a,b){ return b.sc-a.sc; }).slice(0,12).map(function(x){ return x.s; });
+  }
+  function snip(t,q){ var w=q.toLowerCase().split(/\s+/).filter(function(x){ return x.length>1; })[0]||'', i=Math.max(0,t.toLowerCase().indexOf(w.replace(/s$/,''))-50), s=(i?'…':'')+t.slice(i,i+170)+(t.length>i+170?'…':'');
+    var out=esc(s); q.toLowerCase().split(/\s+/).filter(function(x){ return x.length>1; }).forEach(function(x){ out=out.replace(new RegExp('('+x.replace(/s$/,'').replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')','ig'),'<mark>$1</mark>'); }); return out; }
+  var Q='';
+  window.ahxGuideFind=function(v){ Q=String(v||''); draw(); };
+  window.ahxGuideGo=function(k,title){ Q=''; var i=document.getElementById('ahxGq'); if(i)i.value=''; GUIDE_TAB=k; draw();
+    setTimeout(function(){ var hs=document.querySelectorAll('#guideBody h3'); for(var j=0;j<hs.length;j++){ if((hs[j].textContent||'')===title){ hs[j].scrollIntoView({behavior:'smooth',block:'start'}); hs[j].classList.add('ahxGhi'); break; } } },60); };
+  function draw(){
+    var tabs=document.getElementById('guideTabs'), body=document.getElementById('guideBody'); if(!tabs||!body)return;
+    if(!document.getElementById('ahxGq')){ var w=document.createElement('div'); w.className='ahxGs';
+      w.innerHTML='<input id="ahxGq" type="search" placeholder="🔍 Search the guide, e.g. task for everyone" autocomplete="off" oninput="ahxGuideFind(this.value)">';
+      tabs.parentNode.insertBefore(w,tabs); }
+    if(!GUIDE[GUIDE_TAB])GUIDE_TAB=Object.keys(GUIDE)[0];
+    tabs.innerHTML=Object.keys(GUIDE).map(function(k){ return '<button class="'+(k===GUIDE_TAB&&!Q?'active':'')+'" onclick="ahxGuideGo(\''+k+'\',\'\')">'+esc(GUIDE[k].t)+'</button>'; }).join('');
+    if(Q.trim()){ var R=search(Q.trim());
+      body.innerHTML=R.length?R.map(function(s){ return '<button type="button" class="card ahxGr" onclick="ahxGuideGo(\''+s.k+'\',\''+esc(String(s.first?'':s.title).replace(/\\/g,'\\\\').replace(/'/g,"\\'"))+'\')"><small>'+esc(s.topic)+(s.first?'':' › '+esc(s.title))+'</small><b>'+esc(s.first?s.topic:s.title)+'</b><span>'+snip(s.text,Q.trim())+'</span></button>'; }).join('')
+        :'<div class="card"><p class="muted">Nothing found for “'+esc(Q)+'”. Try one word, like task, alert, money or follow-up.</p></div>';
+      return; }
+    body.innerHTML='<div class="card">'+GUIDE[GUIDE_TAB].h()+'</div>';
+  }
+  loadGuide=draw; window.loadGuide=draw;
+  setGuide=function(k){ window.ahxGuideGo(k,''); }; window.setGuide=setGuide;
+  var css=document.createElement('style');
+  css.textContent='.ahxGs{margin:8px 0 4px}.ahxGs input{width:100%;box-sizing:border-box;min-height:44px;border-radius:14px;border:1px solid var(--line2,rgba(127,127,127,.25));background:var(--card,#17211C);color:var(--text,#EEF4F0);padding:0 14px;font:inherit;font-size:15px}'+
+    '#guideTabs{flex-wrap:wrap!important;overflow:visible!important}'+
+    '.ahxGr{display:block;width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer;margin-bottom:8px}.ahxGr small{display:block;color:var(--muted,#9DB0A5);font-size:11.5px;font-weight:700;letter-spacing:.02em}.ahxGr b{display:block;font-size:15px;margin:2px 0 4px}.ahxGr span{display:block;font-size:13px;line-height:1.5;color:var(--muted,#9DB0A5)}.ahxGr mark{background:rgba(95,211,160,.25);color:inherit;border-radius:3px;padding:0 1px}'+
+    '#guideBody h3.ahxGhi{animation:ahxGh 2s ease}@keyframes ahxGh{0%{background:rgba(95,211,160,.3)}100%{background:transparent}}';
   document.head.appendChild(css);
 })();
 </script>
