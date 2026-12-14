@@ -5,7 +5,7 @@
 // V74 (safer): the app page itself is fetched fresh first (up to 4 seconds), and the phone's copy is
 // used only if the internet is slow or off. Nothing here can ever leave the screen blank: if the phone's
 // storage does not answer within 2 seconds, the request simply goes to the internet.
-var C = 'ahavah-v79';
+var C = 'ahavah-v80';
 var FILES = ['./', './index.html', './details.html', './config.js', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
 
 function wait(ms, v) { return new Promise(function (res) { setTimeout(function () { res(v); }, ms); }); }
@@ -59,6 +59,8 @@ self.addEventListener('push', function (e) {
   try { var j = e.data ? e.data.json() : {}; d = j.data || (j.notification ? { title: j.notification.title, body: j.notification.body } : j) || {}; } catch (x) { d = { body: e.data ? e.data.text() : '' }; }
   var title = d.title || 'Ahavah Tema', body = d.body || '';
   // V111: each alert keeps its own place (tag), so five things are five alerts, not one replacing another.
+  // V112: the number on the app icon (how many things today), where the phone allows it
+  try { if (d.badge && self.navigator && self.navigator.setAppBadge) self.navigator.setAppBadge(Number(d.badge) || 1); } catch (x) {}
   e.waitUntil(self.registration.showNotification(title, { body: body, icon: './icon-192.png', badge: './icon-192.png', data: { url: d.url || './' }, tag: d.tag || ('ahavah-' + Date.now()) }));
 });
 // V111: a tap goes straight to the thing: a register page opens as it is; an app page opens the app at that place.
