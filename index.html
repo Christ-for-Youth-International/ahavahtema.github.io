@@ -12780,6 +12780,7 @@ window.AHX=(function(){
       .forEach(function(x){ rows.push(x); });
       tdo.slice(0,Math.max(0,2-open.length)).forEach(function(t){ rows.push('<div class="x6nr"><span class="ic">'+(t.birthdayKey?'🎂':'•')+'</span><span class="t">'+e(t.category)+'<small>'+e(t.message)+'</small></span></div>'); });
       if(xl.next)rows.push(xl.next);
+      rows=rows.slice(0,5);
       left+='<div class="x6card x6need"><div class="x6h"><b>'+(nn?'Needs you':'Coming up')+'</b>'+(nn?'<span class="x6red">'+nn+'</span>':'')+'</div>'+rows.join('')+
         (open.length+tdo.length?'<button type="button" class="x6showall" style="margin:4px 0 0;min-height:36px" onclick="AHX106.needs()">See all '+(open.length+tdo.length)+' ›</button>':'')+'</div>';
     }
@@ -12919,13 +12920,13 @@ window.AHX=(function(){
     var m=M(), fu=m.myFu||{reached:0,total:0}, wait=Math.max(0,(fu.total||0)-(fu.reached||0)), h='';
     var x8=(window.AHX108?AHX108.todoCard():'');
     if(brk())return brkCard(false)+x8+(bdays()||'<div class="x6sub" style="margin:4px">No birthdays right now.</div>');
-    if(fu.total)h+='<div class="x6link" role="button" tabindex="0" onclick="'+fuGo('mine')+'">☎ '+(wait?wait+' of your people waiting in Follow-up':'Your people are all reached this week')+'<span>Open ›</span></div>';
-    h+=x8+prepCard(true);
+    h+='<div class="x6link" role="button" tabindex="0" onclick="if(window.AHX108)AHX108.open();setTimeout(function(){ if(window.AHX108)AHX108.pt(\'tasks\'); },30)">✅ Your tasks and weekly prep live in Plan › Tasks<span>Open ›</span></div>';
+    if(fu.total)h+='<div class="x6link" role="button" tabindex="0" onclick="'+fuGo('mine')+'">☎ '+(wait?wait+' people waiting in Follow-up':'Everyone on your follow-up is reached this week')+'<span>Open ›</span></div>';
     var ev=[]; (m.tasks||[]).forEach(function(t,i){ if(t.kind==='event')ev.push([t,i]); });
     if(ev.length)h+='<div class="x6card"><div class="x6h"><b>Event lists</b><span class="x6cnt w">'+ev.filter(function(x){return x[0].done;}).length+' of '+ev.length+'</span></div>'+
       ev.map(function(x){ var t=x[0]; return '<div class="x6it"><button type="button" class="x6ck'+(t.done?' on':'')+'" onclick="AHX106.tickMine('+x[1]+','+(!t.done)+')"></button><span class="'+(t.done?'x6done':'')+'">'+e(t.text)+'</span><span class="x">'+e(t.list+(t.due?' · '+t.due:''))+'</span></div>'; }).join('')+'</div>';
     var td=m.todo||[];
-    h+='<div class="x6card"><div class="x6h"><b>My to do items</b><span class="x6cnt'+(td.length?' w':'')+'">'+td.length+'</span></div>'+
+    h+='<div class="x6card"><div class="x6h"><b>Records to keep up</b><span class="x6cnt'+(td.length?' w':'')+'">'+td.length+'</span></div>'+
       (td.length?td.map(function(t,i){
         var bt=(t.birthdayKey||t.ackKey)?'<button type="button" class="x6mini" onclick="AHX_MY.ack('+i+');setTimeout(AHX106.paint,60)">Done</button>':(t.edit&&(P('peopleMine')||P('peopleAll'))?'<button type="button" class="x6mini" onclick="openPerson(\''+q(t.edit)+'\')">Open</button>':'');
         return '<div class="x6row" style="cursor:default"><span class="t"><b>'+e(t.category)+'</b><small>'+e(t.message)+'</small></span>'+bt+'</div>'; }).join(''):'<div class="x6sub">Nothing to do right now.</div>')+'</div>';
@@ -13604,7 +13605,7 @@ window.AHX=(function(){
     var GR=['General','Family Outreach Teams','Peer Ministries','Departments','Programmes'].concat(D.groups||[]).filter(function(g,i,X){ return g!=='Tasks'&&X.indexOf(g)===i; }), h='';
     GR.forEach(function(g){ var IN=A.filter(function(a){ return (a.grp||'Departments')===g; }); if(!IN.length)return;
       var top=IN.filter(function(a){ return a.overall===g||(g==='General'&&/^general$/i.test(a.name)); })[0], kids=IN.filter(function(a){ return a!==top; });
-      if(top)h+=rowFn(top,0,g); else if(kids.length)h+='<div class="x8gl">'+ico(g)+' '+e(g)+'</div>';
+      if(top)h+=rowFn(top,0,g); else if(kids.length)h+='<div class="x8gl"><span class="i">'+ico(g)+'</span>'+e(g)+'</div>';
       kids.forEach(function(a){ h+=rowFn(a,1,g); });
     });
     return h;
@@ -13612,7 +13613,7 @@ window.AHX=(function(){
   function areaRow(a,ind,g){ var S=areaSt(a), m=mean(a.name);
     return '<button type="button" class="'+(ind?'in':'top')+'" onclick="AHX108.area(\''+q(a.name)+'\')"><span class="i">'+ico(a.name)+'</span><span class="t">'+e(a.overall?(a.overall+(a.name.toLowerCase()!==a.overall.toLowerCase()?'':'')):a.name)+(m?'<small>'+e(m)+'</small>':'')+'</span><span class="x8pl '+S.c+'">'+e(S.t)+'</span></button>'; }
   function home(){
-    var y=D.year, A=(D.areas||[]).filter(function(a){ return !a.routine&&!a.team; }), h=yearSeg();
+    var y=D.year, A=(D.areas||[]).filter(function(a){ return !a.routine&&!a.team; }), h='<div class="x8seg x8pt"><button type="button" class="'+(VIEW==='tasks'?'':'on')+'" onclick="AHX108.pt(\'plan\')">🎯 Plan</button><button type="button" class="'+(VIEW==='tasks'?'on':'')+'" onclick="AHX108.pt(\'tasks\')">✅ Tasks</button></div>'+yearSeg();
     head(D.theme?D.theme+' · Plan '+y:(D.boss?'Our plan':'My plan'), D.theme?(D.boss?'Our plan':'My plan'):(y>D.workYear?'Planning '+y:String(y)));
     if(D.boss)h+='<button type="button" class="x8dash" style="margin:0 0 10px" onclick="AHX108.theme()">'+(D.theme?'✏️ '+e(D.theme)+' · change the year’s name':'✏️ Name '+y+' (the year’s theme)')+'</button>';
     if(y>D.workYear)h+='<div class="x6sub" style="margin:0 4px 10px">🗓 Planning '+y+(D.brk&&D.brk.on?' · ready by '+e(D.brk.resumeText):'')+'. '+D.workYear+' stays as it is.</div>';
@@ -13651,19 +13652,32 @@ window.AHX=(function(){
   function tasksView(){
     var h='', A=D.areas||[], tm=A.filter(function(a){ return a.team; })[0]||{tasks:[]}, rt=A.filter(function(a){ return a.routine; })[0]||{tasks:[]};
     head('Tasks', D.boss?'What to do each week, and for whom':'What to do each week');
-    var tabs=[['mine','Mine']].concat(D.boss?[['lead','By leader']]:[]).concat([['prep','Weekly prep']]);
-    h+='<div class="x8seg">'+tabs.map(function(t){ return '<button type="button" class="'+(TV===t[0]?'on':'')+'" onclick="AHX108.tv(\''+t[0]+'\')">'+t[1]+'</button>'; }).join('')+'</div>';
+    var tabs=[['mine','Mine']].concat(D.boss?[['lead','By leader']]:[]).concat(D.boss?[['prep','Weekly prep']]:[]);
+    if(!D.boss&&TV!=='mine')TV='mine';
+    h+='<div class="x8seg x8pt"><button type="button" class="'+(VIEW==='tasks'?'':'on')+'" onclick="AHX108.pt(\'plan\')">🎯 Plan</button><button type="button" class="'+(VIEW==='tasks'?'on':'')+'" onclick="AHX108.pt(\'tasks\')">✅ Tasks</button></div>';
+    if(tabs.length>1)h+='<div class="x8seg">'+tabs.map(function(t){ return '<button type="button" class="'+(TV===t[0]?'on':'')+'" onclick="AHX108.tv(\''+t[0]+'\')">'+t[1]+'</button>'; }).join('')+'</div>';
     if(TV==='mine'){
-      var mineT=(tm.tasks||[]).filter(function(t){ return t.mine; });
-      h+='<div class="x6grp">'+(D.boss?'Given by you or the VP':'From the President')+'</div>';
-      h+=mineT.length?'<div class="x6card" style="padding:2px 14px">'+mineT.map(function(t){ return itemRow(t); }).join('')+'</div>':'<div class="x6card"><div class="x6sub">Nothing for you here this week.</div></div>';
-      var PL=[]; (D.areas||[]).forEach(function(a){ if(a.routine||a.team||isProg(a))return; (a.tasks||[]).forEach(function(t){ if(t.mine)PL.push(t); }); });
-      if(PL.length)h+='<div class="x6grp">In my plan</div><div class="x6card" style="padding:2px 14px">'+PL.map(function(t){ return itemRow(t); }).join('')+'</div>';
-      h+='<div class="x6grp">My routine</div>'+((rt.tasks||[]).length?'<div class="x6card" style="padding:2px 14px">'+rt.tasks.map(function(t){ return itemRow(t); }).join('')+'</div>':'<div class="x6card"><div class="x6sub">Your own weekly ministry tasks. Only you see them.</div></div>');
-      if(rt.name)h+='<button type="button" class="x8dash" onclick="AHX108.tnew(\''+q(rt.name)+'\',\'\')">+ Add to my routine</button>';
+      var BY={}, ORD=[];
+      (D.areas||[]).forEach(function(a){ if(a.routine)return; (a.tasks||[]).forEach(function(t){ if(!t.mine)return; var k=t.home&&!/^(team tasks|my routine)$/i.test(t.home)?t.home:(a.team?'Team tasks':a.name); if(!BY[k]){ BY[k]=[]; ORD.push(k); } BY[k].push(t); }); });
+      var RANK=function(k){ var a=areaOf(k); return a?['General','Family Outreach Teams','Peer Ministries','Departments','Programmes'].indexOf(a.grp):9; };
+      ORD.sort(function(a,b){ return RANK(a)-RANK(b)||(a<b?-1:1); });
+      if(!ORD.length)h+='<div class="x6card"><div class="x6sub">Nothing for you this week.</div></div>';
+      ORD.forEach(function(k){ var a=areaOf(k), m=mean(k);
+        h+='<div class="x6grp" style="display:flex;justify-content:space-between"><span>'+ico(k)+' '+e(a&&a.overall?a.overall:k)+(m?' · <em style="font-style:normal;font-weight:500">'+e(m)+'</em>':'')+'</span><span>'+BY[k].filter(function(t){ return t.doneNow||t.done; }).length+'/'+BY[k].length+'</span></div>';
+        h+='<div class="x6card" style="padding:2px 14px">'+BY[k].map(function(t){ return itemRow(t); }).join('')+'</div>'; });
+      if(!D.boss){
+        if(!PW)PW=lsG('ahx117prep');
+        var MP=[]; if(PW)(PW.sections||[]).forEach(function(sx){ sx.items.forEach(function(it){ if(it.mine)MP.push({sx:sx.title,it:it}); }); });
+        if(MP.length){ var P0=PW.progs&&PW.progs[0]||{};
+          h+='<div class="x6grp">Weekly prep · '+e(P0.off?'No Ahavah':(P0.name||'This Saturday'))+(P0.dateText?' · '+e(P0.dateText):'')+'</div><div class="x6card" style="padding:2px 14px">'+
+            MP.map(function(x){ return '<div class="x6it"><button type="button" class="x6ck'+(x.it.done?' on':'')+'" aria-label="Done" onclick="AHX108.ptk('+x.it.id+','+(!x.it.done)+')"></button><span style="flex:1">'+e(x.it.text)+'<small style="display:block;font-size:12px;color:var(--x6m)">'+e(x.sx)+'</small></span></div>'; }).join('')+'</div>'; }
+        if(!PWB&&(!PWAT||PWF)){ PWB=true; PWF=false; google.script.run.withSuccessHandler(function(r){ PWB=false; PWAT=Date.now(); if(r&&!r.error){ PW=r; lsS('ahx117prep',r); draw(); } }).withFailureHandler(function(){ PWB=false; }).getPrepWeekV117(pin()); }
+      }
+      if(D.boss)h+='<div class="x6grp">My routine</div>'+((rt.tasks||[]).length?'<div class="x6card" style="padding:2px 14px">'+rt.tasks.map(function(t){ return itemRow(t); }).join('')+'</div>':'<div class="x6card"><div class="x6sub">Your own weekly ministry tasks. Only you see them.</div></div>');
+      if(D.boss&&rt.name)h+='<button type="button" class="x8dash" onclick="AHX108.tnew(\''+q(rt.name)+'\',\'\')">+ Add to my routine</button>';
       if(D.boss&&tm.name){ var gv=(tm.tasks||[]); h+='<div class="x6grp">All tasks you have given</div>'+(gv.length?'<div class="x6card" style="padding:2px 14px">'+gv.map(function(t){ return itemRow(t); }).join('')+'</div>':'');
         h+='<button type="button" class="x8dash" onclick="AHX108.tnew(\''+q(tm.name)+'\',\'Everyone\')">+ Give a task</button>'; }
-      h+='<div class="x6sub" style="margin:10px 4px">Your weekly prep for Saturday is in To do. Each task can serve a goal in the plan, so ticking it counts for that goal.</div>';
+      h+='<div class="x6sub" style="margin:10px 4px">Each task serves a goal in the plan, so ticking it here counts for that goal.</div>';
     } else if(TV==='lead'){
       var me=String(D.me||'').toLowerCase(), LL=(D.leaders||[]).filter(function(n){ return n.toLowerCase()!==me; });
       h+='<div class="x8chips" style="margin-bottom:8px">'+LL.map(function(n){ return '<button type="button" class="'+(TL===n?'on':'')+'" onclick="AHX108.tl(\''+q(n)+'\')">'+e(first(n))+'</button>'; }).join('')+'</div>';
@@ -13787,6 +13801,7 @@ window.AHX=(function(){
     all:function(){ ALLV=true; HOME=false; draw(); var b=document.getElementById('x8B'); if(b)b.scrollTop=0; },
     tasks:function(){ var x=page(); VIEW='tasks'; RET='tasks'; x.classList.add('on'); try{ document.body.style.overflow='hidden'; }catch(z){} draw(); load(false); },
     tv:function(v){ TV=v; PWO=0; if(v==='prep')PWF=true; draw(); },
+    pt:function(v){ if(v==='tasks'){ VIEW='tasks'; RET='tasks'; } else { VIEW='plan'; HOME=true; ALLV=false; RET=''; } draw(); var b=document.getElementById('x8B'); if(b)b.scrollTop=0; },
     pw:function(id){ PWO=PWO===id?0:id; PWS=null; if(PWO&&PW)(PW.sections||[]).forEach(function(sx){ sx.items.forEach(function(it){ if(it.id===id)PWS=it.who.slice(); }); }); draw(); },
     pwt:function(n){ PWS=PWS||[]; var k=PWS.indexOf(n); if(k===-1)PWS.push(n); else PWS.splice(k,1); draw(); },
     pws:function(btn){ var id=PWO; btn.disabled=true; btn.textContent='Saving…'; google.script.run.withSuccessHandler(function(r){ if(!r||r.error){ alert((r&&r.error)||'Not saved.'); btn.disabled=false; btn.textContent='Save'; return; } PW=r; lsS('ahx117prep',r); PWO=0; toast('Saved'); draw(); }).setPrepWhoV117(pin(),id,PWS||[]); },
@@ -13843,6 +13858,7 @@ window.AHX=(function(){
     '#x8 .x8top{display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top,0px) + 12px) 14px 10px;border-bottom:1px solid var(--x6l)}#x8 .x8back{width:42px;height:42px;min-height:0!important;padding:0!important;border-radius:50%;background:var(--x6c);border:1px solid var(--x6l);color:inherit;font-size:22px;line-height:1}'+
     '#x8 .tt{flex:1;min-width:0}#x8 .tt b{display:block;font-size:20px;font-weight:850;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#x8 .tt small{color:var(--x6m);font-size:13px}'+
     '#x8 .x8body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:12px 14px calc(env(safe-area-inset-bottom,0px) + 30px);max-width:760px;width:100%;margin:0 auto;box-sizing:border-box}'+
+    '#x8 .x8pt{margin-bottom:12px}#x8 .x8pt button{font-weight:800}'+
     '#x8 .x8seg{display:flex;background:var(--x6c);border-radius:22px;padding:3px;margin-bottom:10px}#x8 .x8seg button{flex:1;min-height:38px!important;padding:0!important;border:0;border-radius:19px;background:transparent;color:inherit;font-weight:700}#x8 .x8seg button.on{background:var(--x6mint);color:#06130D;font-weight:850}'+
     '#x8 .x8areas{display:flex;gap:6px;overflow-x:auto;margin:0 -14px 10px;padding:0 14px 4px;scrollbar-width:none}#x8 .x8areas button{flex:none;min-height:36px!important;padding:0 14px!important;border-radius:18px;border:1px solid var(--x6l);background:var(--x6c);color:inherit;font-weight:700;font-size:13.5px}#x8 .x8areas button.on{background:var(--x6mint);color:#06130D;border-color:var(--x6mint)}#x8 .x8areas i{font-style:normal;opacity:.7;margin-left:3px}'+
     '#x8 .x8gh{display:flex;align-items:flex-start;gap:8px}#x8 .x8gh b{flex:1;font-size:16px;font-weight:800;line-height:1.25}'+
@@ -13873,7 +13889,7 @@ window.AHX=(function(){
     '#x8 .x8rows{padding:2px 14px}#x8 .x8rows button{display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;border-top:1px solid var(--x6l);padding:10px 0;font:inherit;color:inherit;text-align:left;cursor:pointer}#x8 .x8rows button:first-child{border-top:0}#x8 .x8rows .i{font-size:20px;width:26px;text-align:center}#x8 .x8rows .t{flex:1}'+
     '#x8 .x8gc{display:flex;align-items:center;gap:10px;width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer}#x8 .x8gc .t{flex:1;min-width:0}#x8 .x8gc b{display:block;font-size:14.5px}#x8 .x8gc small{display:block;color:var(--x6m);font-size:12px}#x8 .x8gc .x6bar{display:block;margin-top:6px}'+
     '#x8 .x8yrow{display:flex;justify-content:flex-start;margin:0 2px 8px}#x8 .x8yb{font:inherit;font-weight:800;font-size:15px;padding:8px 14px;border-radius:999px;border:1px solid var(--x6l);background:var(--x6c2,rgba(255,255,255,.04));color:inherit}'+
-    '#x8 .x8rows button.in{padding-left:26px}#x8 .x8rows button.top{font-weight:700}#x8 .x8rows em{font-style:normal;font-size:11px;color:var(--x6m);font-weight:600;margin-left:4px}#x8 .x8rows small,#x8 small.mn{display:block;color:var(--x6m);font-size:11.5px;font-weight:500}#x8 small.mn{font-style:italic}#x8 .x8gl{font-size:12px;font-weight:800;color:var(--x6m);padding:10px 0 2px;border-top:1px solid var(--x6l)}'+
+    '#x8 .x8rows button.in{border-radius:0!important;margin-left:22px;width:calc(100% - 22px);padding:8px 0 8px 12px;border-top:0;border-left:2px solid color-mix(in srgb,var(--x6mint) 40%,transparent);font-size:14px}#x8 .x8rows button.in .i{font-size:17px;width:22px}#x8 .x8rows button.in+button.top,#x8 .x8rows button.in+.x8gl{margin-top:6px}#x8 .x8rows button.top{font-weight:700}#x8 .x8rows em{font-style:normal;font-size:11px;color:var(--x6m);font-weight:600;margin-left:4px}#x8 .x8rows small,#x8 small.mn{display:block;color:var(--x6m);font-size:11.5px;font-weight:500}#x8 small.mn{font-style:italic}#x8 .x8gl{display:flex;align-items:center;gap:10px;font-size:inherit;font-weight:700;color:inherit;padding:10px 0;border-top:1px solid var(--x6l)}#x8 .x8gl .i{font-size:20px;width:26px;text-align:center}'+
     '#x8 .x8sv{border-color:rgba(242,182,90,.35)}#x8 .x8sv small{display:block;color:var(--x6m);font-size:12px}#x8 .x8sv b{display:block;font-size:15px;margin-top:4px}'+
     '#x8 .x8op{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;background:none;border:1px solid var(--x6l);border-radius:14px;padding:10px 12px;margin-top:6px;font:inherit;color:inherit;cursor:pointer}#x8 .x8op.on{border-color:var(--x6mint);background:rgba(95,211,160,.1)}#x8 .x8op.done{opacity:.6}#x8 .x8op .t{flex:1}#x8 .x8op small{display:block;color:var(--x6m);font-size:12px}#x8 .x8op>span:first-child{color:var(--x6mint);font-weight:800;width:14px}'+
     '#x8 .x8dot{width:18px;height:18px;border-radius:6px;border:1.5px solid var(--x6mint);flex:none;margin-right:10px}#x8 .x8dot.on{background:var(--x6mint)}';
@@ -14843,6 +14859,86 @@ document.head.appendChild(st); })();
   showGroup=function(w){ _sg.apply(this,arguments); try{ var data=(window.GROUPS||GROUPS||{})[w]||[]; var cards=document.querySelectorAll('#groupsList .gcard');
     cards.forEach(function(c,i){ var g=data[i]; if(!g||!g.meaning)return; var gt=c.querySelector('.gt'); if(!gt||gt.querySelector('.ahxMean'))return; var b=gt.querySelector('b'); var sm=document.createElement('small'); sm.className='ahxMean'; sm.textContent=g.meaning; sm.style.cssText='display:block;font-style:italic;opacity:.85'; if(b&&b.nextSibling)gt.insertBefore(sm,b.nextSibling); else gt.appendChild(sm); }); }catch(z){} };
   window.showGroup=showGroup; })();
+</script>
+<!-- V116: Follow-up › This week, by group, with the six-week limit -->
+<style>
+html.x116on #followUpSummary,html.x116on #fuSwitch,html.x116on #fuWeekBody{display:none!important}
+#x116 .x116g{font-size:12.5px;font-weight:800;color:var(--x6m,#9fb3aa);margin:14px 4px 6px;display:flex;justify-content:space-between;gap:8px}
+#x116 .x116g b{color:var(--x6mint,#5fe0b0)}
+#x116 .x116p{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--x6l,rgba(255,255,255,.08))}
+#x116 .x116p:first-child{border-top:0}
+#x116 .x116d{width:12px;height:12px;border-radius:50%;border:2px solid var(--x6m,#9fb3aa);flex:none}
+#x116 .x116d.on{background:var(--x6mint,#5fe0b0);border-color:var(--x6mint,#5fe0b0)}
+#x116 .x116p .t{flex:1;min-width:0}#x116 .x116p .t b{display:block;font-size:14.5px;font-weight:700}
+#x116 .x116p .t small{display:block;font-size:12.5px;color:var(--x6m,#9fb3aa)}
+#x116 .x116p .t small.ok{color:var(--x6mint,#5fe0b0)}
+#x116 .x116b{display:flex;gap:6px;flex:none}
+#x116 .x116b a,#x116 .x116b button{all:unset;cursor:pointer;font-size:12.5px;font-weight:800;padding:7px 11px;border-radius:999px;border:1px solid var(--x6l,rgba(255,255,255,.12));color:var(--x6mint,#5fe0b0)}
+#x116 .x116o{display:flex;justify-content:space-between;padding:9px 0;border-top:1px solid var(--x6l,rgba(255,255,255,.08));font-size:14px}
+#x116 .x116o.in{margin-left:20px;padding-left:10px;border-top:0;border-left:2px solid color-mix(in srgb,var(--x6mint,#5fe0b0) 40%,transparent);font-size:13.5px}
+#x116 .x116o b{font-weight:800}#x116 .x116o span{color:var(--x6m,#9fb3aa)}#x116 .x116o.low span{color:var(--x6gold,#f2c46d)}
+#x116 .x116bar{height:5px;border-radius:3px;background:var(--x6l,rgba(255,255,255,.1));overflow:hidden;margin:4px 0 2px}#x116 .x116bar i{display:block;height:100%;background:var(--x6mint,#5fe0b0)}
+</style>
+<script>
+(function(){
+  var D=null, BUSY=false, AT=0;
+  function e(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  function q(s){ return String(s).replace(/\\/g,'\\\\').replace(/'/g,"\\'"); }
+  function pin(){ try{ return (typeof PIN!=='undefined'&&PIN)||localStorage.getItem('ahxPin')||''; }catch(x){ return ''; } }
+  function lsG(k){ try{ return JSON.parse(localStorage.getItem(k)||'null'); }catch(x){ return null; } }
+  function lsS(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(x){} }
+  function wa(p){ var d=String(p||'').replace(/\D/g,''); if(!d)return ''; if(d.charAt(0)==='0')d='233'+d.slice(1); return 'https://wa.me/'+d; }
+  function bar(d,t){ return '<div class="x116bar"><i style="width:'+(t?Math.round(100*d/t):0)+'%"></i></div>'; }
+  function person(p){
+    var sub=p.reached?'<small class="ok">✓ '+e((p.how||'reached').toLowerCase())+' '+e(p.when)+(p.by?' · by '+e(p.by):'')+'</small>'
+      :'<small>'+e([p.given?(p.mineGiven?'given to you':'given to '+String(p.given).split(' ')[0]):'',p.why||'',p.left!=null&&p.left>=0?p.left+' days left in six weeks':''].filter(Boolean).join(' · ')||'not reached yet')+'</small>';
+    var bt=p.reached?'':'<div class="x116b">'+(p.phone?'<a href="tel:'+e(String(p.phone).replace(/\s/g,''))+'" onclick="AHX116.mark(\''+q(p.name)+'\',\'Called\')">Call</a>':'')+(wa(p.phone)?'<a href="'+e(wa(p.phone))+'" target="_blank" rel="noopener" onclick="AHX116.mark(\''+q(p.name)+'\',\'Texted\')">Text</a>':'')+'<button type="button" onclick="AHX116.mark(\''+q(p.name)+'\',\'Called\')">✓</button></div>';
+    return '<div class="x116p"><span class="x116d'+(p.reached?' on':'')+'"></span><span class="t"><b>'+e(p.name)+'</b>'+sub+'</span>'+bt+'</div>';
+  }
+  function html(){
+    if(!D)return '<div class="x6card"><div class="x6sub">Getting this week’s follow-up…</div></div>';
+    var h='';
+    if(D.overview&&D.overview.length){
+      h+='<div class="x6card"><div class="x6h"><b>Whole ministry this week</b><span class="x6cnt w">reach by '+e(D.deadline)+'</span></div>'+
+        D.overview.map(function(m){ return '<div class="x116o"><b>'+e(m.name)+'</b><span>'+m.done+' of '+m.total+'</span></div>'+
+          m.subs.map(function(s){ return '<div class="x116o in'+(s.total&&s.done/s.total<.5?' low':'')+'"><b>'+e(s.name)+(s.heads.length?' · '+e(s.heads.join(', ')):'')+'</b><span>'+s.done+' of '+s.total+'</span></div>'; }).join(''); }).join('')+
+        (D.dept?'<div class="x116o"><b>'+e(D.dept.name)+'</b><span>'+D.dept.done+' of '+D.dept.total+'</span></div>':'')+'</div>';
+    }
+    (D.groups||[]).forEach(function(g){
+      h+='<div class="x116g"><span>'+e(g.name)+' · my '+e(g.kind==='Family'?'family':g.kind==='Department'?'department':'peer ministry')+'</span><b>'+g.done+' of '+g.total+'</b></div><div class="x6card" style="padding:4px 14px">'+bar(g.done,g.total)+g.people.map(person).join('')+'</div>';
+    });
+    if(D.dept)h+='<div class="x116g"><span>'+e(D.dept.name)+' · first timers and people with no team, in their six weeks</span><b>'+D.dept.done+' of '+D.dept.total+'</b></div><div class="x6card" style="padding:4px 14px">'+bar(D.dept.done,D.dept.total)+(D.dept.people.length?D.dept.people.map(person).join(''):'<div class="x6sub" style="padding:10px 0">No one in their six weeks without a team.</div>')+'</div>';
+    if(!(D.groups||[]).length&&!D.dept&&!D.overview)h+='<div class="x6card"><div class="x6sub">You don’t head a group yet, so there’s no one on your list this week. You can still help from the open list below.</div></div>';
+    h+='<div class="x116g"><span>Open list · anyone can help</span></div><div class="x6card" style="padding:4px 14px">'+
+      '<div class="x116o" role="button" style="cursor:pointer" onclick="fuTab(\'window\')"><b>Second chances · six weeks</b><span>'+D.open.six+' ›</span></div>'+
+      '<div class="x116o" role="button" style="cursor:pointer" onclick="fuTab(\'quiet\')"><b>Gone quiet</b><span>'+D.open.quiet+' ›</span></div></div>';
+    h+='<div class="x6sub" style="margin:8px 4px 0">Reach everyone before '+e(D.deadline==='Sat'?'Saturday’s programme':D.deadline)+'. One call or text counts on every list the person is on.</div>';
+    return h;
+  }
+  function paint(){
+    var pane=document.getElementById('fupane-week'); if(!pane)return;
+    document.documentElement.classList.add('x116on');
+    var b=document.getElementById('x116'); if(!b){ b=document.createElement('div'); b.id='x116'; pane.insertBefore(b,pane.firstChild); }
+    var h=html(); if(b.__h!==h){ b.__h=h; b.innerHTML=h; }
+  }
+  function load(force){
+    if(BUSY||!pin())return; if(!force&&AT&&Date.now()-AT<60000)return; BUSY=true;
+    google.script.run.withSuccessHandler(function(r){ BUSY=false; AT=Date.now(); if(r&&!r.error){ D=r; lsS('ahx116fu',r); paint(); } })
+      .withFailureHandler(function(){ BUSY=false; }).getMyFollowUpV118(pin());
+  }
+  window.AHX116={
+    paint:paint, load:load,
+    mark:function(n,how){
+      if(D)[].concat(D.groups||[],D.dept?[D.dept]:[]).forEach(function(g){ g.people.forEach(function(p){ if(p.name===n&&!p.reached){ p.reached=true; p.how=how; p.by='you'; p.when='today'; g.done++; } }); });
+      paint();
+      google.script.run.withSuccessHandler(function(r){ if(r&&r.error){ alert(r.error); AT=0; load(true); return; } if(r&&r.ok){ D=r; lsS('ahx116fu',r); paint(); } })
+        .withFailureHandler(function(){ alert('Not saved. Check your connection.'); AT=0; load(true); }).markFollowUpV118(pin(),n,how);
+    }
+  };
+  D=lsG('ahx116fu');
+  var v=document.getElementById('view-followup');
+  if(v){ new MutationObserver(function(){ if(!v.classList.contains('hidden')){ paint(); load(); } }).observe(v,{attributes:true,attributeFilter:['class']}); }
+})();
 </script>
 </body>
 </html>
