@@ -12525,7 +12525,7 @@ window.AHX=(function(){
   function toast(t){ try{ showToast(t); }catch(x){} }
 
   /* ---------------- data ---------------- */
-  var W=null, MW=null, W_AT=0, MW_AT=0, W_BUSY=false, MW_BUSY=false, ALL={dashboard:false,checks:false}, OPENSEC={}, EDITPINS=false;
+  var W=null, MW=null, W_AT=0, MW_AT=0, W_BUSY=false, MW_BUSY=false, ALL={dashboard:false,checks:false}, OPENSEC={}, EDITPINS=false, PINM='', LPT=null, LPF=false;
   (function(){ var c=lsG('ahx106w'); if(c&&c.k)W=c; var d=lsG('ahx106m'); if(d&&d.k)MW=d; })();
   function w(){ return W&&W.k===k6()?W.v:null; }
   function mw(){ return MW&&MW.k===k6()?MW.v:null; }
@@ -12581,6 +12581,7 @@ window.AHX=(function(){
     '.x6h{display:flex;align-items:center;gap:8px;margin-bottom:4px}.x6h b{flex:1;font-size:16px}.x6sub{color:var(--x6m);font-size:13px;line-height:1.4}'+
     '.x6cnt{flex:none;font-size:12.5px;font-weight:800;color:var(--x6mint);background:rgba(95,211,160,.14);padding:3px 9px;border-radius:999px}.x6cnt.w{color:var(--x6gold);background:rgba(242,182,90,.15)}.x6cnt.r{color:var(--x6rose);background:rgba(240,154,140,.15)}'+
     '.x6bar{height:6px;border-radius:4px;background:rgba(127,127,127,.22);margin:8px 0 4px;overflow:hidden}.x6bar i{display:block;height:100%;border-radius:4px;background:var(--x6mint)}'+
+    '.x6pm{background:color-mix(in srgb,var(--x6mint) 10%,transparent);border-radius:12px;padding-left:8px!important;padding-right:8px!important}.x6pmv{display:flex;flex-wrap:wrap;gap:6px;padding:4px 0 12px 40px;border-bottom:1px solid var(--x6l)}.x6pmv button{all:unset;cursor:pointer;font-size:12.5px;font-weight:750;padding:6px 11px;border-radius:999px;background:var(--x6c2,rgba(255,255,255,.06));border:1px solid var(--x6l)}.x6row{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}'+
     '.x6row{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:10px;width:100%;padding:11px 0;border-top:1px solid var(--x6l);cursor:pointer;font-size:14.5px}.x6row:first-of-type{border-top:0}'+
     '.x6row .t{flex:1;min-width:0}.x6row .t b{display:block;font-size:15px;font-weight:700}.x6row .t small{display:block;color:var(--x6m);font-size:12.5px;margin-top:1px}.x6row .c{color:var(--x6m)}'+
     '.x6row .ic{flex:none;width:34px;height:34px;border-radius:10px;background:var(--x6c2);display:flex;align-items:center;justify-content:center;font-size:17px}'+
@@ -12744,8 +12745,9 @@ window.AHX=(function(){
       if(S.due)act.push(row('🎯',S.due+' plan step'+(S.due===1?'':'s')+' due this week',side==='min'?'From the plan':'From your plan','AHX108.open()'));
     }
     try{ if(window.AHX110){ var r=AHX110.regLine(), n=AHX110.nextLine();
-      if(r)act.push(row('📝','Register for '+e(r.name),e(r.when),'AHX110.cal()','<a class="x6mini" style="text-decoration:none;background:var(--x6mint);color:#06130D;font-weight:850;flex:none" target="_blank" rel="noopener" href="'+e(r.link)+'" onclick="event.stopPropagation()">Register</a>'));
-      if(n&&!(r&&r.name===n.name))next=row('📅','Next: '+e(n.name),e(n.when),'AHX110.cal()'); } }catch(x){}
+      if(r&&!r.reg)act.push(row('📝','Register for '+e(r.name),e(r.when)+' · <u role="button" style="color:var(--x6mint);text-decoration:none;font-weight:750;cursor:pointer" onclick="event.stopPropagation();AHX110.reg(\''+q(r.name)+'\',\''+e(r.from)+'\')">I’ve registered ›</u>','AHX110.cal()','<a class="x6mini" style="text-decoration:none;background:var(--x6mint);color:#06130D;font-weight:850;flex:none" target="_blank" rel="noopener" href="'+e(r.link)+'" onclick="event.stopPropagation()">Register</a>'));
+      if(r&&r.reg)next=row('✅','You’ve registered for '+e(r.name),e(r.when)+' · tap to see it on the Calendar','AHX110.cal()');
+      if(n&&!(r&&r.name===n.name))next+=row('📅','Next: '+e(n.name),e(n.when),'AHX110.cal()'); } }catch(x){}
     return {act:act,next:next};
   }
   function planSub(){ try{ var S=AHX108.summary(); if(!S)return ''; return S.planning?('Plan '+S.planYear+(S.goals?' · '+S.goals+' goals':' · not started')):(S.goals?S.ok+' of '+S.goals+' on track':'No goals yet'); }catch(x){ return ''; } }
@@ -12980,7 +12982,11 @@ window.AHX=(function(){
     }
     var used={}, h='', pl=pins().map(function(t){ return by[t]; }).filter(Boolean);
     pl.forEach(function(x){ used[x.t]=1; });
-    h+=grp('Pinned',pl,' <button type="button" class="x6mini" style="margin-left:6px;font-size:11px;padding:4px 10px" onclick="AHX106.pins()">'+(EDITPINS?'Done':'Edit pins')+'</button>');
+    if(pl.length){ h+='<div class="x6grp">Pinned <button type="button" class="x6mini" style="margin-left:6px;font-size:11px;padding:4px 10px" onclick="AHX106.pins()">'+(EDITPINS?'Done':'Edit pins')+'</button></div><div class="x6card" style="padding:2px 14px">'+pl.map(function(it,k){
+        ITEMS.push(it); var i=ITEMS.length-1, m=PINM===it.t||EDITPINS;
+        return '<button type="button" class="x6row'+(PINM===it.t?' x6pm':'')+'" onclick="AHX106.go('+i+')" ontouchstart="AHX106.lpS(\''+q(it.t)+'\')" ontouchend="AHX106.lpE()" ontouchmove="AHX106.lpE()" oncontextmenu="AHX106.lpC(\''+q(it.t)+'\');return false"><span class="ic">'+icon(it.t+' '+it.w)+'</span><span class="t"><b>'+e(it.t)+'</b>'+(it.d?'<small>'+e(it.d)+'</small>':'')+'</span><span class="c">'+(m?'':'›')+'</span></button>'+
+          (m?'<div class="x6pmv">'+(k>0?'<button type="button" onclick="AHX106.pinMv(\''+q(it.t)+'\',\'top\')">⇈ Top</button><button type="button" onclick="AHX106.pinMv(\''+q(it.t)+'\',-1)">↑ Up</button>':'')+(k<pl.length-1?'<button type="button" onclick="AHX106.pinMv(\''+q(it.t)+'\',1)">↓ Down</button><button type="button" onclick="AHX106.pinMv(\''+q(it.t)+'\',\'end\')">⇊ Bottom</button>':'')+'<button type="button" onclick="AHX106.pinTog(\''+q(it.t)+'\')">Unpin</button>'+(PINM===it.t?'<button type="button" onclick="AHX106.lpC(\'\')">Done</button>':'')+'</div>':''); }).join('')+'</div>'+
+        (EDITPINS?'':'<div class="x6sub" style="margin:-2px 6px 8px;font-size:12px">Hold a pinned item to move it up or down.</div>'); }
     if(EDITPINS){
       h+='<div class="x6card"><div class="x6sub" style="margin-bottom:6px">Tick what goes at the top, in the order you tick it.</div>'+F.filter(function(f){ return NOT_MIN.indexOf(f.t)===-1; }).map(function(f){
         var on=pins().indexOf(f.t)!==-1; return '<div class="x6it"><button type="button" class="x6ck'+(on?' on':'')+'" onclick="AHX106.pinTog(\''+q(f.t)+'\')"></button><span>'+e(f.t)+'</span></div>'; }).join('')+'</div>';
@@ -13122,7 +13128,14 @@ window.AHX=(function(){
       google.script.run.withSuccessHandler(function(r){ if(!r||r.error){ alert((r&&r.error)||'Not saved.'); return; } toast(v?'Date saved':'Date cleared'); var wk=w(); if(wk&&r.own){ wk.own=r.own; lsS('ahx106w',W); } paint(true); })
         .withFailureHandler(function(){ alert('Not saved. Check your connection.'); }).setOwnProgrammeDateV106(pin(),v);
     },
-    go:function(i){ var it=ITEMS[i]; if(it&&it.go)try{ it.go(); }catch(x){} },
+    go:function(i){ if(LPF){ LPF=false; return; } var it=ITEMS[i]; if(it&&it.go)try{ it.go(); }catch(x){} },
+    lpS:function(t){ clearTimeout(LPT); LPF=false; LPT=setTimeout(function(){ LPF=true; PINM=t; try{ navigator.vibrate&&navigator.vibrate(20); }catch(z){} paint(true); },480); },
+    lpE:function(){ clearTimeout(LPT); },
+    lpC:function(t){ clearTimeout(LPT); PINM=t; paint(true); },
+    pinMv:function(t,to){ var L=pins(), k=L.indexOf(t); if(k===-1)return; L.splice(k,1);
+      if(to==='top')L.unshift(t); else if(to==='end')L.push(t); else L.splice(Math.max(0,Math.min(L.length,k+to)),0,t);
+      var d=mw(); if(d){ d.pins=L.join(', '); lsS('ahx106m',MW); } paint(true);
+      google.script.run.withSuccessHandler(function(r){ if(r&&r.error)alert(r.error); }).withFailureHandler(function(){ alert('Not saved. Check your connection.'); }).saveMorePinsV106(pin(),L); },
     pins:function(){ EDITPINS=!EDITPINS; paint(true); },
     pinTog:function(t){
       var L=pins(), k=L.indexOf(t); if(k===-1)L.push(t); else L.splice(k,1);
@@ -13311,7 +13324,7 @@ window.AHX=(function(){
     if(!a0||(GR.length&&a0.grp!==GRP))AREA=((IN.filter(function(x){ return x.goals.length||x.tasks.length; })[0])||IN[0]||{}).name||'';
     function cnt(x){ return x.goals.length+(isProg(x)?x.tasks.length:0); }
     var a=areaOf(AREA); if(!a)return h+'<div class="x6sub">Nothing planned yet.</div>';
-    var S0=areaSt(a); var helpH=helpBlock(a); h+='<div class="x8ah"><span class="i">'+ico(a.name)+'</span><span class="t"><b>'+e(a.overall?a.overall+' · overall':a.name)+'</b>'+(mean(a.name)?'<small class="mn">'+e(mean(a.name))+'</small>':'')+'<small>'+e(S0.sub)+(a.serve?' · you serve here':'')+'</small></span><span class="x8pl '+S0.c+'">'+e(S0.t)+'</span></div>'+helpH;
+    var S0=areaSt(a); var helpH=helpBlock(a); h+='<div class="x8ah"><span class="i">'+ico(a.name)+'</span><span class="t"><b>'+e(a.overall?a.overall:a.name)+'</b>'+(mean(a.name)?'<small class="mn">'+e(mean(a.name))+'</small>':'')+'<small>'+e(S0.sub)+(a.serve?' · you serve here':'')+'</small></span><span class="x8pl '+S0.c+'">'+e(S0.t)+'</span></div>'+helpH;
     if(a.subs&&a.subs.length){ if(SUB&&a.subs.indexOf(SUB)===-1)SUB='';
       h+='<div class="x8areas x8g2"><button type="button" class="'+(!SUB?'on':'')+'" onclick="AHX108.sub(\'\')">All</button>'+a.subs.map(function(s2){ var n=a.goals.filter(function(g){ return g.section===s2; }).length; return '<button type="button" class="'+(s2===SUB?'on':'')+'" onclick="AHX108.sub(\''+q(s2)+'\')">'+e(s2)+(n?' <i>'+n+'</i>':'')+'</button>'; }).join('')+'</div>'; }
     else { SUB=''; if(false)h+='<div class="x8areas x8g2">'+IN.map(function(x){ var n=cnt(x); return '<button type="button" class="'+(x.name===AREA?'on':'')+'" onclick="AHX108.area(\''+q(x.name)+'\')">'+e(x.name)+(n?' <i>'+n+'</i>':'')+'</button>'; }).join('')+'</div>'; }
@@ -13597,14 +13610,14 @@ window.AHX=(function(){
     return h;
   }
   function areaRow(a,ind,g){ var S=areaSt(a), m=mean(a.name);
-    return '<button type="button" class="'+(ind?'in':'top')+'" onclick="AHX108.area(\''+q(a.name)+'\')"><span class="i">'+ico(a.name)+'</span><span class="t">'+e(a.overall?(a.overall+(a.name.toLowerCase()!==a.overall.toLowerCase()?'':'')):a.name)+(a.overall?' <em>overall</em>':'')+(m?'<small>'+e(m)+'</small>':'')+'</span><span class="x8pl '+S.c+'">'+e(S.t)+'</span></button>'; }
+    return '<button type="button" class="'+(ind?'in':'top')+'" onclick="AHX108.area(\''+q(a.name)+'\')"><span class="i">'+ico(a.name)+'</span><span class="t">'+e(a.overall?(a.overall+(a.name.toLowerCase()!==a.overall.toLowerCase()?'':'')):a.name)+(m?'<small>'+e(m)+'</small>':'')+'</span><span class="x8pl '+S.c+'">'+e(S.t)+'</span></button>'; }
   function home(){
     var y=D.year, A=(D.areas||[]).filter(function(a){ return !a.routine&&!a.team; }), h=yearSeg();
     head(D.theme?D.theme+' · Plan '+y:(D.boss?'Our plan':'My plan'), D.theme?(D.boss?'Our plan':'My plan'):(y>D.workYear?'Planning '+y:String(y)));
     if(D.boss)h+='<button type="button" class="x8dash" style="margin:0 0 10px" onclick="AHX108.theme()">'+(D.theme?'✏️ '+e(D.theme)+' · change the year’s name':'✏️ Name '+y+' (the year’s theme)')+'</button>';
     if(y>D.workYear)h+='<div class="x6sub" style="margin:0 4px 10px">🗓 Planning '+y+(D.brk&&D.brk.on?' · ready by '+e(D.brk.resumeText):'')+'. '+D.workYear+' stays as it is.</div>';
     function card(a){ var S=areaSt(a);
-      return '<button type="button" class="x6card x8ac" onclick="AHX108.area(\''+q(a.name)+'\')"><span class="i">'+ico(a.name)+'</span><span class="t"><b>'+e(a.overall?a.overall+' · overall':a.name)+'</b>'+(mean(a.name)?'<small class="mn">'+e(mean(a.name))+'</small>':'')+'<small>'+e(a.serve?'Read only · '+S.sub:S.sub)+'</small>'+(S.p!==undefined&&!isProg(a)&&!a.serve?'<span class="x6bar"><i style="width:'+Math.round((S.p||0)*100)+'%"></i></span>':'')+'</span><span class="x8pl '+S.c+'">'+e(S.t)+'</span></button>'; }
+      return '<button type="button" class="x6card x8ac" onclick="AHX108.area(\''+q(a.name)+'\')"><span class="i">'+ico(a.name)+'</span><span class="t"><b>'+e(a.overall?a.overall:a.name)+'</b>'+(mean(a.name)?'<small class="mn">'+e(mean(a.name))+'</small>':'')+'<small>'+e(a.serve?'Read only · '+S.sub:S.sub)+'</small>'+(S.p!==undefined&&!isProg(a)&&!a.serve?'<span class="x6bar"><i style="width:'+Math.round((S.p||0)*100)+'%"></i></span>':'')+'</span><span class="x8pl '+S.c+'">'+e(S.t)+'</span></button>'; }
     if(D.boss){
       var fin=A.filter(function(a){ return !isProg(a)&&areaSt(a).t==='Final'; }).length, real=A.filter(function(a){ return !isProg(a)&&((a.goals||[]).length||(a.sugg||[]).length); }).length;
       h+='<div class="x8tiles"><button type="button" class="x6card" onclick="AHX108.waits()"><small>Waiting for you</small><b style="color:var(--x6gold)">'+(D.waiting||0)+'</b></button><button type="button" class="x6card" onclick="AHX108.all()"><small>Areas final</small><b style="color:var(--x6mint)">'+fin+' / '+real+'</b></button></div>';
@@ -13661,21 +13674,39 @@ window.AHX=(function(){
         function li(t,rm,sub){ return '<div class="x6it"><span class="x8dot'+(t.done?' on':'')+'"></span><span style="flex:1">'+e(t.title||t.text)+'<small style="display:block;color:var(--x6m);font-size:12px">'+e(sub)+'</small></span>'+(rm?'<button type="button" class="x6mini" aria-label="Take off" onclick="AHX108.trm(\''+t.id+'\',this)">✕</button>':'')+'</div>'; }
         h+='<div class="x6grp">From you</div>'+(X.team.length?'<div class="x6card" style="padding:2px 14px">'+X.team.map(function(t){ return li(t,true,rpText(t.repeat)+(t.due?' · next '+t.due:'')+(/everyone/i.test(t.owner)?' · Everyone':'')); }).join('')+'</div>':'<div class="x6card"><div class="x6sub">Nothing from you yet.</div></div>');
         h+='<button type="button" class="x8dash" onclick="AHX108.tnew(\''+q(tm.name||'Team tasks')+'\',\''+q(X.name)+'\')">+ Give '+e(first(X.name))+' a task</button>';
+        h+='<div class="x6card" style="display:flex;align-items:center;gap:10px"><span style="flex:1"><b style="font-size:14px">📅 Calendar link</b><small style="display:block;color:var(--x6m);font-size:12px">Their tasks and programmes in their phone’s calendar, so reminders ring even offline.</small></span><button type="button" class="x6mini" onclick="AHX108.cl(\''+q(X.name)+'\','+(!X.calLink)+')">'+(X.calLink?'On · turn off':'Turn on')+'</button></div>';
         if(X.prep.length)h+='<div class="x6grp">Weekly prep</div><div class="x6card" style="padding:2px 14px">'+X.prep.map(function(t){ return li(t,false,t.section); }).join('')+'</div>';
         if(X.steps.length)h+='<div class="x6grp">Steps in the plan</div><div class="x6card" style="padding:2px 14px">'+X.steps.map(function(t){ return li(t,false,t.area+' · '+rpText(t.repeat)); }).join('')+'</div>';
         if(X.routine.length)h+='<div class="x6grp">Their own routine</div><div class="x6card" style="padding:2px 14px">'+X.routine.map(function(t){ return li(t,false,rpText(t.repeat)); }).join('')+'</div>';
       }
     } else {
-      if(!PO)h+='<div class="x6card"><div class="x6sub">Getting the weekly prep…</div></div>';
-      else { h+='<div class="x6sub" style="margin:0 4px 8px">Each Saturday’s preparation, by section, and the titles that do it. '+(PO.can?'Tap a title to add or remove it.':'')+'</div>';
-        PO.sections.forEach(function(sx,i){ h+='<div class="x6card"><div class="x6h"><b>'+e(sx.title)+'</b><span class="x6cnt w">'+sx.items.length+'</span></div>'+
-          '<div class="x8chips" style="margin:6px 0">'+(PO.can?PO.titles.map(function(t){ return '<button type="button" class="'+(sx.by.indexOf(t)!==-1?'on':'')+'" onclick="AHX108.pto('+i+',\''+q(t)+'\')">'+e(t)+'</button>'; }).join(''):sx.by.map(function(t){ return '<button type="button" class="on">'+e(t)+'</button>'; }).join(''))+'</div>'+
-          '<div class="x6sub">'+sx.items.map(e).join(' · ')+'</div></div>'; });
+      if(!PW)PW=lsG('ahx117prep');
+      if(!PW)h+='<div class="x6card"><div class="x6sub">Getting this week’s prep…</div></div>';
+      else { var P0=PW.progs&&PW.progs[0]||{};
+        h+='<div class="x6card x8pw"><small>This Saturday · '+e(P0.dateText||'')+'</small><b>'+e(P0.off?'No Ahavah · '+P0.off:(P0.name||'Ahavah'))+'</b>'+
+          '<div class="x8pwbar"><i style="width:'+(PW.total?Math.round(100*PW.done/PW.total):0)+'%"></i></div><span>'+PW.done+' of '+PW.total+' done this week</span></div>';
+        if(PW.progs&&PW.progs.length>1)h+='<div class="x8chips" style="margin:0 0 6px">'+PW.progs.slice(1).map(function(p){ return '<button type="button" disabled style="opacity:.85">'+e(p.dateText)+' · '+e(p.off?'No Ahavah':(p.name||'Ahavah'))+'</button>'; }).join('')+'</div>';
+        h+='<div class="x6sub" style="margin:0 4px 8px">'+(PW.can?'Tap a name to change who does it. Each task starts with the leader in charge of that area.':'Tick yours when it’s done. The name shows who does each one.')+'</div>';
+        (PW.sections||[]).forEach(function(sx){
+          h+='<div class="x6card" style="padding:8px 14px 2px"><div class="x6h" style="margin-bottom:2px"><span class="x8tag" style="--tg:'+tagCol(sx.title)+'">'+ico(sx.title)+' '+e(sx.title)+'</span><span class="x6cnt w">'+sx.items.filter(function(t){ return t.done; }).length+'/'+sx.items.length+'</span></div>'+
+            sx.items.map(function(it){ var open=PWO===it.id;
+              var row='<div class="x6it" style="align-items:flex-start"><button type="button" class="x6ck'+(it.done?' on':'')+'" aria-label="Done" onclick="AHX108.ptk('+it.id+','+(!it.done)+')"></button><span style="flex:1;min-width:0">'+e(it.text)+
+                '<small style="display:block;margin-top:3px;font-size:12.5px;color:var(--x6m)">'+(PW.can?'<u role="button" style="text-decoration:none;color:var(--x6mint);font-weight:750;cursor:pointer" onclick="AHX108.pw('+it.id+')">👤 '+e(it.who.length?it.who.join(', '):'No one yet')+'</u>':'👤 '+e(it.who.length?it.who.join(', '):'No one yet'))+(it.picked?' · picked by you':'')+'</small></span></div>';
+              if(open&&PW.can){ var sel=PWS||[];
+                row+='<div class="x8pick"><div class="x8chips">'+PW.leaders.map(function(n){ return '<button type="button" class="'+(sel.indexOf(n)!==-1?'on':'')+'" onclick="AHX108.pwt(\''+q(n)+'\')">'+e(n)+'</button>'; }).join('')+'</div>'+
+                  '<div style="display:flex;gap:8px;margin:8px 0 10px;flex-wrap:wrap"><button type="button" class="x6mini" style="background:var(--x6mint);color:#06130D;font-weight:850" onclick="AHX108.pws(this)">Save</button>'+
+                  (it.picked?'<button type="button" class="x6mini" onclick="AHX108.pwa(this)">Back to automatic'+(sx.auto.length?' ('+e(sx.auto.map(first).join(', '))+')':'')+'</button>':'')+
+                  '<button type="button" class="x6mini" onclick="AHX108.pw(0)">Cancel</button></div></div>'; }
+              return row; }).join('')+'</div>';
+        });
       }
+      if(!PWB&&(!PWAT||PWF)){ PWB=true; PWF=false; google.script.run.withSuccessHandler(function(r){ PWB=false; PWAT=Date.now(); if(r&&!r.error){ PW=r; lsS('ahx117prep',r); if(TV==='prep')draw(); } }).withFailureHandler(function(){ PWB=false; }).getPrepWeekV117(pin()); }
     }
     return h;
   }
 
+  var PW=null, PWB=false, PWO=0, PWS=null, PWAT=0, PWF=true;
+  function tagCol(t){ var C=['#6ee7b7','#93c5fd','#fcd34d','#f9a8d4','#c4b5fd','#fdba74','#5eead4'], h=0; String(t).split('').forEach(function(c){ h=(h*31+c.charCodeAt(0))%997; }); return C[h%C.length]; }
   /* V115: what this team serves, and ready-made ways to help it */
   var HP={};
   function helpBlock(a){
@@ -13755,8 +13786,15 @@ window.AHX=(function(){
         .withFailureHandler(function(){ btn.disabled=false; btn.textContent='Try again'; }).pickHelpV115(pin(),D.year,n,L,gid); },
     all:function(){ ALLV=true; HOME=false; draw(); var b=document.getElementById('x8B'); if(b)b.scrollTop=0; },
     tasks:function(){ var x=page(); VIEW='tasks'; RET='tasks'; x.classList.add('on'); try{ document.body.style.overflow='hidden'; }catch(z){} draw(); load(false); },
-    tv:function(v){ TV=v; draw(); if(v==='prep'&&!PO)google.script.run.withSuccessHandler(function(r){ if(r&&!r.error){ PO=r; draw(); } }).getPrepOwnersV114(pin()); },
+    tv:function(v){ TV=v; PWO=0; if(v==='prep')PWF=true; draw(); },
+    pw:function(id){ PWO=PWO===id?0:id; PWS=null; if(PWO&&PW)(PW.sections||[]).forEach(function(sx){ sx.items.forEach(function(it){ if(it.id===id)PWS=it.who.slice(); }); }); draw(); },
+    pwt:function(n){ PWS=PWS||[]; var k=PWS.indexOf(n); if(k===-1)PWS.push(n); else PWS.splice(k,1); draw(); },
+    pws:function(btn){ var id=PWO; btn.disabled=true; btn.textContent='Saving…'; google.script.run.withSuccessHandler(function(r){ if(!r||r.error){ alert((r&&r.error)||'Not saved.'); btn.disabled=false; btn.textContent='Save'; return; } PW=r; lsS('ahx117prep',r); PWO=0; toast('Saved'); draw(); }).setPrepWhoV117(pin(),id,PWS||[]); },
+    pwa:function(btn){ PWS=[]; AHX108.pws(btn); },
+    ptk:function(id,on){ if(PW)(PW.sections||[]).forEach(function(sx){ sx.items.forEach(function(it){ if(it.id===id){ if(it.done!==on)PW.done+=on?1:-1; it.done=on; } }); }); draw();
+      google.script.run.withSuccessHandler(function(r){ if(r&&r.error){ alert(r.error); } PWF=true; draw(); }).withFailureHandler(function(){ alert('Not saved. Check your connection.'); }).setWeeklyPrepTick(pin(),id,on); },
     tl:function(n){ TL=n; draw(); google.script.run.withSuccessHandler(function(r){ if(r&&!r.error&&TL===n){ TLD=r; draw(); } else if(r&&r.error)alert(r.error); }).getLeaderTasksV114(pin(),n); },
+    cl:function(n,on){ google.script.run.withSuccessHandler(function(r){ if(!r||r.error){ alert((r&&r.error)||'Not changed.'); return; } if(TLD&&TLD.name===n)TLD.calLink=!!on; toast(on?'Turned on: '+first(n)+' sees it in Calendar and Phone alerts':'Turned off'); draw(); }).setCalLinkV116(pin(),n,!!on); },
     trm:function(id,btn){ if(!confirm('Take '+first(TL)+' off this task? The others keep it.'))return; btn.disabled=true; var n=TL;
       google.script.run.withSuccessHandler(function(r){ if(!r||r.error){ alert((r&&r.error)||'Not changed.'); return; } toast('Taken off'); AHX108.tl(n); load(true); }).removeFromTaskV114(pin(),id,n); },
     pto:function(i,t){ var sx=PO.sections[i], j=sx.by.indexOf(t); if(j===-1)sx.by.push(t); else sx.by.splice(j,1); draw();
@@ -13821,6 +13859,7 @@ window.AHX=(function(){
     '#x8 .x8opt{display:flex;width:100%;text-align:left;align-items:center;gap:12px;min-height:58px!important;padding:10px 14px!important;margin-bottom:8px;background:var(--x6c);border:1px solid var(--x6l);border-radius:16px;color:inherit}#x8 .x8opt.on{border-color:var(--x6mint)}#x8 .x8opt i{font-style:normal;width:36px;height:36px;border-radius:12px;background:var(--x6c2);display:flex;align-items:center;justify-content:center;font-size:18px;flex:none}#x8 .x8opt b{display:block;font-size:14.5px}#x8 .x8opt small{color:var(--x6m);font-size:12px}'+
     '#x8 .x8in{width:100%;box-sizing:border-box;background:var(--bg,#0E1411);border:1px solid var(--x6l);border-radius:12px;padding:11px 12px;font:inherit;font-size:15px;color:inherit;min-height:44px}'+
     '#x8 .x8big{display:flex;align-items:center;justify-content:center;gap:14px;background:var(--x6c);border-radius:20px;padding:12px;margin-bottom:6px}#x8 .x8big button{width:48px;height:48px;min-height:0!important;padding:0!important;border-radius:50%;background:var(--x6c2);border:0;color:inherit;font-size:24px;font-weight:800}#x8 .x8big input{width:120px;text-align:center;font-size:40px;font-weight:850;background:transparent;border:0;color:var(--x6mint)}'+
+    '#x8 .x8pw{display:block}#x8 .x8pw small{display:block;color:var(--x6m);font-size:12.5px}#x8 .x8pw b{display:block;font-size:20px;margin:2px 0 8px}#x8 .x8pw span{font-size:12.5px;color:var(--x6m)}#x8 .x8pwbar{height:6px;border-radius:3px;background:var(--x6l);overflow:hidden;margin-bottom:6px}#x8 .x8pwbar i{display:block;height:100%;background:var(--x6mint);border-radius:3px}#x8 .x8tag{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;font-weight:800;padding:4px 10px;border-radius:999px;color:var(--tg);background:color-mix(in srgb,var(--tg) 16%,transparent);border:1px solid color-mix(in srgb,var(--tg) 45%,transparent)}#x8 .x8pick{padding:2px 0 4px 34px;border-bottom:1px solid var(--x6l)}'+
     '#x8 .x8chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}#x8 .x8chips button{min-height:36px!important;padding:0 12px!important;border-radius:18px;border:0;background:var(--x6c2);color:inherit;font-weight:700;font-size:13px}#x8 .x8chips button.on{background:var(--x6mint);color:#06130D}'+
     '#x8 .x8two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}#x8 .x8two small{display:block;color:var(--x6m);font-size:12px;margin:0 2px 4px}'+
     '#x8 .x8share{display:grid;grid-template-columns:1fr 90px auto;gap:6px;margin-bottom:6px;align-items:center}'+
@@ -14073,9 +14112,9 @@ window.AHX=(function(){
   function dayItems(d){
     var y=d.getFullYear(), c=get(y), s=iso(d), L=[]; if(!c)return L;
     (c.breaks||[]).forEach(function(b){ if(s>=b.from&&s<=b.to)L.push({kind:'brk',name:b.name,b:b}); });
-    (c.sats||[]).forEach(function(x){ if(x.date===s)L.push({kind:'sat',name:x.name}); });
+    (c.sats||[]).forEach(function(x){ if(x.date===s&&!(c.own&&c.own.date===s))L.push({kind:'sat',name:x.name}); });
     (c.events||[]).forEach(function(ev){ if(s>=ev.from&&s<=(ev.to||ev.from))L.push({kind:'ev',name:ev.name,ev:ev,first:s===ev.from}); });
-    if(c.own&&c.own.date===s)L.push({kind:'own',name:c.own.name});
+    if(c.own&&c.own.date===s&&!L.some(function(x){ return x.kind==='ev'&&String(x.name).toLowerCase()===String(c.own.name).toLowerCase(); }))L.push({kind:'own',name:c.own.name});
     return L;
   }
   /* the next things coming up for everyone, from today */
@@ -14106,14 +14145,25 @@ window.AHX=(function(){
     b.innerHTML=h; if(VIEW==='cal'||VIEW==='set')b.scrollTop=st;
   }
 
+
+  /* V115b: my calendar link (reminders kept in the phone's own calendar) */
+  var CL=null, CLB=false, CLX=false;
+  function calLinkCard(){
+    if(!CL&&!CLB&&pin()){ CLB=true; google.script.run.withSuccessHandler(function(r){ CL=r||{}; draw(); }).getCalLinkV116(pin()); }
+    if(!CL||!CL.on)return '';
+    if(!CLX)return '<button type="button" class="x6card" style="all:unset;box-sizing:border-box;display:flex;align-items:center;gap:10px;width:100%;cursor:pointer;margin-bottom:10px;padding:12px 14px;border-radius:16px;border:1px solid var(--x6l);background:var(--x6c,rgba(255,255,255,.04))" onclick="AHX110.clx()"><span style="font-size:20px">📅</span><span style="flex:1"><b style="display:block;font-size:14.5px">My calendar link</b><small style="color:var(--x6m);font-size:12px">Your tasks and programmes in your phone’s calendar</small></span><span style="color:var(--x6m)">›</span></button>';
+    return '<div class="x6card"><div class="x6h"><b>📅 My calendar link</b><button type="button" class="x6mini" onclick="AHX110.clx()">Close</button></div><div class="x6sub" style="margin:4px 0 8px">Puts your Ahavah tasks and programmes in your phone’s own calendar, so reminders ring on time even without internet. Do this once.</div>'+
+      '<div style="display:flex;gap:6px;flex-wrap:wrap"><a class="x6mini" style="text-decoration:none;background:var(--x6mint);color:#06130D;font-weight:850" href="'+e(CL.webcal)+'">Add to my calendar</a><button type="button" class="x6mini" onclick="AHX110.clcopy()">Copy the link</button></div>'+
+      '<div class="x6sub" style="margin-top:8px;font-size:12px">iPhone: tap Add, then Subscribe. In Settings › Calendar › Accounts › Ahavah, keep “Remove Alerts” off. Android: copy the link, open calendar.google.com › Other calendars › From URL, paste.</div></div>';
+  }
   function cal(){
     var c=get(VY); head(c&&c.theme?VY+' Calendar':'Calendar', (c&&c.theme?c.theme:VY)+(c?'':' · loading…'));
     if(!c){ load(VY); return '<div class="x6sub" style="padding:20px">Getting the calendar…</div>'; }
-    var h='', up=upcoming(1)[0];
+    var h=(c.can?'<div style="display:flex;justify-content:flex-end;margin:-4px 0 8px"><button type="button" class="x6mini" onclick="AHX110.theme()">✏️ '+(c.theme?'Rename the year':'Name '+VY)+'</button></div>':'')+calLinkCard(), up=upcoming(1)[0];
     if(up&&VY===today().getFullYear()||up&&VY===up.d.getFullYear()){
       var it=up.it, ev=it.ev||{};
       h+='<div class="x10next"><small>NEXT · '+e(whenTxt(up.days)).toUpperCase()+'</small><b>'+e(it.name)+'</b><span>'+e(nice(iso(up.d)))+(ev.to&&ev.to!==ev.from?' to '+e(nice(ev.to)):'')+' · '+e(tag(it))+'</span>'+
-        (ev.link?'<a class="x10reg" target="_blank" rel="noopener" href="'+e(ev.link)+'">Register</a>':'')+(ev&&ev.link?(ev.reg?'<span class="x10ok">✓ Registered</span>':'<button type="button" class="x6mini" onclick="AHX110.reg(\''+q(ev.name)+'\',\''+e(String(ev.from).slice(0,10))+'\')">I’ve registered</button>')+(ev.regs&&ev.regs.length?'<button type="button" class="x6mini" onclick="AHX110.regs(\''+q(ev.name)+'\')">'+ev.regs.length+' registered</button>':''):'')+'</div>';
+        (ev.link&&!ev.reg?'<a class="x10reg" target="_blank" rel="noopener" href="'+e(ev.link)+'">Register</a>':'')+(ev.link?(ev.reg?'<em class="x10st">✓ You’ve registered</em>':'<em class="x10st" role="button" onclick="AHX110.reg(\''+q(ev.name)+'\',\''+e(String(ev.from).slice(0,10))+'\')">I’ve registered for it ›</em>'):'')+'</div>';
     }
     h+='<div class="x10mon"><button type="button" aria-label="Last month" onclick="AHX110.mon(-1)">‹</button><b>'+MON[VM]+' '+VY+'</b><button type="button" aria-label="Next month" onclick="AHX110.mon(1)">›</button></div>';
     h+='<div class="x10grid">'+DAY.map(function(d,i){ return '<i class="'+(i===6?'sat':'')+'">'+d.slice(0,1)+'</i>'; }).join('');
@@ -14134,9 +14184,9 @@ window.AHX=(function(){
     if(!rows.length)h+='<div class="x6card"><div class="x6sub">'+(SEL?'Nothing on this day.':'Nothing this month.')+'</div></div>';
     else h+='<div class="x6card" style="padding:2px 14px">'+rows.map(function(r){ var it=r[1], ev=it.ev, past=r[0]<t&&!(ev&&ev.to>=t);
       var sub=it.kind==='brk'?'Until '+nice(it.b.to)+' · we resume '+nice(it.b.resume):(ev?(ev.to&&ev.to!==ev.from?nice(ev.from)+' to '+nice(ev.to):nice(r[0]))+(ev.noMeet?' · no Ahavah that Saturday':'')+(ev.forWho&&!/everyone/i.test(ev.forWho)?' · '+ev.forWho:'')+(ev.notes?' · '+ev.notes:''):nice(r[0]));
-      return '<div class="x10row'+(past?' past':'')+'"><em class="d-'+it.kind+'"></em><span class="t"><b>'+e(it.name)+'</b><small>'+e(sub)+'</small></span>'+
-        (ev&&ev.link&&!past?'<a class="x10reg sm" target="_blank" rel="noopener" href="'+e(ev.link)+'">Register</a>':'')+(past?'':''+(ev&&ev.link?(ev.reg?'<span class="x10ok">✓ Registered</span>':'<button type="button" class="x6mini" onclick="AHX110.reg(\''+q(ev.name)+'\',\''+e(String(ev.from).slice(0,10))+'\')">I’ve registered</button>')+(ev.regs&&ev.regs.length?'<button type="button" class="x6mini" onclick="AHX110.regs(\''+q(ev.name)+'\')">'+ev.regs.length+' registered</button>':''):''))+
-        (c.can&&ev?'<button type="button" class="x6mini" onclick="AHX110.edit('+ev.row+')">Change</button>':'')+'</div>'; }).join('')+'</div>';
+      var rg=ev&&ev.link&&!past?(ev.reg?' · ✓ registered':''):'';
+      return '<div class="x10row'+(past?' past':'')+'"><em class="d-'+it.kind+'"></em><span class="t"><b>'+e(it.name)+'</b><small>'+e(sub+rg)+(ev&&ev.link&&!past&&!ev.reg?'<span class="x10acts"><a class="x10reg sm" target="_blank" rel="noopener" href="'+e(ev.link)+'">Register</a><u role="button" onclick="AHX110.reg(\''+q(ev.name)+'\',\''+e(String(ev.from).slice(0,10))+'\')">I’ve registered</u></span>':'')+(ev&&ev.regs&&ev.regs.length?' · <u role="button" onclick="AHX110.regs(\''+q(ev.name)+'\')">'+ev.regs.length+' registered</u>':'')+(c.can&&ev?' · <u role="button" onclick="AHX110.edit('+ev.row+')">Change</u>':'')+'</small></span>'+
+        ''+'</div>'; }).join('')+'</div>';
     if(c.can){
       h+='<button type="button" class="x10dash" onclick="AHX110.add()">+ Add a programme or a day with no Ahavah</button>';
       h+='<button type="button" class="x10dash" onclick="AHX110.sets()">Saturday programmes, the Christmas break and '+e(c.own?c.own.name:'our programme')+'’s date ›</button>';
@@ -14220,6 +14270,7 @@ window.AHX=(function(){
         '<div class="x10two"><input class="x10in" id="x10qf" type="time" value="'+e(QQ.from)+'"><input class="x10in" id="x10qt" type="time" value="'+e(QQ.to)+'"></div><button type="button" class="x10dash" style="margin-top:8px" onclick="AHX110.quiet(this)">Save quiet hours</button>'+
         '<div class="x6sub" style="margin-top:8px">At most '+(PCFG.perDay||6)+' alerts a day. Priority 1 tasks and birthdays come first; the rest come together in one “more today” alert.</div></details>';
     }
+    h+=calLinkCard();
     h+='<div class="x6grp">What it looks like</div><div class="x10note"><div class="ic">A</div><div><b>Good morning 👋</b><small>2 things today: call Ama; Camp Discovered: registration closes in 5 days.</small></div><span>7:00</span></div>'+
       '<div class="x6sub" style="margin:6px 4px 0">It comes in your phone’s notification area like any message. Tap it to open the app. Nothing comes on days with nothing for you.</div>';
     if(PCFG&&PCFG.boss)h+='<div class="x6grp">Morning time (for everyone)</div><div class="x6card"><select class="x10in" onchange="AHX110.hour(this.value)">'+[5,6,7,8,9,10,12,17,18].map(function(hh){ return '<option value="'+hh+'"'+(hh===PCFG.hour?' selected':'')+'>'+(hh<12?hh+':00 am':(hh===12?'12:00 noon':(hh-12)+':00 pm'))+'</option>'; }).join('')+'</select><div class="x6sub" style="margin-top:6px">Alerts go out around this hour each day (Google may send them up to an hour later).</div></div>';
@@ -14235,7 +14286,7 @@ window.AHX=(function(){
   }
   function regLine(){   // a CYI programme with a Register link, within its reminder window
     var L=upcoming(8).filter(function(u){ var ev=u.it.ev; return ev&&ev.link&&u.days<=(Number(ev.remind)||30); });
-    return L[0]?{ name:L[0].it.name, when:whenTxt(L[0].days), link:L[0].it.ev.link, days:L[0].days }:null;
+    return L[0]?{ name:L[0].it.name, when:whenTxt(L[0].days), link:L[0].it.ev.link, days:L[0].days, reg:!!L[0].it.ev.reg, from:String(L[0].it.ev.from).slice(0,10) }:null;
   }
   /* news for the sprout: [{id, html}] */
   function news(){
@@ -14283,10 +14334,14 @@ window.AHX=(function(){
       if(tok&&Notification.permission==='granted'){ google.script.run.withSuccessHandler(function(r){ if(r&&r.ok){ try{ localStorage.setItem(K,'on'); }catch(z){} toast('Alerts on 🔔'); draw(); } else X.push(null); }).setPushOnV110(pin(),tok,true); return; }
       if(X.push)X.push(null); },
     test:function(btn){ btn.disabled=true; btn.textContent='Sending…'; google.script.run.withSuccessHandler(function(r){ btn.disabled=false; btn.textContent='🔔 Send a test alert to my phones'; alert(r&&r.ok?(r.sent?'Sent to '+r.sent+' phone(s). It should arrive in a few seconds.':'No phone of yours is on the list yet. Turn alerts on first.'):((r&&r.error)||'Not sent.')); }).testPushV109(pin()); },
+    clx:function(){ CLX=!CLX; draw(); },
+    clcopy:function(){ try{ navigator.clipboard.writeText(CL.https); toast('Link copied'); }catch(z){ prompt('Copy this link:',CL.https); } },
+    theme:function(){ var c=get(VY)||{}, t=prompt('Name '+VY+' (the year’s theme, e.g. Year of Harvest). Empty removes it.', c.theme||''); if(t===null)return;
+      google.script.run.withSuccessHandler(function(r){ if(!r||r.error){ alert((r&&r.error)||'Not saved.'); return; } toast('Saved'); load(VY,true); }).setYearThemeV115(pin(),VY,t); },
     quiet:function(btn){ var f=document.getElementById('x10qf').value, t=document.getElementById('x10qt').value; btn.disabled=true;
       google.script.run.withSuccessHandler(function(r){ btn.disabled=false; if(!r||r.error){ alert((r&&r.error)||'Not saved.'); return; } PCFG.quiet=r.quiet; toast('Quiet hours saved'); }).setQuietV115(pin(),f,t); },
-    reg:function(name,from){ var ref=prompt('You registered for '+name+'. Type your registration number or the reference on your confirmation (the President can see it).'); if(ref===null)return; ref=String(ref).trim(); if(ref.length<3){ alert('Type the registration number or reference, so it is known.'); return; }
-      google.script.run.withSuccessHandler(function(r){ if(!r||r.error){ alert((r&&r.error)||'Not saved.'); return; } toast('Registered. Reminders to register stop.'); try{ CACHE={}; }catch(z){} load(VY); }).registerEventV115(pin(),name,from,ref); },
+    reg:function(name,from){ if(!confirm('Mark that you’ve registered for '+name+'? The register reminders then stop.'))return;
+      google.script.run.withSuccessHandler(function(r){ if(!r||r.error){ alert((r&&r.error)||'Not saved.'); return; } toast('Registered for '+name); [VY-1,VY,VY+1].forEach(function(y){ ((get(y)||{}).events||[]).forEach(function(ev){ if(ev.name===name&&String(ev.from).slice(0,10)===from)ev.reg=true; }); }); draw(); try{ if(window.AHX106)AHX106.paint(); }catch(z){} load(VY,true); }).registerEventV115(pin(),name,from,''); },
     regs:function(name){ var c=get(VY)||{}, ev=(c.events||[]).filter(function(x){ return x.name===name; })[0]; alert((ev&&ev.regs&&ev.regs.length)?name+' · registered:\n\n'+ev.regs.join('\n'):'Nobody has marked it yet.'); },
     timeMode:function(m){ PCFG.timeMode=m; draw();
       google.script.run.withSuccessHandler(function(r){ if(!r||r.error){ alert((r&&r.error)||'Not saved.'); return; } toast(m==='app'?'This app will remind you':'Your phone’s Reminders will remind you'); }).withFailureHandler(function(){ alert('Not saved. Check your connection.'); }).setTaskAlertModeV113(pin(),m); },
@@ -14310,7 +14365,7 @@ window.AHX=(function(){
 
   var css=document.createElement('style');
   css.textContent='#ahx94sheet .wn small a{color:var(--mint,#5FD3A0);font-weight:800;text-decoration:none;opacity:1}'+
-    '#x10 .x10ok{font-size:12px;font-weight:800;color:var(--x6mint);padding:4px 8px}#x10 .x10fd{display:flex;flex-wrap:wrap;gap:6px}#x10 .x10fd button{border:1px solid var(--x6l);background:var(--x6c2);color:inherit;border-radius:999px;padding:7px 12px;font:inherit;font-weight:700}#x10 .x10fd button.on{background:var(--x6mint);color:#06140d;border-color:transparent}#x10 .x10two{display:grid;grid-template-columns:1fr 1fr;gap:8px}'+
+    '#x10 .x10st{display:block;font-style:normal;font-size:12.5px;color:var(--x6mint);margin-top:6px;cursor:pointer}#x10 .x10acts{display:flex;align-items:center;gap:12px;margin-top:7px}#x10 .x10row small{display:block}#x10 .x10row u{cursor:pointer;color:var(--x6mint);text-decoration:none;font-weight:700}#x10 .x10ok{font-size:12px;font-weight:800;color:var(--x6mint);padding:4px 8px}#x10 .x10fd{display:flex;flex-wrap:wrap;gap:6px}#x10 .x10fd button{border:1px solid var(--x6l);background:var(--x6c2);color:inherit;border-radius:999px;padding:7px 12px;font:inherit;font-weight:700}#x10 .x10fd button.on{background:var(--x6mint);color:#06140d;border-color:transparent}#x10 .x10two{display:grid;grid-template-columns:1fr 1fr;gap:8px}'+
     '#x10{--x6c:var(--card,#17211C);--x6c2:var(--raised,#1E2B25);--x6l:var(--line,rgba(127,127,127,.18));--x6m:var(--muted,#9DB0A5);--x6mint:var(--mint,#5FD3A0);--x6gold:var(--amber,#F2B65A);--x6rose:#F09A8C;--x6sky:#7CC8E0;position:fixed;inset:0;z-index:2147480000;background:var(--bg,#0E1411);color:var(--text,#EEF4F0);display:none;flex-direction:column}#x10.on{display:flex}'+
     '#x10 .x10top{display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top,0px) + 12px) 14px 10px;border-bottom:1px solid var(--x6l)}#x10 .x10back{width:42px;height:42px;min-height:0!important;padding:0!important;border-radius:50%;background:var(--x6c);border:1px solid var(--x6l);color:inherit;font-size:22px;line-height:1}'+
     '#x10 .tt{flex:1;min-width:0}#x10 .tt b{display:block;font-size:20px;font-weight:850}#x10 .tt small{color:var(--x6m);font-size:13px}'+
@@ -14759,7 +14814,7 @@ window.AHX=(function(){
 
 /* V113c: the recap card in gold, glowing, with light moving across it like light on bent satin */
 (function(){ var st=document.createElement('style'); st.textContent=
-'.x6recap{position:relative;overflow:hidden;isolation:isolate;border:1px solid rgba(240,200,110,.6)!important;background:linear-gradient(135deg,#251c08 0%,#3d2f0c 38%,#5a4512 52%,#3d2f0c 66%,#251c08 100%)!important;background-size:220% 220%!important;animation:ahxGoldBg 9s ease-in-out infinite,ahxGoldGlow 3.2s ease-in-out infinite;color:#FFF3D6}'+
+'.x6recap{position:relative;overflow:hidden;isolation:isolate;transform:translateZ(0);-webkit-mask-image:-webkit-radial-gradient(white,black);border:1px solid rgba(240,200,110,.6)!important;background:linear-gradient(135deg,#251c08 0%,#3d2f0c 38%,#5a4512 52%,#3d2f0c 66%,#251c08 100%)!important;background-size:220% 220%!important;animation:ahxGoldBg 9s ease-in-out infinite,ahxGoldGlow 3.2s ease-in-out infinite;color:#FFF3D6}'+
 '.x6recap>*{position:relative;z-index:2}'+
 '.x6recap b{color:#F8D97F;text-shadow:0 0 12px rgba(248,217,127,.35)}.x6recap .k,.x6recap small{color:rgba(255,236,196,.78)!important}'+
 '.x6recap::before{content:"";position:absolute;inset:-40%;z-index:0;pointer-events:none;background:radial-gradient(60% 18% at 30% 40%,rgba(255,226,150,.28),transparent 70%),radial-gradient(55% 14% at 70% 62%,rgba(255,210,120,.22),transparent 70%),radial-gradient(40% 10% at 50% 25%,rgba(255,245,215,.16),transparent 70%);filter:blur(6px);animation:ahxSilk 7s ease-in-out infinite alternate}'+
@@ -14767,13 +14822,13 @@ window.AHX=(function(){
 '@keyframes ahxSheen{0%{transform:translateX(-140%) rotate(18deg) scaleY(1.4) skewX(-12deg)}55%{transform:translateX(120%) rotate(10deg) scaleY(1.1) skewX(10deg)}100%{transform:translateX(320%) rotate(4deg) scaleY(1.4) skewX(-6deg)}}'+
 '@keyframes ahxSilk{0%{transform:translate(-6%,-4%) rotate(-4deg) scaleX(1)}50%{transform:translate(4%,3%) rotate(3deg) scaleX(1.12)}100%{transform:translate(8%,-2%) rotate(-2deg) scaleX(.94)}}'+
 '@keyframes ahxGoldBg{0%,100%{background-position:0% 40%}50%{background-position:100% 60%}}'+
-'@keyframes ahxGoldGlow{0%,100%{box-shadow:0 0 0 1px rgba(255,214,120,.14) inset,0 4px 18px rgba(232,180,60,.16)}50%{box-shadow:0 0 0 1px rgba(255,226,150,.32) inset,0 6px 28px rgba(240,190,70,.38)}}'+
+'@keyframes ahxGoldGlow{0%,100%{box-shadow:0 0 0 1px rgba(255,214,120,.14) inset,0 0 14px rgba(232,180,60,.14) inset}50%{box-shadow:0 0 0 1px rgba(255,226,150,.36) inset,0 0 26px rgba(240,190,70,.34) inset}}'+
 '@media (prefers-reduced-motion:reduce){.x6recap,.x6recap::before,.x6recap::after{animation:none!important}.x6recap::after{display:none}}';
 document.head.appendChild(st); })();
 
 /* V114: the year square (bronze 2026 / blue month) catches moving light, like foil */
 (function(){ var st=document.createElement('style'); st.textContent=
-'.x6yr{position:relative;overflow:hidden;isolation:isolate;background:linear-gradient(115deg,#4e2c06 0%,#9a5e16 16%,#f7d894 30%,#b77a26 42%,#6e420c 54%,#e9b868 68%,#fff0c8 74%,#9a5e16 86%,#4e2c06 100%)!important;background-size:320% 320%!important;animation:ahxFoil 6s ease-in-out infinite;box-shadow:inset 0 1px 0 rgba(255,244,214,.7),inset 0 -2px 3px rgba(50,25,0,.45),0 4px 14px rgba(200,140,50,.3);text-shadow:0 1px 0 rgba(255,236,190,.55)}'+
+'.x6yr{position:relative;overflow:hidden;isolation:isolate;transform:translateZ(0);-webkit-mask-image:-webkit-radial-gradient(white,black);background:linear-gradient(115deg,#4e2c06 0%,#9a5e16 16%,#f7d894 30%,#b77a26 42%,#6e420c 54%,#e9b868 68%,#fff0c8 74%,#9a5e16 86%,#4e2c06 100%)!important;background-size:320% 320%!important;animation:ahxFoil 6s ease-in-out infinite;box-shadow:inset 0 1px 0 rgba(255,244,214,.7),inset 0 -2px 3px rgba(50,25,0,.45),0 4px 14px rgba(200,140,50,.3);text-shadow:0 1px 0 rgba(255,236,190,.55)}'+
 '.x6yr.min{background:linear-gradient(115deg,#06304a 0%,#16698f 16%,#bfe9f7 30%,#3c9cc4 42%,#0e4a6a 54%,#8fd3ec 68%,#eafaff 74%,#16698f 86%,#06304a 100%)!important;background-size:320% 320%!important;box-shadow:inset 0 1px 0 rgba(230,250,255,.7),inset 0 -2px 3px rgba(0,30,50,.45),0 4px 14px rgba(60,150,200,.3)}'+
 '.x6yr::before{content:"";position:absolute;inset:-60%;z-index:-1;background:conic-gradient(from 0deg,rgba(255,255,255,0),rgba(255,230,170,.35),rgba(255,255,255,0) 30%,rgba(255,210,140,.25) 55%,rgba(255,255,255,0) 70%);animation:ahxFoilSpin 7s linear infinite;mix-blend-mode:soft-light}'+
 '.x6yr::after{content:"";position:absolute;top:-40%;bottom:-40%;width:55%;left:0;background:linear-gradient(100deg,transparent 0%,rgba(255,252,240,.0) 30%,rgba(255,252,240,.9) 48%,rgba(255,255,255,1) 50%,rgba(255,236,190,.6) 54%,transparent 70%);transform:translateX(-160%) skewX(-18deg);animation:ahxFoilSweep 3.8s cubic-bezier(.45,.05,.25,1) infinite;mix-blend-mode:overlay;pointer-events:none}'+
