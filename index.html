@@ -8949,6 +8949,7 @@ window.AHX=(function(){
 
   /* --- Follow-up choices --- */
   var TAB='', BL=null, BL_LOADING=false, BL_OPEN={};
+  window.AHX_FUDRAW=function(){ draw(); };   /* V122: Show all on By leader */
   try{ var c0=JSON.parse(localStorage.getItem('ahxByLeader68')||'null'); if(c0&&c0.list)BL=c0.list; }catch(e){}   // V68: the last list, shown at once
   // V67: one row of choices. Six weeks, Gone quiet, Groups (this week by follow-up leaders, family teams, departments and peer groups) and History open the screen's own parts.
   var ORIG={six:'window',quiet:'quiet',groups:'week',history:'history'}, LASTFU=null;
@@ -8986,6 +8987,7 @@ window.AHX=(function(){
     if(BL.error)return '<p class="muted">'+e6(BL.error)+'</p>';
     return '<p class="muted" style="margin:0 0 8px;font-size:13.5px">Each leader with everyone they must check on this week: the people they follow up and the people of the groups they head, each once. Least reached first. Tap a name.</p>'+
       '<div class="card" style="padding-top:4px;padding-bottom:4px">'+BL.map(function(l,i){
+        if(!window.AHX_FUALL_ON&&i>=5&&!BL_OPEN[l.name])return '';   /* V122: 5 leaders, the rest behind Show all */
         var pc=Math.round(l.reached/l.total*100), cls=pc>=(window.AHX_G?AHX_G():80)?'ok':(pc>=(window.AHX_A?AHX_A():50)?'warn':'bad'), open=!!BL_OPEN[l.name];
         var x='<button type="button" class="ahx5-lead" aria-expanded="'+open+'" style="border-bottom:1px solid var(--line)" onclick="AHX_FULEAD('+i+')"><span><b style="font-size:15px">'+e6(l.name)+'</b><small style="display:block;font-size:12.5px;color:var(--muted)">'+e6(l.titles.join(' · '))+'</small></span>'+
           '<span class="ahx5-pill '+cls+'" style="font-weight:800">'+l.reached+' of '+l.total+'</span></button>';
@@ -8993,7 +8995,7 @@ window.AHX=(function(){
           return '<div class="ahx5-row"><span><b style="font-size:14px">'+e6(p.name)+'</b>'+(p.reached?' <span class="ahx5-pill ok" style="padding:2px 8px;font-size:11px">Reached</span>':'')+(p.six?' <span class="ahx5-pill warn" style="padding:2px 8px;font-size:11px">Six weeks</span>':'')+
             '<small>'+e6([p.stage,p.groups].filter(Boolean).join(' · '))+'</small></span>'+wa(p.wa,p.name)+'</div>'; }).join('')+'</div>';
         return x;
-      }).join('')+'</div>';
+      }).join('')+(BL.length>5?'<button type="button" class="x6showall" style="width:100%;margin:6px 0 4px;min-height:40px" onclick="window.AHX_FUALL_ON=!window.AHX_FUALL_ON;AHX_FUDRAW()">'+(window.AHX_FUALL_ON?'Show fewer':'Show all '+BL.length+' leaders ›')+'</button>':'')+'</div>';
   }
   function loadBL(){
     BL_LOADING=true;
@@ -12749,6 +12751,12 @@ window.AHX=(function(){
       if(S.boss&&S.waiting)act.push(row('⏳',S.waiting+' goal'+(S.waiting===1?'':'s')+' waiting for you','Pass, change or send back','AHX108.open()'));
       if(S.planning&&S.can&&!S.goals)act.push(row('🗓','Plan '+S.planYear+' not started','Set the goals for the year','AHX108.open()'));
       if(S.due)act.push(row('🎯',S.due+' plan step'+(S.due===1?'':'s')+' due this week',side==='min'?'From the plan':'From your plan','AHX108.open()'));
+      /* V122: the quarterly review, hinted like a camp: from 2 weeks before the review meeting until it closes */
+      var R=S.rv; if(R&&R.show){
+        var when=R.days>1?'Review meeting · '+e(R.meetText):(R.days===1?'Review meeting tomorrow':(R.days===0?'Review meeting today':'Finish it this week'));
+        if(side!=='min'&&R.mine&&R.left)act.push(row('📋','Check your Q'+R.q+' review',when+' · '+R.left+(R.boss?' to finish':' to send'),'AHX108.mine()'));
+        if(R.boss&&R.toPass)act.push(row('✅','Pass '+R.toPass+' Q'+R.q+' review item'+(R.toPass===1?'':'s'),(R.days>=0?'Before '+e(R.meetText):'Sent by the heads'),"AHX108.review()"));
+      }
     }
     try{ if(window.AHX110){ var r=AHX110.regLine(), n=AHX110.nextLine();
       if(r&&!r.reg)act.push(row('📝','Register for '+e(r.name),e(r.when)+' · <u role="button" style="color:var(--x6mint);text-decoration:none;font-weight:750;cursor:pointer" onclick="event.stopPropagation();AHX110.reg(\''+q(r.name)+'\',\''+e(r.from)+'\')">I’ve registered ›</u>','AHX110.cal()','<a class="x6mini" style="text-decoration:none;background:var(--x6mint);color:#06130D;font-weight:850;flex:none" target="_blank" rel="noopener" href="'+e(r.link)+'" onclick="event.stopPropagation()">Register</a>'));
@@ -12756,6 +12764,7 @@ window.AHX=(function(){
       if(n&&!(r&&r.name===n.name))next+=row('📅','Next: '+e(n.name),e(n.when),'AHX110.cal()'); } }catch(x){}
     return {act:act,next:next};
   }
+  function rvLine(){ try{ var S=window.AHX108&&AHX108.summary?AHX108.summary():null; return S&&S.rv||null; }catch(x){ return null; } }
   function planSub(){ try{ var S=AHX108.summary(); if(!S)return ''; return S.planning?('Plan '+S.planYear+(S.goals?' · '+S.goals+' goals':' · not started')):(S.goals?S.ok+' of '+S.goals+' on track':'No goals yet'); }catch(x){ return ''; } }
   function calSub(){ try{ var n=AHX110.nextLine(); return n?n.name:'The year at a glance'; }catch(x){ return ''; } }
 
@@ -12807,6 +12816,7 @@ window.AHX=(function(){
       C.push(bx('📝','Send a report','For a meeting you led','openReportForm()'));
       if(window.AHX108)C.push(bx('🎯','My plan',planSub(),'AHX108.open()'));
       if(window.AHX108)C.push(bx('✅','Tasks','What to do this week','AHX108.tasks()'));
+      var R1=rvLine(); if(R1&&R1.mine)C.push(bx('📋','My review',e('Q'+R1.q+' · '+(R1.left?R1.left+' to '+(R1.boss?'finish':'send'):'all done')),'AHX108.mine()'));
       if(window.AHX110)C.push(bx('📅','Calendar',e(calSub()),'AHX110.cal()'));
       ME_SECS.forEach(function(x){ var b=secBtn(x[0]); if(b)C.push(bx(x[1],x[2],secSub(b,(b.querySelector('b')||b).textContent.trim()),"AHX106.sec2('"+x[0]+"')")); });
       if(m&&m.star&&m.star.names&&m.star.names.length&&(boss()||m.starShown===true))C.push(bx('🏅','Leader of the week',e(m.star.names.map(first).join(' and ')),'AHX106.star()'));
@@ -12817,7 +12827,8 @@ window.AHX=(function(){
       if(window.AHX108)C.push(bx('🎯','Our plan',planSub(),'AHX108.open()'));
       if(window.AHX108)C.push(bx('✅','Tasks','Give tasks, see each leader','AHX108.tasks()'));
       if(window.AHX110)C.push(bx('📅','Calendar',e(calSub()),'AHX110.cal()'));
-      if(window.AHX108&&boss())C.push(bx('📋','Quarterly review','How each area did this quarter','AHX108.review()'));
+      if(window.AHX108&&boss()){ var R2=rvLine(); C.push(bx('📋','Quarterly review',R2?e('Q'+R2.q+' · '+R2.sent+' of '+R2.areas+' sent'+(R2.toPass?' · '+R2.toPass+' to pass':'')):'How each area did this quarter','AHX108.review()')); }
+      if(window.AHX122&&boss())C.push(bx('🖨️','Ministry report','A month or the year, as a PDF','AHX122.report()'));
       if(window.AHX_LINKS&&boss())C.push(bx('🔗','Links to share','The app, the form, My Ahavah year','AHX_LINKS.open()'));
       MIN_SECS.forEach(function(x){ var el=document.getElementById(x[0]); if(el&&String(el.textContent||'').trim())C.push(bx(x[1],x[2],'','AHX106.card(\''+x[0]+'\',\''+q(x[2])+'\')')); });
     }
@@ -12873,7 +12884,7 @@ window.AHX=(function(){
     if(d&&d.consistent){
       var cs=d.consistent;
       right+='<div class="x6card"><div class="x6h"><b>Consistent this year</b><span class="x6cnt">'+cs.length+' '+(cs.length===1?'person':'people')+'</span></div><div class="x6sub" style="margin-bottom:4px">Each person counted from the first meeting they came to this year.</div>'+
-        (cs.length?cs.slice(0,5).map(function(p){ return '<div class="x6row" style="cursor:default"><span class="x6grade '+grade(p.pct)+'">'+p.pct+'%</span><span class="t"><b>'+e(p.name)+'</b><small>'+p.n+' of '+p.of+' · '+(p.since?'since '+e(p.since):'all year')+'</small></span>'+thankLink(p)+'</div>'; }).join(''):'<div class="x6sub">Nobody yet this year.</div>')+
+        (cs.length?cs.slice(0,5).map(function(p){ var me=window.AHX122&&AHX122.isMe(p.name); return '<div class="x6row" style="cursor:default"><span class="x6grade '+grade(p.pct)+'">'+p.pct+'%</span><span class="t"><b>'+e(p.name)+(me?' <span class="x7you">(you)</span>':'')+'</b><small>'+p.n+' of '+p.of+' · '+(p.since?'since '+e(p.since):'all year')+'</small></span>'+(me?'<span class="x7wd">Well done</span>':thankLink(p))+'</div>'; }).join(''):'<div class="x6sub">Nobody yet this year.</div>')+
         '<button type="button" class="x6btn" onclick="AHX_CONS.open()">See all · one month · every month · whole year</button></div>';
     }
     if(m.star&&m.star.names&&m.star.names.length)right+='<div class="x6card"><div class="x6h"><b>🏅 Leader of the week</b><span class="x6cnt">'+m.star.pct+'%</span></div><div class="x6sub">'+e(m.star.names.join(' and '))+' · last week’s work done</div></div>';
@@ -13274,6 +13285,12 @@ window.AHX=(function(){
     r[fn].apply(r,[pin()].concat(args));
   }
 
+  /* V122: saves without redrawing the whole page (so a note being typed is never lost); the answer updates the review */
+  function call2(fn,args,msg,rv){
+    var r=google.script.run.withSuccessHandler(function(x){ if(!x||x.error){ alert((x&&x.error)||'That was not saved.'); load(true); return; } if(rv&&x.x){ rv.x=x.x; } if(msg)toast(msg); AT=Date.now()-110000; repaint(); })
+      .withFailureHandler(function(){ alert('That was not saved. Check your connection and try again.'); load(true); });
+    r[fn].apply(r,[pin()].concat(args));
+  }
   /* ---------- small pieces ---------- */
   var MEAS={att:['👥','People at a meeting'],meet:['📅','Meetings or events held'],brought:['🙋','New people brought'],reached:['📞','People followed up'],members:['🌱','Members in our team'],tick:['✅','Something I’ll tick'],leaders:['🧭','Leaders'],love:['💛','Love gift a week'],ftform:['📝','First timers recorded'],say:['🗣','The President marks it']};
   var SRC={att:'Counted from the attendance reports',meet:'Counted from the reports',brought:'From first-timer forms: “Who invited you?”',reached:'From Follow-up',members:'From People',leaders:'From the Leaders list',love:'From Finance',ftform:'New people this year with a first-timer form',tick:'From ticks in To do',say:'The President marks it at the review'};
@@ -13509,66 +13526,115 @@ window.AHX=(function(){
       '<div class="x6sub" style="margin:6px">“Use again” opens the 3 steps already filled in: change the number if you want, then save.</div>';
   }
 
-  /* ---------- the quarterly review (V119) ----------
-   * One quarter at a time, picked by name ("Quarter 1 · Jan–Mar"). "Which review" is a clear dropdown:
-   * the President and Vice President see the report and every area; a head sees only what they head.
-   * Each goal can be marked here: the President's mark is final, a head's mark is their quarter's view. */
+  /* ---------- the quarterly review (V119 → V122: one simple list) ----------
+   * One quarter at a time. Figures the app counts fill in by themselves, so the list holds only what can't be
+   * counted: Met / Partly / Not yet and a short note, then what went well. The head sends it; the President passes
+   * each item or sends it back, and can put it on the review meeting list. Your own review needs no pass.
+   * The review meeting is the "Quarter N review" row on the Calendar: leaders get a phone alert 2 days before and that morning. */
   function revAreas(){ return (D.areas||[]).filter(function(a){ return !a.routine&&!a.team&&!a.ro&&(a.goals.length||(isProg(a)&&a.tasks.length)); }); }
   function rvOf(a,when){ return (a.reviews||[]).filter(function(r){ return r.q===when; })[0]||null; }
-  function rvDone(rv){ return !!(rv&&((rv.text&&rv.text!=='-')||(rv.marks&&Object.keys(rv.marks).some(function(k){ return rv.marks[k]; })))); }
+  function rvX(rv){ var x=(rv&&rv.x)||{}; x.notes=x.notes||{}; x.back=x.back||{}; x.passed=x.passed||{}; return x; }
+  function rvDone(rv){ return !!(rv&&((rv.text&&rv.text!=='-')||(rv.marks&&Object.keys(rv.marks).some(function(k){ return rv.marks[k]; }))||(rv.x&&rv.x.sent))); }
   function areaLabel(a){ return /^general$/i.test(a.name)?'General (the whole ministry)':(a.overall?a.overall+' (overall)':a.name); }
+  function toMark(a){ return (a.goals||[]).filter(function(g){ var j=g.judge||{}; return j.say||!(Number(j.target)>0||Number(g.target)>0); }); }
+  function counted(a){ return (a.goals||[]).filter(function(g){ return toMark(a).indexOf(g)===-1; }); }
+  function isOwn(a){ return !!(a&&(a.mine||(D.boss&&/^general$/i.test(a.name)))); }   /* yours to write: you head it (the President and VP also write General) */
+  function meNm(){ return String((D&&D.me)||(window.AHX_ACCESS&&AHX_ACCESS.name)||''); }
+  function revRw(a,when){ var rv=rvOf(a,when); if(!rv){ rv={q:when,text:'-',marks:{}}; (a.reviews=a.reviews||[]).push(rv); } rv.marks=rv.marks||{}; rv.x=rvX(rv); return rv; }
+  function rvState(a,when){   /* for the report and the alerts: 'none' | 'part' | 'sent' | 'pass' | 'back' | 'done' */
+    var rv=rvOf(a,when), x=rvX(rv), L=toMark(a), mk=(rv&&rv.marks)||{};
+    var back=L.filter(function(g){ return x.back[g.id]; }).length, passed=L.filter(function(g){ return x.passed[g.id]; }).length, marked=L.filter(function(g){ return mk[g.id]; }).length;
+    if(isOwn(a)&&D.boss){ var tx=!!(rv&&rv.text&&rv.text!=='-'); if((L.length&&marked>=L.length)||(!L.length&&tx))return {s:'done',n:0,L:L.length,marked:marked,passed:marked}; return {s:marked||tx?'part':'none',n:L.length-marked,L:L.length,marked:marked,passed:0}; }
+    if(back)return {s:'back',n:back,L:L.length,marked:marked,passed:passed};
+    if(x.sent&&passed>=L.length)return {s:'done',n:0,L:L.length,marked:marked,passed:passed};
+    if(x.sent)return {s:'sent',n:L.length-passed,L:L.length,marked:marked,passed:passed};
+    if(marked||(rv&&rv.text&&rv.text!=='-'))return {s:'part',n:L.length-marked,L:L.length,marked:marked,passed:passed};
+    return {s:'none',n:L.length,L:L.length,marked:0,passed:0};
+  }
+  function qNum(){ var y=D.year, now=new Date(); return RQ||D.qNow||(y===now.getFullYear()?Math.floor(now.getMonth()/3)+1:(y<now.getFullYear()?4:1)); }
   function review(){
-    var y=D.year, now=new Date(), qn=RQ||D.qNow||(y===now.getFullYear()?Math.floor(now.getMonth()/3)+1:(y<now.getFullYear()?4:1));
+    var y=D.year, now=new Date(), qn=qNum();
     var ALL=revAreas(), A=D.boss?ALL:ALL.filter(function(a){ return a.rev; });
     var qd=(D.qrev||[]).filter(function(x){ return x.q===qn; })[0];
-    head('Quarter '+qn+' review', QM[qn]+' '+y+(qd?' · due '+qd.toText:''));
+    if(A.length&&(RA!=='__rep'||!D.boss)){ if(!A.some(function(a){ return a.name===RA; })){ var mine0=A.filter(function(a){ return a.mine; })[0]; RA=D.boss?'__rep':(mine0||A[0]).name; } }
+    var a00=areaOf(RA); head((RA==='__rep'?'Quarter '+qn+' reviews':(a00&&isOwn(a00)?'My Quarter '+qn+' review':'Quarter '+qn+' review · '+(a00?a00.overall||a00.name:''))), QM[qn]+' '+y+(qd?' · meeting '+qd.fromText:''));
     var h=yearSeg()+'<div class="x8seg x8q">'+[1,2,3,4].map(function(n){ return '<button type="button" class="'+(n===qn?'on':'')+'" onclick="AHX108.rq('+n+')"><b>Quarter '+n+'</b><small>'+QM[n]+'</small></button>'; }).join('')+'</div>';
     if(!A.length)return h+'<div class="x6card"><div class="x6sub">'+(ALL.length?'You don’t head an area with goals for '+y+', so there is no review for you to write. You can still see every area’s goals in the whole plan.':'Nothing planned for '+y+' yet.')+'</div></div>';
-    if(RA!=='__rep'||!D.boss){ if(!A.some(function(a){ return a.name===RA; }))RA=D.boss?'__rep':A[0].name; }
+    if(RA!=='__rep'||!D.boss){ if(!A.some(function(a){ return a.name===RA; })){ var mine0=A.filter(function(a){ return a.mine; })[0]; RA=D.boss?'__rep':(mine0||A[0]).name; } }
     h+='<label class="x8k" for="x8ra">WHICH REVIEW</label><div class="x8pick"><select id="x8ra" onchange="AHX108.ra(this.value)">'+
       (D.boss?'<option value="__rep"'+(RA==='__rep'?' selected':'')+'>📋 The report: every area</option>':'')+
-      A.map(function(a){ var rv=rvOf(a,isProg(a)?'M'+(now.getMonth()+1):'Q'+qn); return '<option value="'+e(a.name)+'"'+(a.name===RA?' selected':'')+'>'+(rvDone(rv)?'✓ ':'')+e(ico(a.name)+' '+areaLabel(a))+'</option>'; }).join('')+
+      A.map(function(a){ var st=rvState(a,isProg(a)?'M'+(now.getMonth()+1):'Q'+qn); return '<option value="'+e(a.name)+'"'+(a.name===RA?' selected':'')+'>'+(st.s==='done'||st.s==='sent'?'✓ ':'')+e(ico(a.name)+' '+areaLabel(a))+(a.mine?' · yours':'')+'</option>'; }).join('')+
       '</select><span class="ch">▾</span></div>';
-    if(RA==='__rep')return h+revReport(A,qn);
+    if(RA==='__rep')return h+revReport(A,qn,qd);
     var a=areaOf(RA); if(!a)return h;
-    var prog=isProg(a), when=prog?('M'+(now.getMonth()+1)):('Q'+qn), rv=rvOf(a,when), marks=(rv&&rv.marks)||{}, canW=D.boss||a.rev;
+    var prog=isProg(a), when=prog?('M'+(now.getMonth()+1)):('Q'+qn), rv=rvOf(a,when), marks=(rv&&rv.marks)||{}, x=rvX(rv), own=isOwn(a), canW=!!a.rev&&(!D.boss||own);
+    var passer=D.boss&&!own, st=rvState(a,when);
     var mn=/^general$/i.test(a.name)?'The whole ministry’s goals, for everyone together':(a.overall?'The overall goals for all the '+a.overall:(mean(a.name)||''));
-    h+='<div class="x6card x8ra"><span class="i">'+ico(a.name)+'</span><span class="t"><b>'+e(a.overall||a.name)+'</b>'+(mn?'<small>'+e(mn)+'</small>':'')+'<small class="'+(rvDone(rv)?'ok':'')+'">'+(rvDone(rv)?'✓ Reviewed'+(rv.by?' by '+e(first(rv.by)):'')+(rv.at?' · '+e(rv.at):''):'Not reviewed yet')+'</small></span></div>';
+    var stTxt={none:'Not started',part:'Started, not sent yet',sent:'Sent'+(x.sent?' on '+x.sent:'')+(x.sentBy?' by '+x.sentBy:'')+(passer?' · '+st.n+' to pass':''),done:'✓ Passed'+(x.sent?' · sent '+x.sent:''),back:st.n+' sent back'};
+    h+='<div class="x6card x8ra"><span class="i">'+ico(a.name)+'</span><span class="t"><b>'+e(a.overall||a.name)+(a.mine?' <span class="x8yours">Yours</span>':'')+'</b>'+(mn?'<small>'+e(mn)+'</small>':'')+'<small class="'+(st.s==='done'||st.s==='sent'?'ok':'')+'">'+e(own&&D.boss?'Your own review: your mark is final, nothing to pass':stTxt[st.s])+'</small></span></div>';
+    if(qd&&!prog){ var dd=Math.round((new Date(qd.from+'T12:00:00')-new Date(now.getFullYear(),now.getMonth(),now.getDate(),12))/86400000);
+      h+='<div class="x6card x8meet"><b>'+(dd>0?'Review meeting on '+e(qd.fromText):(dd===0?'Review meeting today':'Review meeting was on '+e(qd.fromText)))+'</b><small>'+
+        (passer?'Pass each item or send it back before we meet. Your mark is final.':(own&&D.boss?'Mark what can’t be counted. We talk it over at the meeting.':(dd>=0?'Mark your goals and send them before the meeting, so the President can pass them.':'You can still finish it until '+e(qd.toText)+'.')))+'</small></div>'; }
     if(prog){
       var T2=a.tasks, late=T2.filter(function(t){ return t.overdue; });
       h+='<div class="x6card"><div class="x8nums"><div><small>FINISHED</small><b>'+T2.filter(function(t){ return t.done; }).length+'</b></div><div><small>LATE</small><b style="color:'+(late.length?'var(--x6rose)':'inherit')+'">'+late.length+'</b></div><div><small>TASKS</small><b>'+T2.length+'</b></div></div>'+
         (D.own&&D.own.daysAway>=0?'<div class="x6sub">'+Math.ceil(D.own.daysAway/7)+' weeks to '+e(D.own.name)+' ('+e(D.own.dateText)+'). This one is checked month by month.</div>':'')+'</div>';
       if(late.length)h+='<div class="x6grp">Late</div><div class="x6card" style="padding:2px 14px">'+late.map(function(t){ return itemRow(t); }).join('')+'</div>';
     }
-    if(a.goals.length){
-      h+='<div class="x8k">HOW EACH GOAL WENT'+(prog?'':' IN '+QM[qn].toUpperCase())+'</div>';
-      a.goals.forEach(function(g){ var j=g.judge||{}, hm=marks[g.id]||'', pres=String(g.says||'');
-        h+='<div class="x6card x8rg"><div class="x8gh"><b>'+e(g.title)+'</b>'+chip(j)+'</div><div class="x6sub" style="margin-top:4px">'+e(g.line)+'</div>';
-        if(!j.say&&j.target)h+='<div class="x6bar"><i style="width:'+Math.min(100,j.pct||0)+'%;background:'+(STC[j.state]||'var(--x6mint)')+'"></i></div>';
-        if(!prog&&canW){
-          var mine=D.boss?pres:hm, fn=D.boss?'say':'hm';
-          if(D.boss&&!j.say)h+='<div class="x8src">Counted by the app from the reports. Nothing to mark.</div>';
-          else { h+='<div class="x8say">'+['Met','Partly','Not yet'].map(function(v){ return '<button type="button" class="'+(String(mine).toLowerCase()===v.toLowerCase()?'on':'')+'" onclick="AHX108.'+fn+'(\''+g.id+'\',\''+v+'\')">'+v+'</button>'; }).join('')+'</div>';
-            if(D.boss&&hm)h+='<div class="x8src">The head marked it '+e(hm)+' for Quarter '+qn+'.</div>';
-            if(!D.boss)h+='<div class="x8src">'+(pres?'The President marked it '+e(pres)+'. Your mark is your view of this quarter.':'Your mark is your view of this quarter. The President makes the final mark.')+'</div>'; }
+    var L=prog?[]:toMark(a), C=prog?[]:counted(a);
+    if(L.length||!prog){
+      var mk0=L.filter(function(g){ return marks[g.id]; }).length;
+      h+='<div class="x6card x8one"><div class="x6h"><b>'+(L.length?L.length+' goal'+(L.length===1?'':'s')+' to mark':'Nothing to mark')+'</b><span class="x6cnt'+(mk0<L.length?' w':'')+'">'+mk0+' of '+L.length+'</span></div>';
+      if(C.length){ var okC=C.filter(function(g){ return g.judge&&(g.judge.state==='met'||g.judge.state==='track'); }).length;
+        h+='<div class="x6sub" style="margin:0 0 4px">'+C.length+' other goal'+(C.length===1?' is':'s are')+' counted for you from the reports: '+okC+' met or on track.</div>'; }
+      L.forEach(function(g){ var hm=marks[g.id]||'', nt=x.notes[g.id]||'', bk=x.back[g.id], ps=x.passed[g.id];
+        h+='<div class="x8mk"><b>'+e(g.title)+'</b>';
+        if(canW||own||(passer&&!hm&&!x.sent)){
+          h+=(passer?'<div class="x8src">Not marked by the head yet. You can mark it yourself.</div>':'')+'<div class="x8say">'+['Met','Partly','Not yet'].map(function(v){ return '<button type="button" class="'+(String(hm).toLowerCase()===v.toLowerCase()?'on':'')+'" onclick="AHX108.rmk(\''+g.id+'\',\''+v+'\')">'+v+'</button>'; }).join('')+'</div>'+
+             '<textarea class="x8in x8nt" rows="2" placeholder="A short note: what happened" oninput="AHX108.rnt(\''+g.id+'\',this.value)" onchange="AHX108.rns(\''+g.id+'\',this.value)">'+e(nt)+'</textarea>';
+        } else {
+          h+='<div class="x8src">'+(hm?'Marked '+e(hm):'Not marked yet')+(nt?' · “'+e(nt)+'”':'')+'</div>';
+        }
+        if(bk)h+='<div class="x8src x8bk">Sent back'+(bk&&bk!=='Sent back'?': '+e(bk):'')+(canW&&!passer?' · change your mark or note, then send again':'')+'</div>';
+        else if(ps&&!own)h+='<div class="x8src ok">✓ Passed by the President</div>';
+        if(passer&&hm){
+          h+='<div class="x8pb"><button type="button" class="'+(ps?'on':'')+'" onclick="AHX108.rpass(\''+g.id+'\',\''+(ps?'':'pass')+'\')">'+(ps?'✓ Passed':'Pass')+'</button><button type="button" class="'+(bk?'on b':'')+'" onclick="AHX108.rpass(\''+g.id+'\',\''+(bk?'':'back')+'\')">'+(bk?'Sent back':'Send back')+'</button></div>';
         }
         h+='</div>'; });
+      var txt=rv&&rv.text&&rv.text!=='-'?rv.text:'';
+      h+='<div class="x8mk"><b>What went well, and what we’ll do better</b>'+((canW||own)?'<textarea class="x8in" rows="3" id="x8better" placeholder="A few lines: what went well, what didn’t, and one thing to do better next quarter" onchange="AHX108.better(\''+when+'\',null)">'+e(txt)+'</textarea>':'<div class="x8src">'+e(txt||'Nothing written yet.')+'</div>')+'</div>';
+      if(passer)h+='<label class="x8meetck"><input type="checkbox"'+(x.meet?' checked':'')+' onchange="AHX108.rmeet(this.checked)"><span><b>Talk about it at the meeting</b><small>Adds this review to the meeting list</small></span></label>';
+      h+='</div>';
+      if((canW||own)&&!(own&&D.boss)&&!prog){
+        var left=L.length-mk0;
+        h+='<button type="button" class="x6btn x8send" onclick="AHX108.rsend()">'+(x.sent?(st.s==='back'?'Send it again':'Send my review again'):'Send my review')+'</button>'+
+          '<div class="x6sub" style="text-align:center;margin:6px 4px 0">'+(x.sent?'Sent on '+e(x.sent)+'. ':'')+(left?left+' still to mark. ':'')+'The President passes each goal or sends it back. Their mark is final. We talk it over at the meeting.</div>';
+      }
     }
-    var txt=rv&&rv.text&&rv.text!=='-'?rv.text:'';
-    h+='<div class="x8k">WHAT WENT WELL, AND WHAT WE’LL DO BETTER</div>'+(canW?'<textarea class="x8in" rows="4" id="x8better" placeholder="A few lines: what went well, what didn’t, and one thing to do better next quarter">'+e(txt)+'</textarea><button type="button" class="x6btn" onclick="AHX108.better(\''+when+'\',this)">Save the review</button>':'<div class="x6card"><div class="x6sub">'+e(txt||'Nothing written yet.')+'</div></div>');
-    h+='<div class="x6sub" style="margin:10px 4px 20px">'+(D.boss?'Each head reviews their own area in their app. Their marks and notes show here and in the report.':'The President sees your review in the report. Nothing to send.')+'</div>';
+    var marksQ=[1,2,3,4].map(function(n){ var s2=rvState(a,'Q'+n).s; return '<span class="'+(s2==='done'?'on':'')+'">Q'+n+' '+(n===qn?'now':(s2==='done'?'✓ passed':(s2==='sent'?'sent':(s2==='back'?'sent back':'–'))))+'</span>'; }).join('');
+    if(!prog)h+='<div class="x8qm">'+marksQ+'</div>';
+    h+='<div class="x6sub" style="margin:10px 4px 20px">'+(D.boss?'Each head reviews their own area in their app. Their marks and notes show here and in the report.':'Your figures are counted for you. The President sees what you send.')+'</div>';
     return h;
   }
-  function revReport(A,qn){
-    var when='Q'+qn, L=A.filter(function(a){ return !isProg(a); }), done=L.filter(function(a){ return rvDone(rvOf(a,when)); });
-    var h='<div class="x8tiles"><div class="x6card"><small>Reviewed</small><b style="color:var(--x6mint)">'+done.length+' / '+L.length+'</b></div><div class="x6card"><small>Still to do</small><b style="color:var(--x6gold)">'+(L.length-done.length)+'</b></div></div>';
-    h+='<div class="x6sub" style="margin:2px 4px 8px">Tap an area to read it, mark its goals, or write the review yourself.</div>';
-    L.forEach(function(a){ var rv=rvOf(a,when), mk=(rv&&rv.marks)||{}, n={met:0,close:0,behind:0}, txt=rv&&rv.text&&rv.text!=='-'?rv.text:'';
-      Object.keys(mk).forEach(function(k){ var v=String(mk[k]).toLowerCase(); if(/^met/.test(v))n.met++; else if(/part/.test(v))n.close++; else if(/not/.test(v))n.behind++; });
-      var tot=n.met+n.close+n.behind;
-      h+='<button type="button" class="x6card x8rr" onclick="AHX108.ra(\''+q(a.name)+'\')"><span class="i">'+ico(a.name)+'</span><span class="t"><b>'+e(areaLabel(a))+'</b>'+
-        '<small>'+(rvDone(rv)?'✓ '+(rv.by?e(first(rv.by)):'Reviewed')+(tot?' · '+n.met+' met, '+n.close+' partly, '+n.behind+' not yet':''):'Not reviewed yet · '+a.goals.length+' goal'+(a.goals.length===1?'':'s'))+'</small>'+
-        (txt?'<small class="q">“'+e(txt.length>140?txt.slice(0,140)+'…':txt)+'”</small>':'')+'</span><span class="x8pl '+(rvDone(rv)?'m':'g')+'">'+(rvDone(rv)?'Done':'To do')+'</span></button>'; });
+  function revReport(A,qn,qd){
+    var when='Q'+qn, L=A.filter(function(a){ return !isProg(a); });
+    var S={none:0,part:0,sent:0,done:0,back:0}, toPass=0; L.forEach(function(a){ var st=rvState(a,when); S[st.s]++; if(st.s==='sent'&&!a.mine)toPass+=st.n; });
+    var sent=S.sent+S.done+S.back;
+    var h='<div class="x8tiles"><div class="x6card"><small>Sent</small><b style="color:var(--x6mint)">'+sent+' / '+L.length+'</b></div><div class="x6card"><small>Items to pass</small><b style="color:var(--x6gold)">'+toPass+'</b></div></div>';
+    h+='<div class="x6bar" style="margin:0 2px 10px"><i style="width:'+(L.length?Math.round(sent/L.length*100):0)+'%;background:var(--x6mint)"></i></div>';
+    h+='<div class="x6sub" style="margin:2px 4px 8px">Tap an area to read it and pass each goal, or send it back.'+(qd?' Meeting: '+e(qd.fromText)+'.':'')+'</div>';
+    var rows=L.map(function(a){ var rv=rvOf(a,when), st=rvState(a,when), x=rvX(rv), txt=rv&&rv.text&&rv.text!=='-'?rv.text:'', own=isOwn(a);
+      var lab=own?(st.s==='none'?'Yours to write':'Yours · final'):({none:'Not sent yet',part:'Started',sent:st.n+' to pass',done:'Passed',back:st.n+' sent back'})[st.s];
+      var cls=st.s==='done'||(own&&st.s!=='none')?'m':(st.s==='sent'||st.s==='back'?'g':'n');
+      return '<button type="button" class="x6card x8rr" onclick="AHX108.ra(\''+q(a.name)+'\')"><span class="i">'+ico(a.name)+'</span><span class="t"><b>'+e(areaLabel(a))+(a.mine?' <span class="x8yours">Yours</span>':'')+'</b>'+
+        '<small>'+(own?'Your own review, nothing to pass':(x.sent?'Sent '+e(x.sent)+(x.sentBy?' by '+e(x.sentBy):''):(st.marked?st.marked+' of '+st.L+' marked, not sent':'Not started · '+st.L+' to mark')))+(x.meet?' · on the meeting list':'')+'</small>'+
+        (txt?'<small class="q">“'+e(txt.length>140?txt.slice(0,140)+'…':txt)+'”</small>':'')+'</span><span class="x8pl '+cls+'">'+e(lab)+'</span></button>'; });
+    var SHOW=4; h+=rows.slice(0,SHOW).join('');
+    if(rows.length>SHOW)h+='<div class="x8more" hidden>'+rows.slice(SHOW).join('')+'</div><button type="button" class="x6showall" style="margin:2px 0 8px;width:100%" onclick="var m=this.previousElementSibling;m.hidden=!m.hidden;this.textContent=m.hidden?\'Show all '+rows.length+' ›\':\'Show fewer\'">Show all '+rows.length+' ›</button>';
+    var meet=[]; L.forEach(function(a){ var rv=rvOf(a,when), x=rvX(rv);
+      toMark(a).forEach(function(g){ if(x.back[g.id])meet.push('<div class="x6row" style="cursor:default"><span class="t"><b>'+e(a.overall||a.name)+': '+e(g.title)+'</b><small>Sent back'+(x.back[g.id]!=='Sent back'?' · '+e(x.back[g.id]):'')+'</small></span></div>'); });
+      if(x.meet)meet.push('<div class="x6row" style="cursor:default"><span class="t"><b>'+e(a.overall||a.name)+': the whole review</b><small>You put it on the list</small></span></div>'); });
+    h+='<div class="x6card"><div class="x6h"><b>Meeting list'+(qd?' · '+e(qd.fromText):'')+'</b><span class="x6cnt'+(meet.length?' w':'')+'">'+meet.length+' item'+(meet.length===1?'':'s')+'</span></div>'+(meet.length?meet.join(''):'<div class="x6sub">Nothing yet. Items you send back, and reviews you tick “Talk about it at the meeting”, show here.</div>')+'</div>';
     return h;
   }
 
@@ -13785,11 +13851,24 @@ window.AHX=(function(){
     }
     return h;
   }
+  /* V122: the review for Home: what's yours to send, what's waiting for your pass, and the meeting day */
+  function rvSum(){
+    try{
+      if(!D||!D.qrev)return null; var qn=D.qNow||Math.floor(new Date().getMonth()/3)+1, qd=D.qrev.filter(function(x){ return x.q===qn; })[0]; if(!qd)return null;
+      var today=new Date(), t0=new Date(today.getFullYear(),today.getMonth(),today.getDate(),12), from=new Date(qd.from+'T12:00:00'), to=new Date(qd.to+'T12:00:00');
+      var days=Math.round((from-t0)/86400000), show=days<=14&&t0<=to;
+      var A=revAreas().filter(function(a){ return !isProg(a); }), when='Q'+qn;
+      var mine=A.filter(function(a){ return isOwn(a)&&a.rev; }), left=0, toPass=0, sent=0;
+      mine.forEach(function(a){ var st=rvState(a,when); if(st.s==='none'||st.s==='part'||st.s==='back')left++; });
+      A.forEach(function(a){ var st=rvState(a,when); if(st.s==='sent'||st.s==='done'||st.s==='back')sent++; if(D.boss&&!isOwn(a)&&st.s==='sent')toPass+=st.n; });
+      return { q:qn, meetText:qd.fromText, days:days, show:show, mine:mine.length, left:left, toPass:toPass, sent:sent, areas:A.length, boss:!!D.boss };
+    }catch(x){ return null; }
+  }
   window.AHX108={
     homeCard:homeCard, todoCard:todoCard, load:load,
     summary:function(){ if(!pin())return null; if(!D){ load(false); return null; } var L=myGoals(), can=(D.areas||[]).some(function(a){ return a.can&&!isProg(a); });
       return { due:(D.due||[]).length, planning:D.planYear>D.workYear, planYear:D.planYear, workYear:D.workYear, goals:L.length, can:can, boss:!!D.boss, waiting:D.waiting||0,
-        ok:L.filter(function(g){ return g.judge&&(g.judge.state==='met'||g.judge.state==='track'); }).length }; },
+        ok:L.filter(function(g){ return g.judge&&(g.judge.state==='met'||g.judge.state==='track'); }).length, rv:rvSum() }; },
     open:function(area){ var x=page(); VIEW='plan'; RET=''; HOME=!area; ALLV=false; if(area)AREA=area; x.classList.add('on'); try{ document.body.style.overflow='hidden'; }catch(z){} draw(); load(false); },
     back:function(){ if(VIEW==='task'&&RET==='tasks'){ VIEW='tasks'; T=null; draw(); return; } if(VIEW!=='plan'&&VIEW!=='tasks'){ VIEW='plan'; G=null; T=null; draw(); return; } if(VIEW==='plan'&&ALLV){ ALLV=false; draw(); return; } if(VIEW==='plan'&&!HOME){ HOME=true; draw(); var b0=document.getElementById('x8B'); if(b0)b0.scrollTop=0; return; } var x=document.getElementById('x8'); if(x)x.classList.remove('on'); try{ document.body.style.overflow=''; }catch(z){} if(Y){ Y=0; var c=lsG(KEY()); D=c&&c.d||null; load(true); } repaint(); },
     year:function(v){ var c=lsG(KEY(v)); Y=v; D=c&&c.d||null; draw(); load(true); },
@@ -13798,7 +13877,26 @@ window.AHX=(function(){
     review:function(qn,yr){ AHX108.open(); VIEW='review'; if(qn)RQ=qn; if(yr&&(!D||yr!==D.year)){ AHX108.year(yr); return; } draw(); },
     rq:function(n){ RQ=n; draw(); var b=document.getElementById('x8B'); if(b)b.scrollTop=0; },
     ra:function(v){ RA=v; draw(); var b=document.getElementById('x8B'); if(b)b.scrollTop=0; },
-    better:function(when,btn){ var t=document.getElementById('x8better'); if(!t||!RA||RA==='__rep')return; btn.disabled=true; btn.textContent='Saving…'; call('saveReviewV108',[D.year,RA,when,t.value],null,'Review saved'); },
+    better:function(when,btn){ var t=document.getElementById('x8better'); if(!t||!RA||RA==='__rep')return; if(btn){ btn.disabled=true; btn.textContent='Saving…'; } var a0=areaOf(RA); if(a0){ var r0=revRw(a0,when); r0.text=t.value||'-'; } call2('saveReviewV108',[D.year,RA,when,t.value],'Saved'); },
+    /* V122: the review as one simple list */
+    mine:function(){ AHX108.review(); var A=revAreas().filter(function(a){ return a.mine&&!isProg(a); }); if(A.length){ RA=A[0].name; draw(); } },
+    rmk:function(id,v){ var a=areaOf(RA); if(!a)return; var when='Q'+qNum(), rv=revRw(a,when), cur=rv.marks[id]||'';
+      if(String(cur).toLowerCase()===v.toLowerCase())v='';   /* tap again to clear */
+      rv.marks[id]=v; delete rv.x.back[id]; delete rv.x.passed[id]; draw();
+      call2('reviewItemV122',[D.year,RA,when,id,v,rv.x.notes[id]||''],v?'Marked: '+v:'Mark cleared',rv); },
+    rnt:function(id,v){ var a=areaOf(RA); if(!a)return; revRw(a,'Q'+qNum()).x.notes[id]=v; },
+    rns:function(id,v){ var a=areaOf(RA); if(!a)return; var when='Q'+qNum(), rv=revRw(a,when); rv.x.notes[id]=v;
+      call2('reviewItemV122',[D.year,RA,when,id,rv.marks[id]||'',v],'Note saved',rv); },
+    rsend:function(){ var a=areaOf(RA); if(!a)return; var when='Q'+qNum(), rv=revRw(a,when), left=toMark(a).filter(function(g){ return !rv.marks[g.id]; }).length;
+      if(left&&!confirm(left+' goal'+(left===1?' is':'s are')+' not marked yet. Send it anyway?'))return;
+      rv.x.sent=new Date().toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}); draw();
+      call2('sendReviewV122',[D.year,RA,when,false],'Sent to the President',rv); },
+    rpass:function(id,act){ var a=areaOf(RA); if(!a)return; var when='Q'+qNum(), rv=revRw(a,when), note='';
+      if(act==='back'){ note=prompt('Why are you sending it back? (They see this, and it goes on the meeting list.)',''); if(note===null)return; }
+      delete rv.x.passed[id]; delete rv.x.back[id]; if(act==='pass')rv.x.passed[id]=true; if(act==='back')rv.x.back[id]=note||'Sent back'; draw();
+      call2('passReviewV122',[D.year,RA,when,id,act,note],act==='pass'?'Passed':(act==='back'?'Sent back':'Cleared'),rv); },
+    rmeet:function(on){ var a=areaOf(RA); if(!a)return; var when='Q'+qNum(), rv=revRw(a,when); rv.x.meet=!!on;
+      call2('meetReviewV122',[D.year,RA,when,!!on],on?'On the meeting list':'Off the meeting list',rv); },
     hm:function(id,v){ var a=areaOf(RA); if(!a)return; var when='Q'+(RQ||D.qNow||1), rv=rvOf(a,when), cur=rv&&rv.marks?rv.marks[id]:'';
       if(String(cur).toLowerCase()===v.toLowerCase())v='';   /* tap again to clear */
       if(!rv){ rv={q:when,text:'-',marks:{}}; (a.reviews=a.reviews||[]).push(rv); } rv.marks=rv.marks||{}; rv.marks[id]=v; draw();
@@ -14999,6 +15097,225 @@ html.x116on #followUpSummary,html.x116on #fuSwitch,html.x116on #fuWeekBody{displ
   D=lsG('ahx116fu');
   var v=document.getElementById('view-followup');
   if(v){ new MutationObserver(function(){ if(!v.classList.contains('hidden')){ paint(); load(); } }).observe(v,{attributes:true,attributeFilter:['class']}); }
+})();
+</script>
+<style>
+/* ===== V122 (19 Dec 2026): "(you)", the review as one list, and the ministry report ===== */
+.x7you{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;font-size:.78em;font-weight:800;color:var(--mint,#5FD3A0);background:color-mix(in srgb,var(--mint,#5FD3A0) 16%,transparent);vertical-align:1px;white-space:nowrap}
+.x7wd{flex:none;font-size:12.5px;font-weight:800;color:var(--amber,#F2B65A);padding:7px 12px;border-radius:999px;background:color-mix(in srgb,var(--amber,#F2B65A) 14%,transparent);white-space:nowrap}
+#x8 .x8yours{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;font-size:11.5px;font-weight:800;color:var(--x6mint);border:1px solid var(--x6mint);vertical-align:2px}
+#x8 .x8meet{border-color:color-mix(in srgb,var(--x6gold) 45%,transparent);background:color-mix(in srgb,var(--x6gold) 9%,var(--x6c))}
+#x8 .x8meet b{display:block;font-size:15px;font-weight:850;color:var(--x6gold)}#x8 .x8meet small{display:block;color:var(--x6m);font-size:13px;margin-top:3px;line-height:1.4}
+#x8 .x8one{padding:12px 14px}
+#x8 .x8mk{padding:12px 0;border-top:1px solid var(--x6l)}#x8 .x8mk>b{display:block;font-size:15px;font-weight:750;line-height:1.35}
+#x8 .x8mk .x8say{margin-top:8px}
+#x8 .x8nt{margin:8px 0 0!important;min-height:44px!important;font-size:14.5px!important}
+#x8 .x8bk{color:var(--x6rose)!important;font-weight:700}#x8 .x8src.ok{color:var(--x6mint)}
+#x8 .x8pb{display:flex;gap:6px;margin-top:8px}
+#x8 .x8pb button{flex:1;min-height:36px!important;padding:0!important;border-radius:14px;border:1px solid var(--x6l);background:transparent;color:inherit;font:inherit;font-size:13.5px;font-weight:800;cursor:pointer}
+#x8 .x8pb button.on{background:var(--x6mint);border-color:var(--x6mint);color:#06130D}#x8 .x8pb button.on.b{background:var(--x6rose);border-color:var(--x6rose)}
+#x8 .x8meetck{display:flex;gap:10px;align-items:flex-start;padding:12px 0 2px;border-top:1px solid var(--x6l);cursor:pointer}
+#x8 .x8meetck input{width:20px;height:20px;min-height:0;margin:2px 0 0;flex:none;accent-color:var(--x6mint)}
+#x8 .x8meetck b{display:block;font-size:14.5px}#x8 .x8meetck small{display:block;color:var(--x6m);font-size:12.5px}
+#x8 .x8send{background:var(--x6mint)!important;color:#06130D!important}
+#x8 .x8qm{display:flex;flex-wrap:wrap;gap:6px;margin:12px 2px 0}#x8 .x8qm span{font-size:12px;font-weight:750;padding:5px 10px;border-radius:999px;border:1px solid var(--x6l);color:var(--x6m)}
+#x8 .x8qm span.on{color:var(--x6mint);border-color:var(--x6mint)}
+#x8 .x8pl.n{color:var(--x6m);border-color:var(--x6l)}
+/* the report panel: the same frame as the plan */
+#x9{--x6c:var(--card,#17211C);--x6c2:var(--raised,#1E2B25);--x6l:var(--line,rgba(127,127,127,.18));--x6m:var(--muted,#9DB0A5);--x6mint:var(--mint,#5FD3A0);--x6gold:var(--amber,#F2B65A);--x6rose:#F09A8C}
+#x9{position:fixed;inset:0;z-index:2147480001;background:var(--bg,#0E1411);color:var(--text,#EEF4F0);display:none;flex-direction:column}
+#x9.on{display:flex}
+#x9 .x9top{display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top,0px) + 12px) 14px 10px;border-bottom:1px solid var(--x6l)}
+#x9 .x9back{width:42px;height:42px;min-height:0!important;padding:0!important;border-radius:50%;background:var(--x6c);border:1px solid var(--x6l);color:inherit;font-size:22px;line-height:1}
+#x9 .tt{flex:1;min-width:0}#x9 .tt b{display:block;font-size:20px;font-weight:850}#x9 .tt small{color:var(--x6m);font-size:13px}
+#x9 .x9body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:12px 14px calc(env(safe-area-inset-bottom,0px) + 30px);max-width:760px;width:100%;margin:0 auto;box-sizing:border-box}
+#x9 .x9seg{display:flex;gap:6px;background:var(--x6c);border:1px solid var(--x6l);border-radius:999px;padding:4px;margin:0 0 10px}
+#x9 .x9seg button{flex:1;min-height:40px!important;border-radius:999px;background:transparent;color:var(--x6m);font-weight:800;border:0}
+#x9 .x9seg button.on{background:var(--x6mint);color:#06130D}
+#x9 .x9row{display:flex;gap:8px}#x9 .x9row select{flex:1;margin:0}
+#x9 .x9go{background:var(--x6mint)!important;color:#06130D!important}
+#x9 .x9h{font-size:11.5px;font-weight:800;color:var(--x6m);letter-spacing:.06em;margin:16px 2px 6px;text-transform:uppercase}
+#x9 .x9nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#x9 .x9nums div{background:var(--x6c);border:1px solid var(--x6l);border-radius:16px;padding:10px 12px}
+#x9 .x9nums b{display:block;font-size:22px;font-weight:850;line-height:1.15}#x9 .x9nums small{display:block;color:var(--x6m);font-size:12px;line-height:1.3}
+#x9 .x9l{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--x6l);font-size:14px}#x9 .x9l:first-child{border-top:0}
+#x9 .x9l span{color:var(--x6m);text-align:right}#x9 .x9l small{display:block;color:var(--x6m);font-size:12px}
+#x9 .x9x{display:none}#x9 .x9open .x9x{display:flex}
+#x9 .x9q{font-size:13px;color:var(--x6m);font-style:italic;margin:2px 0 0}
+@media (min-width:900px){ #x9 .x9body{max-width:1100px} #x9 .x9cols{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start} #x9 .x9nums{grid-template-columns:repeat(6,minmax(0,1fr))} }
+/* the printed report (Save as PDF from the print screen). Fixed colours, like the finance sheet. */
+#x9rep{display:none}
+@media print{
+  html.x9printing body>*:not(#x9rep){display:none!important}
+  html.x9printing #x9rep{display:block!important;color:#111;background:#fff;font-family:system-ui,Segoe UI,Roboto,sans-serif;padding:0 6mm;font-size:10.5pt}
+  #x9rep .pt{display:flex;gap:12px;align-items:center;border-bottom:3px solid #1d6b4a;padding-bottom:8px;margin-bottom:8px}
+  #x9rep .pt img{width:54px;height:54px;border-radius:12px;object-fit:cover}
+  #x9rep .pt small{color:#1d6b4a;font-weight:800;letter-spacing:.08em;text-transform:uppercase;font-size:9pt}
+  #x9rep h1{margin:2px 0;font-size:22pt}#x9rep .pt p{margin:0;color:#555;font-size:9.5pt}
+  #x9rep h2{font-size:13.5pt;color:#1d6b4a;margin:14px 0 4px;border-bottom:1px solid #cfe3d8;break-after:avoid}
+  #x9rep .nums{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:6px 0}
+  #x9rep .nums div{border:1px solid #cfe3d8;border-radius:8px;padding:6px 8px}#x9rep .nums b{display:block;font-size:15pt}#x9rep .nums small{color:#555;font-size:8.5pt}
+  #x9rep table{width:100%;border-collapse:collapse;margin:4px 0;break-inside:auto}
+  #x9rep th{text-align:left;font-size:9pt;color:#1d6b4a;border-bottom:1.5px solid #1d6b4a;padding:3px 4px}
+  #x9rep td{border-bottom:1px solid #e3ece7;padding:3px 4px;vertical-align:top}#x9rep td.n{text-align:right;white-space:nowrap}
+  #x9rep tr{break-inside:avoid}
+  #x9rep .q{color:#555;font-style:italic}
+  #x9rep .ft{margin-top:14px;color:#777;font-size:8.5pt;border-top:1px solid #ddd;padding-top:6px}
+  #x9rep .x9x{display:table-row!important}
+}
+</style>
+<script>
+/* ===== V122 (19 Dec 2026) =====
+ * 1. "(you)": wherever a list that others also see shows the signed-in person's own name, the name gets "(you)"
+ *    and actions that make no sense for yourself are hidden (Thank, Remind, Wish, Check on, Pass, Call, WhatsApp…).
+ *    The name comes from who signed in (AHX_ACCESS.name), never a fixed name, so any President or VP gets it.
+ * 2. The ministry report: one month or one year of everything done, summed up, to save as a PDF.
+ */
+(function(){
+  function e(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  function pin(){ return (typeof PIN!=='undefined'&&PIN)?PIN:''; }
+  function norm(s){ return String(s||'').replace(/\(you\)/ig,'').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim(); }
+  function meName(){ var A=window.AHX_ACCESS; return A&&!A.guest&&A.name?String(A.name):''; }
+  function isMe(n){ var m=norm(meName()); return !!m&&norm(n)===m; }
+
+  /* ---------- 1. "(you)" ---------- */
+  var SKIP='input,textarea,select,option,script,style,title,.x7you,[data-noyou],#financeReport,.fin-sheet,#x8pr,#x9rep,#x9 .x9body,.pagehead h1';
+  var ROW='.x6row,.x6nr,.row,.linkrow,.x116p,.ahx5-lead,.ahx5-row,.x8row,.x6it,.cj-p,.x8rr,.lr,.prow,.crow,li,tr';
+  var ACT=/^(thank|thank them|thanks|remind|remind them|wish|wish them|happy birthday|say happy birthday|wish happy birthday|nudge|check on|pass|send back|say thanks|whatsapp|call|text|message|text them|call them)$/i;
+  function label(el){ return String(el.textContent||'').replace(/\s+/g,' ').trim()||String(el.getAttribute('aria-label')||el.getAttribute('title')||'').trim(); }
+  function mark(tn){
+    var p=tn.parentNode; if(!p||p.nodeType!==1)return;
+    if(p.closest&&p.closest(SKIP))return;
+    var t=tn.nodeValue, me=meName(); if(!me)return;
+    var raw=t.trim(), cut=-1;
+    if(norm(raw)===norm(me))cut=t.length-(t.length-t.replace(/\s+$/,'').length);
+    else { var i=t.indexOf(me); if(i!==-1&&!t.slice(0,i).trim()&&/^\s*(·|,|\(|–|-|:|$)/.test(t.slice(i+me.length)))cut=i+me.length; }
+    if(cut<0)return;
+    var nx=tn.nextSibling; if(nx&&nx.nodeType===1&&nx.classList&&nx.classList.contains('x7you'))return;
+    if(cut<t.length){ tn.splitText(cut); }
+    var s=document.createElement('span'); s.className='x7you'; s.textContent='(you)'; p.insertBefore(s,tn.nextSibling);
+    var row=p.closest(ROW); if(!row||row===document.body)return;
+    [].forEach.call(row.querySelectorAll('a,button'),function(b){
+      if(b===row||b.contains(s)||b.getAttribute('data-x7')||!ACT.test(label(b)))return;
+      var wasThank=/^thank/i.test(label(b)); b.style.display='none'; b.setAttribute('data-x7','1');
+      if(wasThank&&!row.querySelector('.x7wd')){ var w=document.createElement('span'); w.className='x7wd'; w.textContent='Well done'; b.parentNode.insertBefore(w,b); }
+    });
+  }
+  function scan(root){
+    if(!meName()||!root)return;
+    if(root.nodeType===3){ mark(root); return; }
+    if(root.nodeType!==1||(root.closest&&root.closest(SKIP)))return;
+    var me=meName(), f=me.split(' ')[0];
+    if(String(root.textContent||'').indexOf(f)===-1)return;   // nothing to do here
+    var w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,null), L=[], n;
+    while((n=w.nextNode()))if(n.nodeValue&&n.nodeValue.indexOf(f)!==-1)L.push(n);
+    L.forEach(mark);
+  }
+  var Q=[], T=0;
+  function flush(){ T=0; var L=Q; Q=[]; if(L.length>60){ scan(document.body); return; } L.forEach(function(x){ if(x.isConnected)scan(x); }); }
+  function want(x){ Q.push(x); if(!T)T=setTimeout(flush,150); }
+  function start(){
+    if(!document.body)return;
+    new MutationObserver(function(ms){ ms.forEach(function(m){
+      if(m.type==='characterData'){ want(m.target); return; }
+      [].forEach.call(m.addedNodes,function(x){ if(x.nodeType===1&&x.classList&&x.classList.contains('x7you'))return; if(x.nodeType===1||x.nodeType===3)want(x); });
+    }); }).observe(document.body,{childList:true,subtree:true,characterData:true});
+    setTimeout(function(){ scan(document.body); },800);
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start); else start();
+
+  /* ---------- 2. the ministry report (PDF) ---------- */
+  var R={mode:'month',y:new Date().getFullYear(),m:new Date().getMonth()+1,d:null,busy:false,err:''};
+  var MN=['January','February','March','April','May','June','July','August','September','October','November','December'];
+  function panel(){
+    var x=document.getElementById('x9'); if(x)return x;
+    x=document.createElement('div'); x.id='x9'; x.setAttribute('role','dialog'); x.setAttribute('aria-modal','true');
+    x.innerHTML='<div class="x9top"><button type="button" class="x9back" aria-label="Back" onclick="AHX122.close()">‹</button><div class="tt"><b>Ministry report</b><small id="x9S">A month or the year, as a PDF</small></div></div><div class="x9body" id="x9B"></div>';
+    document.body.appendChild(x);
+    document.addEventListener('keydown',function(ev){ if(ev.key==='Escape'&&x.classList.contains('on'))AHX122.close(); });
+    return x;
+  }
+  function money(v){ var n=Number(v)||0; return 'GH₵'+n.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2}); }
+  function L(a,b,c){ return '<div class="x9l"><b style="font-weight:650">'+a+(c?'<small>'+c+'</small>':'')+'</b><span>'+b+'</span></div>'; }
+  function fold(rows,n){ n=n||6; if(rows.length<=n)return rows.join(''); return rows.slice(0,n).join('')+rows.slice(n).map(function(r){ return r.replace('class="x9l"','class="x9l x9x"'); }).join('')+'<button type="button" class="x6showall" style="width:100%;margin:6px 0 0;min-height:38px" onclick="var c=this.parentNode;c.classList.toggle(\'x9open\');this.textContent=c.classList.contains(\'x9open\')?\'Show fewer\':\'Show all '+rows.length+' ›\'">Show all '+rows.length+' ›</button>'; }
+  var ST={met:'Met',track:'On track',close:'Partly',behind:'Not yet',wait:'To mark'};
+  function draw(){
+    var b=document.getElementById('x9B'); if(!b)return; var y0=new Date().getFullYear(), h='';
+    h+='<div class="x9seg"><button type="button" class="'+(R.mode==='month'?'on':'')+'" onclick="AHX122.mode(\'month\')">A month</button><button type="button" class="'+(R.mode==='year'?'on':'')+'" onclick="AHX122.mode(\'year\')">The whole year</button></div>';
+    h+='<div class="x9row">'+(R.mode==='month'?'<select aria-label="Month" onchange="AHX122.set(\'m\',this.value)">'+MN.map(function(n,i){ return '<option value="'+(i+1)+'"'+(i+1===R.m?' selected':'')+'>'+n+'</option>'; }).join('')+'</select>':'')+
+      '<select aria-label="Year" onchange="AHX122.set(\'y\',this.value)">'+[y0,y0-1,y0-2,y0-3].map(function(y){ return '<option'+(y===R.y?' selected':'')+'>'+y+'</option>'; }).join('')+'</select></div>';
+    h+='<button type="button" class="x6btn x9go" onclick="AHX122.make()"'+(R.busy?' disabled':'')+'>'+(R.busy?'Putting it together…':(R.d?'Make it again':'Make the report'))+'</button>';
+    if(R.err)h+='<div class="x6card" style="margin-top:10px"><div class="x6sub" style="color:var(--x6rose)">'+e(R.err)+'</div></div>';
+    if(R.d){ h+='<button type="button" class="x6btn" style="margin-top:8px" onclick="AHX122.print()">🖨️ Save as PDF</button><div class="x6sub" style="margin:6px 4px 0;text-align:center">Your phone’s print screen opens. Choose “Save as PDF”.</div>'+body(R.d,false); }
+    else if(!R.busy)h+='<div class="x6sub" style="margin:12px 4px">Everything the ministry did in that time, summed up: meetings and attendance, new people, follow-up, programmes on the Calendar, the plan, the quarterly reviews, consistent people and finance. It is a record of what was done, not a check against the plan.</div>';
+    b.innerHTML=h;
+  }
+  /* one builder for the screen and for paper */
+  function body(d,paper){
+    var h='', mt=d.meetings||{}, pp=d.people||{}, fu=d.followUp||{}, main=(mt.list||[]).filter(function(x){ return x.name===mt.main; })[0];
+    function sec(t){ return paper?'<h2>'+e(t)+'</h2>':'<div class="x9h">'+e(t)+'</div>'; }
+    function card(inner){ return paper?inner:'<div class="x6card">'+inner+'</div>'; }
+    function tbl(head,rows){ if(!paper)return ''; return '<table><tr>'+head.map(function(x,i){ return '<th'+(i?' style="text-align:right"':'')+'>'+e(x)+'</th>'; }).join('')+'</tr>'+rows.map(function(r){ return '<tr>'+r.map(function(c,i){ return '<td'+(i?' class="n"':'')+'>'+c+'</td>'; }).join('')+'</tr>'; }).join('')+'</table>'; }
+    var N=[[mt.total||0,'meetings held'],[mt.attendance||0,'attendance in all'],[main?main.average:'–','average at '+(mt.main||'Ahavah')],[pp.came||0,'different people came'],[pp.fresh||0,'came for the first time'],[fu.people||0,'people followed up']];
+    h+=paper?'<div class="nums">'+N.map(function(n){ return '<div><b>'+e(n[0])+'</b><small>'+e(n[1])+'</small></div>'; }).join('')+'</div>':'<div class="x9nums" style="margin-top:12px">'+N.map(function(n){ return '<div><b>'+e(n[0])+'</b><small>'+e(n[1])+'</small></div>'; }).join('')+'</div>';
+    var cols='';
+    /* meetings */
+    var ml=(mt.list||[]);
+    var a1=sec('Meetings')+(ml.length?(paper?tbl(['Programme','Meetings','Attendance','Average','First timers','Best'],ml.map(function(x){ return [e(x.name),x.meetings,x.attendance,x.average,x.firstTimers,e(x.best+' · '+x.bestText)]; })):card(fold(ml.map(function(x){ return L(e(x.name),x.meetings+' · avg '+x.average,x.attendance+' in all · '+x.firstTimers+' first timers · best '+x.best+(x.bestText?' ('+e(x.bestText)+')':'')); })))):card('<div class="x6sub">No meeting reports for this time.</div>'));
+    if((mt.kinds||[]).length)a1+=paper?'<p class="q">'+e(mt.main)+' programmes: '+mt.kinds.map(function(k){ return e(k.name)+' ('+k.n+')'; }).join(', ')+'</p>':card('<div class="x6sub">'+e(mt.main)+' programmes: '+mt.kinds.map(function(k){ return e(k.name)+' ('+k.n+')'; }).join(', ')+'</div>');
+    /* follow-up */
+    var fl=(fu.leaders||[]);
+    var a2=sec('Follow-up')+(paper?'<p>'+(fu.contacts||0)+' calls and texts recorded, reaching '+(fu.people||0)+' people. '+(pp.cameBack?pp.cameBack+' people came back after six months or more away.':'')+'</p>'+(fl.length?tbl(['Who followed up','Calls and texts'],fl.map(function(x){ return [e(x.name),x.n]; })):'')
+      :card(L('Calls and texts recorded',fu.contacts||0)+L('People reached',fu.people||0)+(pp.cameBack?L('Came back after 6+ months away',pp.cameBack):'')+(fl.length?'<div class="x6sub" style="margin:8px 0 2px">Who followed up</div>'+fold(fl.map(function(x){ return L(e(x.name),x.n); }),5):'')));
+    /* calendar */
+    var cl=(d.calendar||[]);
+    var a3=sec('Programmes and events')+(cl.length?(paper?tbl(['What','When'],cl.map(function(x){ return [e(x.name),e(x.when)]; })):card(fold(cl.map(function(x){ return L(e(x.name),e(x.when)); })))):card('<div class="x6sub">Nothing on the Calendar for this time.</div>'));
+    /* plan */
+    var pl=d.plan;
+    var a4=sec('Our plan · '+d.year)+(pl&&pl.goals?(paper?'<p>'+pl.goals+' goals: '+Object.keys(ST).filter(function(k){ return pl.st[k]; }).map(function(k){ return pl.st[k]+' '+ST[k].toLowerCase(); }).join(', ')+'. '+pl.ticks+' plan steps ticked in this time.</p>'+tbl(['Area · goal','Now'],[].concat.apply([],pl.areas.map(function(a){ return a.goals.map(function(g){ return [e(a.name)+' · '+e(g.title),e(g.label)]; }); })))
+      :card(Object.keys(ST).filter(function(k){ return pl.st[k]; }).map(function(k){ return L(ST[k],pl.st[k]+' goal'+(pl.st[k]===1?'':'s')); }).join('')+L('Plan steps ticked in this time',pl.ticks)+'<div class="x6sub" style="margin:8px 0 2px">Every goal</div>'+fold([].concat.apply([],pl.areas.map(function(a){ return a.goals.map(function(g){ return L(e(g.title),e(g.label),e(a.name)); }); })),5))):card('<div class="x6sub">No plan for this year.</div>'));
+    /* reviews */
+    var rv=(d.reviews||[]);
+    var a5=sec('Quarterly review')+(rv.length?rv.map(function(Q){ var s=Q.areas.filter(function(a){ return a.sent; }).length;
+        return paper?'<p><b>'+e(Q.name)+'</b> · '+s+' of '+Q.areas.length+' sent</p>'+tbl(['Area','Met','Partly','Not yet','Passed'],Q.areas.map(function(a){ return [e(a.area)+(a.text?'<div class="q">“'+e(a.text)+'”</div>':''),a.n.met,a.n.close,a.n.behind,a.passed+(a.back?' · '+a.back+' back':'')]; }))
+          :card('<div class="x6sub" style="margin-bottom:4px"><b>'+e(Q.name)+'</b> · '+s+' of '+Q.areas.length+' sent</div>'+fold(Q.areas.map(function(a){ return L(e(a.area),a.n.met+' met · '+a.n.close+' partly · '+a.n.behind+' not yet',a.text?'“'+e(a.text.length>120?a.text.slice(0,120)+'…':a.text)+'”':(a.sent?'Sent '+e(a.sent):'Not sent')); }),5)); }).join(''):card('<div class="x6sub">No quarterly review for this time yet.</div>'));
+    /* consistent */
+    var cs=d.consistent;
+    var a6=sec(d.month?'Consistent people this month':'Consistent people this year')+(cs&&cs.people&&cs.people.length?(paper?tbl(['Name',d.month?'Came':'Months consistent'],cs.people.map(function(p){ return [e(p.name),p.n+' of '+p.of]; })):card(fold(cs.people.map(function(p){ return L(e(p.name),p.n+' of '+p.of); }),5))):card('<div class="x6sub">Nobody counted as consistent for this time.</div>'));
+    /* finance */
+    var fn=d.finance, g=fn&&fn.totals;
+    var FR=g?[['Love gift',g.loveGift],['Other offerings',g.otherOfferings],['Tithes',g.tithes],['Project offerings',g.projectOfferings],['Expenses',g.expenses],['Sent to headquarters',g.sentToHeadquarters],['Left for the branch',g.total]]:[];
+    var a7=sec('Finance')+(g?(paper?tbl(['','Amount'],FR.map(function(r){ return [e(r[0]),money(r[1])]; }).concat([['<b>Closing balance</b>','<b>'+money(fn.closing)+'</b>']])):card(FR.map(function(r){ return L(e(r[0]),money(r[1])); }).join('')+L('Closing balance',money(fn.closing))))+(paper?'':'<div class="x6sub" style="margin:4px 4px 0">The full finance sheet is still printed from Finance, as before.</div>'):card('<div class="x6sub">No finance records for this time.</div>'));
+    h+=paper?a1+a2+a3+a4+a5+a6+a7:'<div class="x9cols"><div>'+a1+a2+a3+a7+'</div><div>'+a4+a5+a6+'</div></div>';
+    if(d.errs&&d.errs.length)h+=paper?'<p class="ft">Some parts could not be read: '+e(d.errs.join('; '))+'</p>':'<div class="x6sub" style="margin:10px 4px;color:var(--x6rose)">Some parts could not be read: '+e(d.errs.join('; '))+'</div>';
+    return h;
+  }
+  function printIt(){
+    var d=R.d; if(!d)return;
+    var old=document.getElementById('x9rep'); if(old)old.remove();
+    var B=window.AHX_BRAND||{}, logo=B.logo||(typeof TEMA_LOGO!=='undefined'?TEMA_LOGO:'');
+    var x=document.createElement('div'); x.id='x9rep'; x.setAttribute('data-noyou','1');
+    x.innerHTML='<div class="pt">'+(logo?'<img src="'+e(logo)+'" alt="">':'')+'<div><small>'+e(d.app)+' · ministry report</small><h1>'+e(d.label)+'</h1><p>What the ministry did '+(d.month?'this month':'this year')+', summed up · made '+e(d.made)+(d.by?' by '+e(d.by):'')+'</p></div></div>'+body(d,true)+
+      '<p class="ft">From the '+e(d.app)+' app and its Google Sheet. A record of what was done, not a check against the plan.</p>';
+    document.body.appendChild(x); document.documentElement.classList.add('x9printing');
+    function done(){ document.documentElement.classList.remove('x9printing'); var r=document.getElementById('x9rep'); if(r)r.remove(); window.removeEventListener('afterprint',done); }
+    window.addEventListener('afterprint',done); setTimeout(function(){ window.print(); setTimeout(function(){ if(document.getElementById('x9rep'))done(); },60000); },200);
+  }
+  window.AHX122={
+    isMe:isMe, me:meName, scan:function(){ scan(document.body); },
+    report:function(){ var x=panel(); x.classList.add('on'); try{ document.body.style.overflow='hidden'; }catch(z){} draw(); },
+    close:function(){ var x=document.getElementById('x9'); if(x)x.classList.remove('on'); try{ document.body.style.overflow=''; }catch(z){} },
+    mode:function(m){ R.mode=m; R.d=null; R.err=''; draw(); },
+    set:function(k,v){ R[k]=Number(v); R.d=null; R.err=''; draw(); },
+    make:function(){ if(R.busy||!pin())return; R.busy=true; R.err=''; draw();
+      google.script.run.withSuccessHandler(function(r){ R.busy=false; if(!r||r.error){ R.err=(r&&r.error)||'The report could not be made.'; R.d=null; } else R.d=r; document.getElementById('x9S').textContent=r&&r.label?r.label:'A month or the year, as a PDF'; draw(); })
+        .withFailureHandler(function(){ R.busy=false; R.err='Not loaded. Check your connection and try again.'; draw(); })
+        .getReportV122(pin(),R.y,R.mode==='month'?R.m:0); },
+    print:printIt
+  };
+  /* the phone's back button and the iPhone swipe close the report too */
+  var oldBack=window.AHX_BACK_EXTRA;
+  window.AHX_BACK_EXTRA=function(){ var x=document.getElementById('x9'); if(x&&x.classList.contains('on')){ AHX122.close(); return true; } return typeof oldBack==='function'?oldBack():false; };
 })();
 </script>
 </body>
