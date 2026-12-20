@@ -12816,6 +12816,7 @@ window.AHX=(function(){
       C.push(bx('📝','Send a report','For a meeting you led','openReportForm()'));
       if(window.AHX108)C.push(bx('🎯','My plan',planSub(),'AHX108.open()'));
       if(window.AHX108)C.push(bx('✅','Tasks','What to do this week','AHX108.tasks()'));
+      if(window.AHX108&&AHX108.muTeams&&AHX108.muTeams().length)C.push(bx('🤝','Log a meet-up','Rehearsal, team meeting, outreach',"AHX108.mu('','home')"));
       var R1=rvLine(); if(R1&&R1.mine)C.push(bx('📋','My review',e('Q'+R1.q+' · '+(R1.left?R1.left+' to '+(R1.boss?'finish':'send'):'all done')),'AHX108.mine()'));
       if(window.AHX110)C.push(bx('📅','Calendar',e(calSub()),'AHX110.cal()'));
       ME_SECS.forEach(function(x){ var b=secBtn(x[0]); if(b)C.push(bx(x[1],x[2],secSub(b,(b.querySelector('b')||b).textContent.trim()),"AHX106.sec2('"+x[0]+"')")); });
@@ -12826,6 +12827,7 @@ window.AHX=(function(){
       C.push(bx('📝','Send a report','For a meeting you led','openReportForm()'));
       if(window.AHX108)C.push(bx('🎯','Our plan',planSub(),'AHX108.open()'));
       if(window.AHX108)C.push(bx('✅','Tasks','Give tasks, see each leader','AHX108.tasks()'));
+      if(window.AHX108&&AHX108.muTeams&&AHX108.muTeams().length)C.push(bx('🤝','Log a meet-up','Rehearsal, team meeting, outreach',"AHX108.mu('','home')"));
       if(window.AHX110)C.push(bx('📅','Calendar',e(calSub()),'AHX110.cal()'));
       if(window.AHX108&&boss()){ var R2=rvLine(); C.push(bx('📋','Quarterly review',R2?e('Q'+R2.q+' · '+R2.sent+' of '+R2.areas+' sent'+(R2.toPass?' · '+R2.toPass+' to pass':'')):'How each area did this quarter','AHX108.review()')); }
       if(window.AHX122&&boss())C.push(bx('🖨️','Ministry report','A month or the year, as a PDF','AHX122.report()'));
@@ -13268,7 +13270,7 @@ window.AHX=(function(){
   function num(n){ n=Number(n)||0; return (Math.round(n*100)/100).toLocaleString(); }
   function repaint(){ try{ if(window.AHX106)AHX106.paint(); }catch(x){} }
 
-  var D=null, AT=0, BUSY=false, Y=0, AREA='', VIEW='plan', G=null, T=null, RQ=null, OPEN={}, GRP='', SUB='', HOME=true, ALLV=false, OLDY=false, EXP={}, TV='mine', TL='', TLD=null, PO=null, RET='', RA='';
+  var D=null, AT=0, BUSY=false, Y=0, AREA='', VIEW='plan', G=null, T=null, RQ=null, OPEN={}, GRP='', SUB='', HOME=true, ALLV=false, OLDY=false, EXP={}, TV='mine', TL='', TLD=null, PO=null, RET='', RA='', RCAT='', REVSW=false, MINEV=false, MUFROM='', MUAREA='', DW=null, DWAT=0, DWBUSY=false;
   var QM=['','Jan–Mar','Apr–Jun','Jul–Sep','Oct–Dec'];   /* V119: plain quarter names */
   var KEY=function(y){ return 'ahx108|'+k6()+(y?'|'+y:''); };
   function load(force,cb){
@@ -13334,7 +13336,7 @@ window.AHX=(function(){
     var x=document.getElementById('x8'); if(!x||!x.classList.contains('on'))return;
     var b=document.getElementById('x8B'), h='';
     if(!D){ head('Our plan','Loading…'); b.innerHTML='<div class="x6sub" style="padding:20px">Getting the plan…</div>'; var p0=document.getElementById('x8P'); if(p0)p0.hidden=true; return; }
-    if(VIEW==='goal')h=goalForm(); else if(VIEW==='task')h=taskForm(); else if(VIEW==='review')h=review(); else if(VIEW==='from')h=fromLast(); else if(VIEW==='wait')h=waitView(); else if(VIEW==='tasks')h=tasksView(); else h=plan();
+    if(VIEW==='goal')h=goalForm(); else if(VIEW==='task')h=taskForm(); else if(VIEW==='review')h=review(); else if(VIEW==='from')h=fromLast(); else if(VIEW==='wait')h=waitView(); else if(VIEW==='tasks')h=tasksView(); else if(VIEW==='mine')h=mineView(); else if(VIEW==='meetup')h=muView(); else h=plan();
     var st=b.scrollTop; b.innerHTML=h; if(VIEW==='plan'||VIEW==='tasks')b.scrollTop=st;
     var pp=document.getElementById('x8P'); if(pp)pp.hidden=!(D.boss&&VIEW==='plan'&&HOME&&!ALLV);   /* V119: the year's name is changed from the pencil */
   }
@@ -13365,13 +13367,14 @@ window.AHX=(function(){
         (a.can?'<div class="x6sub" style="margin:0 4px 10px">Keep copies it as it was'+(D.boss?'':' and sends it to the President')+'. Edit lets you change the number first. Drop hides it.</div>':'');
     }
     if(a.can&&!isProg(a))h+='<button type="button" class="x8dash" onclick="AHX108.newGoal()">+ New goal for '+e(SUB||a.name)+'</button>';
+    h+=muBlock(a);
     h+='<div class="x6sub" style="margin:10px 4px 20px">Everything here is on the Year Plan tab of the Sheet, so it can be seen and changed there too.</div>';
     return h;
   }
   function goalCard(g,a){
     var j=g.judge||{};
     if(!EXP[g.id]){ var stp=(g.steps||[]).filter(function(t){ return !t.done; }).length;
-      return '<button type="button" class="x6card x8gc" onclick="AHX108.exp(\''+g.id+'\')"><span class="t"><b>'+e(g.title)+'</b><small>'+(g.state==='wait'?'⏳ Waiting for the President · ':g.state==='back'?'↩ Sent back · ':'')+(stp?stp+' step'+(stp===1?'':'s')+' to do':'Tap to see how it is counted')+'</small>'+(!j.say&&j.target?'<span class="x6bar"><i style="width:'+Math.min(100,j.pct||0)+'%;background:'+(STC[j.state]||'var(--x6mint)')+'"></i></span>':'')+'</span>'+chip(j)+'</button>'; }
+      return '<button type="button" class="x6card x8gc" onclick="AHX108.exp(\''+g.id+'\')"><span class="t"><b>'+e(g.title)+'</b><small>'+(g.state==='wait'?'⏳ Waiting for the President · ':g.state==='back'?'↩ Sent back · ':'')+(!j.say&&j.target?money(g,j.now)+' of '+money(g,j.target)+(j.left>0?' · '+money(g,j.left)+' left':' · done')+(stp?' · ':''):'')+(stp?stp+' step'+(stp===1?'':'s')+' to do':(!j.say&&j.target?'':'Tap to see how it is counted'))+'</small>'+(!j.say&&j.target?'<span class="x6bar"><i style="width:'+Math.min(100,j.pct||0)+'%;background:'+(STC[j.state]||'var(--x6mint)')+'"></i></span>':'')+'</span>'+chip(j)+'</button>'; }
     var h='<div class="x6card x8g"><div class="x8gh" onclick="AHX108.exp(\''+g.id+'\')" style="cursor:pointer"><b>'+e(g.title)+'</b>'+chip(j)+'</div>';
     if(!j.say&&j.target){
       h+='<div class="x8nums"><div><small>PLAN</small><b>'+money(g,j.target)+'</b></div><div><small>NOW</small><b>'+money(g,j.now)+'</b></div><div><small>LEFT</small><b>'+money(g,j.left||0)+'</b></div></div>'+
@@ -13427,6 +13430,7 @@ window.AHX=(function(){
       return hT; }
     var h=a.routine?'<div class="x6card"><div class="x6h"><b>🔁 '+e(a.name)+'</b><span class="x6cnt w">'+T2.length+'</span></div><div class="x6sub">Your own ministry tasks. Only you see them. Each shows in To do on its day; one with a time also alerts you then, until you tick it.</div></div>':'<div class="x6card"><div class="x6h"><b>'+e(a.name)+(o.dateText?' · '+e(o.dateText):'')+'</b>'+(o.daysAway!==null&&o.daysAway>=0?'<span class="x6cnt w">'+Math.ceil(o.daysAway/7)+' weeks</span>':'')+'</div>'+
       '<div class="x8nums"><div><small>THIS WEEK</small><b>'+wk+'</b></div><div><small>LATE</small><b style="color:'+(late?'var(--x6rose)':'inherit')+'">'+late+'</b></div><div><small>FINISHED</small><b>'+done+'</b></div></div>'+
+      (T2.length?'<div class="x8cr" style="border-top:0;padding-top:4px"><span class="t"><small>'+done+' of '+T2.length+' tasks finished'+(late?' · '+late+' late':'')+'</small>'+pBar(Math.round(done/T2.length*100))+'</span><span class="x8pct '+pCls(Math.round(done/T2.length*100))+'">'+Math.round(done/T2.length*100)+'%</span></div>':'')+
       '<div class="x6sub">Repeating tasks count each time they are ticked and stop after the day. '+(o.date?'':'Set the day in More › Calendar › settings.')+'</div></div>';
     if(a.routine)h=h.replace(/^([\s\S]*?<\/div><\/div>)[\s\S]*$/,'$1');
     var by={}, order=[]; T2.forEach(function(t){ var s=t.section||'Others'; if(!by[s]){ by[s]=[]; order.push(s); } by[s].push(t); });
@@ -13456,9 +13460,13 @@ window.AHX=(function(){
       var m=g.measure, tq='<div class="x8q"'+(g.own?'':' style="margin-top:14px"')+'>'+(g.own?'What is your goal?':'The goal')+'</div>'+(g.own?'':'<div class="x8qs">Written for you from the number. Change the words if you like.</div>')+
         '<input class="x8in" id="x8gt" value="'+e(g.title||'')+'" placeholder="'+(g.own?'e.g. Start a prayer chain for the team':'')+'" oninput="AHX108.gset(\'title\',this.value,1)">';
       if(g.own)h+=tq;
-      if((m==='att'||m==='meet')&&!g.of)G.of=g.of=(D.programmes||[])[0]||'';
+      if((m==='att'||m==='meet')&&!g.of)G.of=g.of=(m==='meet'&&isTeamArea(areaOf(g.area||AREA)))?'Meet-up: Meeting':((D.programmes||[])[0]||'');   /* V123: a team's meetings come from its meet-ups */
       if(!g.own&&!g.touched&&!g.title)G.title=g.title=autoTitle(g);
-      if(m==='att'||m==='meet')h+='<div class="x8k">WHICH MEETING</div><select class="x8in" onchange="AHX108.gset(\'of\',this.value,1)">'+(D.programmes||[]).map(function(p){ return '<option'+(g.of===p?' selected':'')+'>'+e(p)+'</option>'; }).join('')+'</select>';
+      if(m==='att'||m==='meet'){ var tmA=m==='meet'&&isTeamArea(areaOf(g.area||AREA)), ofv=String(g.of||''), MK=(D.muKinds||['Meeting','Rehearsal','Outreach','Fellowship','Other']);
+        h+='<div class="x8k">WHICH MEETING</div><select class="x8in" onchange="AHX108.gset(\'of\',this.value,1)">'+
+          (tmA?'<optgroup label="This team’s own meet-ups">'+MK.map(function(k){ var v='Meet-up: '+k, on=ofv.toLowerCase()===v.toLowerCase()||(!ofv&&k==='Meeting'); return '<option value="'+e(v)+'"'+(on?' selected':'')+'>'+e(kp(k)+' (from the meet-up form)')+'</option>'; }).join('')+'</optgroup><optgroup label="The main reports">':'')+
+          (D.programmes||[]).map(function(p){ return '<option'+(g.of===p?' selected':'')+'>'+e(p)+'</option>'; }).join('')+(tmA?'</optgroup>':'')+'</select>'+
+          (tmA?'<div class="x6sub" style="margin:4px 2px 0">Counted from the team’s meet-ups: each one logged adds one.</div>':''); }
       if(m==='members')h+='<div class="x8k">WHICH TEAM</div><select class="x8in" onchange="AHX108.gset(\'of\',this.value,1)"><option value="">'+e(g.area||AREA)+'</option>'+(D.groups||[]).map(function(p){ return '<option'+(String(g.of).toLowerCase()===p?' selected':'')+'>'+e(p)+'</option>'; }).join('')+'</select>';
       if(m!=='say'){
         h+='<div class="x8q" style="margin-top:14px">'+(g.own?'How many times? (optional)':'How many in '+yr+'?')+'</div><div class="x8big"><button type="button" onclick="AHX108.tgt(-1)">−</button><input type="number" inputmode="decimal" id="x8tg" value="'+e(g.target===null||g.target===undefined?'':g.target)+'" oninput="AHX108.gset(\'target\',this.value,1)"><button type="button" onclick="AHX108.tgt(1)">+</button></div>';
@@ -13552,69 +13560,77 @@ window.AHX=(function(){
     return {s:'none',n:L.length,L:L.length,marked:0,passed:0};
   }
   function qNum(){ var y=D.year, now=new Date(); return RQ||D.qNow||(y===now.getFullYear()?Math.floor(now.getMonth()/3)+1:(y<now.getFullYear()?4:1)); }
+  /* V123: the review by category (General, Family Outreach Teams, Peer Ministries, Departments, Programmes),
+     on the working year's quarter by date; every team in the category is listed with its counted goals as bars
+     and the goals that can't be counted marked Met / Partly / Not yet */
+  var RCATS=['General','Family Outreach Teams','Peer Ministries','Departments','Programmes'];
+  function catOf(a){ if(/^general$/i.test(a.name))return 'General'; if(isProg(a))return 'Programmes'; var g=a.grp||'Departments'; return RCATS.indexOf(g)===-1?'Departments':g; }
   function review(){
-    var y=D.year, now=new Date(), qn=qNum();
+    var y=D.year, now=new Date(), qn=qNum(), qCur=(y===D.workYear?(D.qNow||0):(y<D.workYear?0:-1));
     var ALL=revAreas(), A=D.boss?ALL:ALL.filter(function(a){ return a.rev; });
     var qd=(D.qrev||[]).filter(function(x){ return x.q===qn; })[0];
-    if(A.length&&(RA!=='__rep'||!D.boss)){ if(!A.some(function(a){ return a.name===RA; })){ var mine0=A.filter(function(a){ return a.mine; })[0]; RA=D.boss?'__rep':(mine0||A[0]).name; } }
-    var a00=areaOf(RA); head((RA==='__rep'?'Quarter '+qn+' reviews':(a00&&isOwn(a00)?'My Quarter '+qn+' review':'Quarter '+qn+' review · '+(a00?a00.overall||a00.name:''))), QM[qn]+' '+y+(qd?' · meeting '+qd.fromText:''));
-    var h=yearSeg()+'<div class="x8seg x8q">'+[1,2,3,4].map(function(n){ return '<button type="button" class="'+(n===qn?'on':'')+'" onclick="AHX108.rq('+n+')"><b>Quarter '+n+'</b><small>'+QM[n]+'</small></button>'; }).join('')+'</div>';
+    if(RA==='__mine'){ var m0=A.filter(function(a){ return a.mine&&!isProg(a); })[0]; RA=m0?m0.name:''; RCAT=m0?catOf(m0):''; }
+    var CATS=RCATS.filter(function(c){ return A.some(function(a){ return catOf(a)===c; }); });
+    if(RA&&RA!=='__rep'&&areaOf(RA)&&!RCAT)RCAT=catOf(areaOf(RA));
+    if(RCAT!=='__rep'&&CATS.indexOf(RCAT)===-1){
+      if(D.boss){ var best='', most=-1; CATS.forEach(function(c){ var n=0; A.forEach(function(a){ if(catOf(a)===c&&!isOwn(a)){ var st=rvState(a,'Q'+qn); if(st.s==='sent')n+=st.n; } }); if(n>most){ most=n; best=c; } }); RCAT=most>0?best:(CATS.indexOf('General')!==-1?'General':CATS[0]||''); }
+      else { var mi=A.filter(function(a){ return a.mine; })[0]; RCAT=mi?catOf(mi):(CATS[0]||''); }
+    }
+    head('Quarter '+qn+' review', QM[qn]+' '+y+(qd?' · meeting '+qd.fromText:''));
+    var h=yearSeg()+'<div class="x8seg x8q">'+[1,2,3,4].map(function(n){ return '<button type="button" class="'+(n===qn?'on':'')+'" onclick="AHX108.rq('+n+')"><b>Quarter '+n+(n===qCur?' · now':'')+'</b><small>'+QM[n]+'</small></button>'; }).join('')+'</div>';
     if(!A.length)return h+'<div class="x6card"><div class="x6sub">'+(ALL.length?'You don’t head an area with goals for '+y+', so there is no review for you to write. You can still see every area’s goals in the whole plan.':'Nothing planned for '+y+' yet.')+'</div></div>';
-    if(RA!=='__rep'||!D.boss){ if(!A.some(function(a){ return a.name===RA; })){ var mine0=A.filter(function(a){ return a.mine; })[0]; RA=D.boss?'__rep':(mine0||A[0]).name; } }
-    h+='<label class="x8k" for="x8ra">WHICH REVIEW</label><div class="x8pick"><select id="x8ra" onchange="AHX108.ra(this.value)">'+
-      (D.boss?'<option value="__rep"'+(RA==='__rep'?' selected':'')+'>📋 The report: every area</option>':'')+
-      A.map(function(a){ var st=rvState(a,isProg(a)?'M'+(now.getMonth()+1):'Q'+qn); return '<option value="'+e(a.name)+'"'+(a.name===RA?' selected':'')+'>'+(st.s==='done'||st.s==='sent'?'✓ ':'')+e(ico(a.name)+' '+areaLabel(a))+(a.mine?' · yours':'')+'</option>'; }).join('')+
-      '</select><span class="ch">▾</span></div>';
-    if(RA==='__rep')return h+revReport(A,qn,qd);
-    var a=areaOf(RA); if(!a)return h;
-    var prog=isProg(a), when=prog?('M'+(now.getMonth()+1)):('Q'+qn), rv=rvOf(a,when), marks=(rv&&rv.marks)||{}, x=rvX(rv), own=isOwn(a), canW=!!a.rev&&(!D.boss||own);
-    var passer=D.boss&&!own, st=rvState(a,when);
-    var mn=/^general$/i.test(a.name)?'The whole ministry’s goals, for everyone together':(a.overall?'The overall goals for all the '+a.overall:(mean(a.name)||''));
-    var stTxt={none:'Not started',part:'Started, not sent yet',sent:'Sent'+(x.sent?' on '+x.sent:'')+(x.sentBy?' by '+x.sentBy:'')+(passer?' · '+st.n+' to pass':''),done:'✓ Passed'+(x.sent?' · sent '+x.sent:''),back:st.n+' sent back'};
-    h+='<div class="x6card x8ra"><span class="i">'+ico(a.name)+'</span><span class="t"><b>'+e(a.overall||a.name)+(a.mine?' <span class="x8yours">Yours</span>':'')+'</b>'+(mn?'<small>'+e(mn)+'</small>':'')+'<small class="'+(st.s==='done'||st.s==='sent'?'ok':'')+'">'+e(own&&D.boss?'Your own review: your mark is final, nothing to pass':stTxt[st.s])+'</small></span></div>';
-    if(qd&&!prog){ var dd=Math.round((new Date(qd.from+'T12:00:00')-new Date(now.getFullYear(),now.getMonth(),now.getDate(),12))/86400000);
+    h+='<div class="x8cats" role="group" aria-label="Which part of the ministry">'+(D.boss?'<button type="button" class="'+(RCAT==='__rep'?'on':'')+'" onclick="AHX108.rcat(\'__rep\')"><b>📋 Summary</b><small>Every area</small></button>':'')+
+      CATS.map(function(c){ var L=A.filter(function(a){ return catOf(a)===c; }), dn=L.filter(function(a){ var s2=rvState(a,isProg(a)?'M'+(now.getMonth()+1):'Q'+qn).s; return s2==='sent'||s2==='done'; }).length;
+        return '<button type="button" class="'+(c===RCAT?'on':'')+'" onclick="AHX108.rcat(\''+q(c)+'\')"><b>'+ico(c)+' '+e(c)+'</b><small>'+(c==='General'?'The whole ministry':L.length+' '+(c==='Programmes'?'programme':'team')+(L.length===1?'':'s'))+(c!=='General'&&c!=='Programmes'?' · '+dn+' sent':'')+'</small></button>'; }).join('')+'</div>';
+    if(qd){ var dd=Math.round((new Date(qd.from+'T12:00:00')-new Date(now.getFullYear(),now.getMonth(),now.getDate(),12))/86400000);
       h+='<div class="x6card x8meet"><b>'+(dd>0?'Review meeting on '+e(qd.fromText):(dd===0?'Review meeting today':'Review meeting was on '+e(qd.fromText)))+'</b><small>'+
-        (passer?'Pass each item or send it back before we meet. Your mark is final.':(own&&D.boss?'Mark what can’t be counted. We talk it over at the meeting.':(dd>=0?'Mark your goals and send them before the meeting, so the President can pass them.':'You can still finish it until '+e(qd.toText)+'.')))+'</small></div>'; }
+        (D.boss?'Heads mark what can’t be counted and send it. Pass each item or send it back before we meet. Your mark is final.':(dd>=0?'The figures are counted for you. Mark what can’t be counted and send it before the meeting, so the President can pass it.':'You can still finish it until '+e(qd.toText)+'.'))+'</small></div>'; }
+    if(RCAT==='__rep')return h+revReport(A,qn,qd);
+    var IN=A.filter(function(a){ return catOf(a)===RCAT; });
+    IN.sort(function(a,b){ return (b.mine?1:0)-(a.mine?1:0)||((a.overall?0:1)-(b.overall?0:1)); });
+    IN.forEach(function(a){ h+=revBlock(a,qn); });
+    h+='<div class="x6sub" style="margin:10px 4px 20px">'+(D.boss?'Heads see only the teams they lead. You see every team, then pass or send back. The figures come from the reports and meet-ups.':'Your figures are counted for you from the reports and meet-ups. The President sees what you send.')+'</div>';
+    return h;
+  }
+  /* one team (or area) in the review */
+  function revBlock(a,qn){
+    var now=new Date(), prog=isProg(a), when=prog?('M'+(now.getMonth()+1)):('Q'+qn), rv=rvOf(a,when), marks=(rv&&rv.marks)||{}, x=rvX(rv), own=isOwn(a), canW=!!a.rev&&(!D.boss||own);
+    var passer=D.boss&&!own, st=rvState(a,when), an=q(a.name), set='AHX108.setra(\''+an+'\');';
+    var stTxt={none:'Not started',part:'Started, not sent yet',sent:'Sent'+(x.sent?' '+x.sent:'')+(x.sentBy?' by '+x.sentBy:'')+(passer?' · '+st.n+' to pass':''),done:'✓ Passed'+(x.sent?' · sent '+x.sent:''),back:st.n+' sent back'};
+    var pl=own&&D.boss?(st.s==='none'?['Yours to write','g']:['Yours · final','m']):({none:['Not sent','n'],part:['Started','g'],sent:[passer?st.n+' to pass':'Sent','a'],done:['Passed','m'],back:[st.n+' sent back','a']})[st.s];
+    var h='<div class="x6card x8rb"><div class="x8rbh"><span class="i">'+ico(a.name)+'</span><span class="t"><b>'+e(a.overall||a.name)+(a.mine?' <span class="x8yours">Yours</span>':'')+'</b><small>'+e(own&&D.boss?'Your own review: your mark is final':stTxt[st.s])+'</small></span><span class="x8pl '+pl[1]+'">'+e(pl[0])+'</span></div>';
     if(prog){
       var T2=a.tasks, late=T2.filter(function(t){ return t.overdue; });
-      h+='<div class="x6card"><div class="x8nums"><div><small>FINISHED</small><b>'+T2.filter(function(t){ return t.done; }).length+'</b></div><div><small>LATE</small><b style="color:'+(late.length?'var(--x6rose)':'inherit')+'">'+late.length+'</b></div><div><small>TASKS</small><b>'+T2.length+'</b></div></div>'+
-        (D.own&&D.own.daysAway>=0?'<div class="x6sub">'+Math.ceil(D.own.daysAway/7)+' weeks to '+e(D.own.name)+' ('+e(D.own.dateText)+'). This one is checked month by month.</div>':'')+'</div>';
-      if(late.length)h+='<div class="x6grp">Late</div><div class="x6card" style="padding:2px 14px">'+late.map(function(t){ return itemRow(t); }).join('')+'</div>';
+      h+='<div class="x8nums"><div><small>FINISHED</small><b>'+T2.filter(function(t){ return t.done; }).length+'</b></div><div><small>LATE</small><b style="color:'+(late.length?'var(--x6rose)':'inherit')+'">'+late.length+'</b></div><div><small>TASKS</small><b>'+T2.length+'</b></div></div>'+
+        (T2.length?'<div class="x8cr" style="border-top:0"><span class="t"><small>'+T2.filter(function(t){ return t.done; }).length+' of '+T2.length+' tasks finished</small>'+pBar(progOf(a)||0)+'</span><span class="x8pct '+pCls(progOf(a)||0)+'">'+(progOf(a)||0)+'%</span></div>':'')+
+        (D.own&&D.own.daysAway>=0?'<div class="x6sub">'+Math.ceil(D.own.daysAway/7)+' weeks to '+e(D.own.name)+' ('+e(D.own.dateText)+'). This one is checked month by month.</div>':'');
+      if(late.length)h+='<div class="x6sub" style="margin-top:6px">Late:</div>'+late.slice(0,6).map(function(t){ return itemRow(t,true); }).join('');
+      return h+'</div>';
     }
-    var L=prog?[]:toMark(a), C=prog?[]:counted(a);
-    if(L.length||!prog){
-      var mk0=L.filter(function(g){ return marks[g.id]; }).length;
-      h+='<div class="x6card x8one"><div class="x6h"><b>'+(L.length?L.length+' goal'+(L.length===1?'':'s')+' to mark':'Nothing to mark')+'</b><span class="x6cnt'+(mk0<L.length?' w':'')+'">'+mk0+' of '+L.length+'</span></div>';
-      if(C.length){ var okC=C.filter(function(g){ return g.judge&&(g.judge.state==='met'||g.judge.state==='track'); }).length;
-        h+='<div class="x6sub" style="margin:0 0 4px">'+C.length+' other goal'+(C.length===1?' is':'s are')+' counted for you from the reports: '+okC+' met or on track.</div>'; }
-      L.forEach(function(g){ var hm=marks[g.id]||'', nt=x.notes[g.id]||'', bk=x.back[g.id], ps=x.passed[g.id];
-        h+='<div class="x8mk"><b>'+e(g.title)+'</b>';
-        if(canW||own||(passer&&!hm&&!x.sent)){
-          h+=(passer?'<div class="x8src">Not marked by the head yet. You can mark it yourself.</div>':'')+'<div class="x8say">'+['Met','Partly','Not yet'].map(function(v){ return '<button type="button" class="'+(String(hm).toLowerCase()===v.toLowerCase()?'on':'')+'" onclick="AHX108.rmk(\''+g.id+'\',\''+v+'\')">'+v+'</button>'; }).join('')+'</div>'+
-             '<textarea class="x8in x8nt" rows="2" placeholder="A short note: what happened" oninput="AHX108.rnt(\''+g.id+'\',this.value)" onchange="AHX108.rns(\''+g.id+'\',this.value)">'+e(nt)+'</textarea>';
-        } else {
-          h+='<div class="x8src">'+(hm?'Marked '+e(hm):'Not marked yet')+(nt?' · “'+e(nt)+'”':'')+'</div>';
-        }
-        if(bk)h+='<div class="x8src x8bk">Sent back'+(bk&&bk!=='Sent back'?': '+e(bk):'')+(canW&&!passer?' · change your mark or note, then send again':'')+'</div>';
-        else if(ps&&!own)h+='<div class="x8src ok">✓ Passed by the President</div>';
-        if(passer&&hm){
-          h+='<div class="x8pb"><button type="button" class="'+(ps?'on':'')+'" onclick="AHX108.rpass(\''+g.id+'\',\''+(ps?'':'pass')+'\')">'+(ps?'✓ Passed':'Pass')+'</button><button type="button" class="'+(bk?'on b':'')+'" onclick="AHX108.rpass(\''+g.id+'\',\''+(bk?'':'back')+'\')">'+(bk?'Sent back':'Send back')+'</button></div>';
-        }
-        h+='</div>'; });
-      var txt=rv&&rv.text&&rv.text!=='-'?rv.text:'';
-      h+='<div class="x8mk"><b>What went well, and what we’ll do better</b>'+((canW||own)?'<textarea class="x8in" rows="3" id="x8better" placeholder="A few lines: what went well, what didn’t, and one thing to do better next quarter" onchange="AHX108.better(\''+when+'\',null)">'+e(txt)+'</textarea>':'<div class="x8src">'+e(txt||'Nothing written yet.')+'</div>')+'</div>';
-      if(passer)h+='<label class="x8meetck"><input type="checkbox"'+(x.meet?' checked':'')+' onchange="AHX108.rmeet(this.checked)"><span><b>Talk about it at the meeting</b><small>Adds this review to the meeting list</small></span></label>';
-      h+='</div>';
-      if((canW||own)&&!(own&&D.boss)&&!prog){
-        var left=L.length-mk0;
-        h+='<button type="button" class="x6btn x8send" onclick="AHX108.rsend()">'+(x.sent?(st.s==='back'?'Send it again':'Send my review again'):'Send my review')+'</button>'+
-          '<div class="x6sub" style="text-align:center;margin:6px 4px 0">'+(x.sent?'Sent on '+e(x.sent)+'. ':'')+(left?left+' still to mark. ':'')+'The President passes each goal or sends it back. Their mark is final. We talk it over at the meeting.</div>';
-      }
+    var L=toMark(a), C=counted(a);
+    C.forEach(function(g){ var j=g.judge||{}, p=Math.max(0,Math.min(100,Number(j.pct)||0));
+      h+='<div class="x8cr"><span class="t"><b>'+e(g.title)+'</b><small>Counted: '+money(g,j.now)+' of '+money(g,j.target)+(j.left>0?' · '+money(g,j.left)+' left':'')+(j.info?' · '+e(j.info):'')+'</small>'+pBar(p)+'</span><span class="x8pct '+pCls(p)+'">'+p+'%</span></div>'; });
+    if(!L.length&&C.length)h+='<div class="x6sub" style="margin:6px 0 2px">Nothing to mark: every goal here is counted.</div>';
+    if(!L.length&&!C.length)h+='<div class="x6sub" style="margin:6px 0 2px">No goals for this quarter.</div>';
+    L.forEach(function(g){ var hm=marks[g.id]||'', nt=x.notes[g.id]||'', bk=x.back[g.id], ps=x.passed[g.id];
+      h+='<div class="x8mk"><b>'+e(g.title)+'</b>';
+      if(canW||own||(passer&&!hm&&!x.sent)){
+        h+=(passer?'<div class="x8src">Not marked by the head yet. You can mark it yourself.</div>':'')+'<div class="x8say">'+['Met','Partly','Not yet'].map(function(v){ return '<button type="button" class="'+(String(hm).toLowerCase()===v.toLowerCase()?'on':'')+'" onclick="'+set+'AHX108.rmk(\''+g.id+'\',\''+v+'\')">'+v+'</button>'; }).join('')+'</div>'+
+           '<textarea class="x8in x8nt" rows="2" placeholder="A short note: what happened" oninput="'+set+'AHX108.rnt(\''+g.id+'\',this.value)" onchange="'+set+'AHX108.rns(\''+g.id+'\',this.value)">'+e(nt)+'</textarea>';
+      } else h+='<div class="x8src">'+(hm?'Marked '+e(hm):'Not marked yet')+(nt?' · “'+e(nt)+'”':'')+'</div>';
+      if(bk)h+='<div class="x8src x8bk">Sent back'+(bk&&bk!=='Sent back'?': '+e(bk):'')+(canW&&!passer?' · change your mark or note, then send again':'')+'</div>';
+      else if(ps&&!own)h+='<div class="x8src ok">✓ Passed by the President</div>';
+      if(passer&&hm)h+='<div class="x8pb"><button type="button" class="'+(ps?'on':'')+'" onclick="'+set+'AHX108.rpass(\''+g.id+'\',\''+(ps?'':'pass')+'\')">'+(ps?'✓ Passed':'Pass')+'</button><button type="button" class="'+(bk?'on b':'')+'" onclick="'+set+'AHX108.rpass(\''+g.id+'\',\''+(bk?'':'back')+'\')">'+(bk?'Sent back':'Send back')+'</button></div>';
+      h+='</div>'; });
+    var txt=rv&&rv.text&&rv.text!=='-'?rv.text:'';
+    if(canW||own||txt)h+='<div class="x8mk"><b>What went well, and what we’ll do better</b>'+((canW||own)?'<textarea class="x8in" rows="3" placeholder="A few lines: what went well, what didn’t, and one thing to do better next quarter" onchange="'+set+'AHX108.better(\''+when+'\',null,this)">'+e(txt)+'</textarea>':'<div class="x8src">'+e(txt)+'</div>')+'</div>';
+    if(passer&&(x.sent||L.some(function(g){ return marks[g.id]; })))h+='<label class="x8meetck"><input type="checkbox"'+(x.meet?' checked':'')+' onchange="'+set+'AHX108.rmeet(this.checked)"><span><b>Talk about it at the meeting</b><small>Adds this review to the meeting list</small></span></label>';
+    if((canW||own)&&!(own&&D.boss)&&L.length){
+      var left=L.length-L.filter(function(g){ return marks[g.id]; }).length;
+      h+='<button type="button" class="x6btn x8send" onclick="'+set+'AHX108.rsend()">'+(x.sent?(st.s==='back'?'Send it again':'Send '+e(a.overall||a.name)+' again'):'Send the '+e(a.overall||a.name)+' review')+'</button>'+
+        '<div class="x6sub" style="text-align:center;margin:6px 4px 0">'+(x.sent?'Sent on '+e(x.sent)+'. ':'')+(left?left+' still to mark. ':'')+'The President passes each goal or sends it back.</div>';
     }
-    var marksQ=[1,2,3,4].map(function(n){ var s2=rvState(a,'Q'+n).s; return '<span class="'+(s2==='done'?'on':'')+'">Q'+n+' '+(n===qn?'now':(s2==='done'?'✓ passed':(s2==='sent'?'sent':(s2==='back'?'sent back':'–'))))+'</span>'; }).join('');
-    if(!prog)h+='<div class="x8qm">'+marksQ+'</div>';
-    h+='<div class="x6sub" style="margin:10px 4px 20px">'+(D.boss?'Each head reviews their own area in their app. Their marks and notes show here and in the report.':'Your figures are counted for you. The President sees what you send.')+'</div>';
-    return h;
+    return h+'</div>';
   }
   function revReport(A,qn,qd){
     var when='Q'+qn, L=A.filter(function(a){ return !isProg(a); });
@@ -13626,7 +13642,7 @@ window.AHX=(function(){
     var rows=L.map(function(a){ var rv=rvOf(a,when), st=rvState(a,when), x=rvX(rv), txt=rv&&rv.text&&rv.text!=='-'?rv.text:'', own=isOwn(a);
       var lab=own?(st.s==='none'?'Yours to write':'Yours · final'):({none:'Not sent yet',part:'Started',sent:st.n+' to pass',done:'Passed',back:st.n+' sent back'})[st.s];
       var cls=st.s==='done'||(own&&st.s!=='none')?'m':(st.s==='sent'||st.s==='back'?'g':'n');
-      return '<button type="button" class="x6card x8rr" onclick="AHX108.ra(\''+q(a.name)+'\')"><span class="i">'+ico(a.name)+'</span><span class="t"><b>'+e(areaLabel(a))+(a.mine?' <span class="x8yours">Yours</span>':'')+'</b>'+
+      return '<button type="button" class="x6card x8rr" onclick="AHX108.setra(\''+q(a.name)+'\');AHX108.rcat(\''+q(catOf(a))+'\')"><span class="i">'+ico(a.name)+'</span><span class="t"><b>'+e(areaLabel(a))+(a.mine?' <span class="x8yours">Yours</span>':'')+'</b>'+
         '<small>'+(own?'Your own review, nothing to pass':(x.sent?'Sent '+e(x.sent)+(x.sentBy?' by '+e(x.sentBy):''):(st.marked?st.marked+' of '+st.L+' marked, not sent':'Not started · '+st.L+' to mark')))+(x.meet?' · on the meeting list':'')+'</small>'+
         (txt?'<small class="q">“'+e(txt.length>140?txt.slice(0,140)+'…':txt)+'”</small>':'')+'</span><span class="x8pl '+cls+'">'+e(lab)+'</span></button>'; });
     var SHOW=4; h+=rows.slice(0,SHOW).join('');
@@ -13670,7 +13686,7 @@ window.AHX=(function(){
   function autoTitle(g){ var n=(g.target===''||g.target===null||g.target===undefined)?'…':num(g.target), of=g.of||'', ar=g.area||AREA;
     switch(g.measure){
       case 'att': return 'An average of '+n+' people at '+(of||'Ahavah');
-      case 'meet': return 'Hold '+n+' '+(of||ar)+' meetings';
+      case 'meet': var mk=of.match(/^meet-?ups?\s*:\s*(.+)$/i); if(mk)return 'Hold '+n+' '+ar+' '+kp(mk[1]).toLowerCase(); return 'Hold '+n+' '+(of||ar)+' meetings';
       case 'brought': return 'Bring '+n+' new people';
       case 'reached': return 'Reach '+n+' people';
       case 'members': return 'Grow '+(of||ar)+' to '+n+' members';
@@ -13725,14 +13741,21 @@ window.AHX=(function(){
     });
     return h;
   }
-  function areaRow(a,ind,g){ var S=areaSt(a), m=mean(a.name);
-    return '<button type="button" class="'+(ind?'in':'top')+'" onclick="AHX108.area(\''+q(a.name)+'\')"><span class="i">'+ico(a.name)+'</span><span class="t">'+e(a.overall?(a.overall+(a.name.toLowerCase()!==a.overall.toLowerCase()?'':'')):a.name)+(m?'<small>'+e(m)+'</small>':'')+'</span><span class="x8pl '+S.c+'">'+e(S.t)+'</span></button>'; }
+  function areaRow(a,ind,g){ var S=areaSt(a), m=mean(a.name), P=progOf(a), pc=P!==null&&(S.t==='Final'||isProg(a));
+    return '<button type="button" class="'+(ind?'in':'top')+'" onclick="AHX108.area(\''+q(a.name)+'\')"><span class="i">'+ico(a.name)+'</span><span class="t">'+e(a.overall?(a.overall+(a.name.toLowerCase()!==a.overall.toLowerCase()?'':'')):a.name)+(m?'<small>'+e(m)+'</small>':'')+(P!==null?pBar(P):'')+'</span><span class="x8pl '+(pc?pCls(P):S.c)+'">'+e(pc?P+'%':S.t)+'</span></button>'; }
+  /* V123: how far an area is, from its goals (the working year only): 0..100, or null */
+  function progOf(a){ if(a&&D&&isProg(a)&&!a.routine&&!a.team){ var TT=a.tasks||[]; return TT.length?Math.round(TT.filter(function(t){ return t.done; }).length/TT.length*100):null; }
+    if(!D||D.year>D.workYear||!a||isProg(a))return null; var L=(a.goals||[]).filter(function(g){ var j=g.judge||{}; return (!j.say&&Number(j.target)>0)||(j.say&&j.state!=='wait'); }); if(!L.length)return null;
+    return Math.round(L.reduce(function(s,g){ return s+Math.min(100,Math.max(0,Number(g.judge.pct)||0)); },0)/L.length); }
+  function pCls(p){ return p>=75?'m':(p>=50?'a':'r'); }
+  function pBar(p){ return '<span class="x6bar x8pb3"><i style="width:'+Math.min(100,p)+'%;background:'+(p>=75?'var(--x6mint)':(p>=50?'var(--x6gold)':'var(--x6rose)'))+'"></i></span>'; }
   function home(){
     var y=D.year, A=(D.areas||[]).filter(function(a){ return !a.routine&&!a.team; }), h='<div class="x8seg x8pt"><button type="button" class="'+(VIEW==='tasks'?'':'on')+'" onclick="AHX108.pt(\'plan\')">🎯 Plan</button><button type="button" class="'+(VIEW==='tasks'?'on':'')+'" onclick="AHX108.pt(\'tasks\')">✅ Tasks</button></div>'+yearSeg();
     head(D.theme||(D.boss?'Our plan':'My plan'), (y>D.workYear?'Planning ':'Plan ')+y+(!D.theme&&D.boss?' · tap ✏️ to name the year':''));
     if(y>D.workYear)h+='<div class="x6sub" style="margin:0 4px 10px">🗓 Planning '+y+(D.brk&&D.brk.on?' · ready by '+e(D.brk.resumeText):'')+'. '+D.workYear+' stays as it is.</div>';
     function card(a){ var S=areaSt(a);
-      return '<button type="button" class="x6card x8ac" onclick="AHX108.area(\''+q(a.name)+'\')"><span class="i">'+ico(a.name)+'</span><span class="t"><b>'+e(a.overall?a.overall:a.name)+'</b>'+(mean(a.name)?'<small class="mn">'+e(mean(a.name))+'</small>':'')+'<small>'+e(a.serve?'Read only · '+S.sub:S.sub)+'</small>'+(S.p!==undefined&&!isProg(a)&&!a.serve?'<span class="x6bar"><i style="width:'+Math.round((S.p||0)*100)+'%"></i></span>':'')+'</span><span class="x8pl '+S.c+'">'+e(S.t)+'</span></button>'; }
+      return '<button type="button" class="x6card x8ac" onclick="AHX108.area(\''+q(a.name)+'\')"><span class="i">'+ico(a.name)+'</span><span class="t"><b>'+e(a.overall?a.overall:a.name)+'</b>'+(mean(a.name)?'<small class="mn">'+e(mean(a.name))+'</small>':'')+'<small>'+e(a.serve?'Read only · '+S.sub:S.sub)+'</small>'+(progOf(a)!==null?pBar(progOf(a)):(S.p!==undefined&&!isProg(a)&&!a.serve?'<span class="x6bar"><i style="width:'+Math.round((S.p||0)*100)+'%"></i></span>':''))+'</span><span class="x8pl '+(progOf(a)!==null&&(S.t==='Final'||isProg(a))?pCls(progOf(a)):S.c)+'">'+e(progOf(a)!==null&&(S.t==='Final'||isProg(a))?progOf(a)+'%':S.t)+'</span></button>'; }
+    h+=mineBtn(A);
     if(D.boss){
       var fin=A.filter(function(a){ return !isProg(a)&&areaSt(a).t==='Final'; }).length, real=A.filter(function(a){ return !isProg(a)&&((a.goals||[]).length||(a.sugg||[]).length); }).length;
       h+='<div class="x8tiles"><button type="button" class="x6card" onclick="AHX108.waits()"><small>Waiting for you</small><b style="color:var(--x6gold)">'+(D.waiting||0)+'</b></button><button type="button" class="x6card" onclick="AHX108.all()"><small>Areas final</small><b style="color:var(--x6mint)">'+fin+' / '+real+'</b></button></div>';
@@ -13746,10 +13769,11 @@ window.AHX=(function(){
       if(SV.length)h+='<div class="x6grp">Where you serve</div><div class="x6sub" style="margin:0 4px 8px">You are part of these. Their goals show how your presence can be felt.</div>'+SV.map(card).join('');
     }
     /* V119: small tiles in place of the long buttons */
-    var rq=D.qNow||1, canRev=D.boss||A.some(function(a){ return a.rev; });
+    var ry=D.year>D.workYear?D.workYear:y, rq=D.year>D.workYear?(D.qWork||4):(D.qNow||1), canRev=D.boss||A.some(function(a){ return a.rev; })||!!(D.year>D.workYear&&wkD()&&(wkD().areas||[]).some(function(a){ return a.rev; }));
     h+='<div class="x8tl">'+
       '<button type="button" onclick="AHX108.all()"><span class="i">🗺️</span><b>Whole plan</b><small>Every area’s goals</small></button>'+
-      (canRev?'<button type="button" onclick="AHX108.review('+rq+','+y+')"><span class="i">📋</span><b>Quarterly review</b><small>Quarter '+rq+' · '+QM[rq]+'</small></button>':'')+
+      (canRev?'<button type="button" onclick="AHX108.review('+rq+','+ry+')"><span class="i">📋</span><b>Quarterly review</b><small>Quarter '+rq+' · '+QM[rq]+' '+ry+'</small></button>':'')+
+      (meTeams().length?'<button type="button" onclick="AHX108.mu(\'\',\'plan\')"><span class="i">🤝</span><b>Log a meet-up</b><small>Rehearsal, team meeting, outreach</small></button>':'')+
       (D.boss?'<button type="button" onclick="AHX108.print(this)"><span class="i">🖨</span><b>Print</b><small>The final plan · PDF</small></button>':'')+
       '<button type="button" onclick="AHX108.tasks()"><span class="i">✅</span><b>Tasks</b><small>What to do each week</small></button></div>';
     h+='<div class="x6sub" style="margin:10px 4px 20px">Everything here is on the Year Plan tab of the Sheet.</div>';
@@ -13852,7 +13876,7 @@ window.AHX=(function(){
     return h;
   }
   /* V122: the review for Home: what's yours to send, what's waiting for your pass, and the meeting day */
-  function rvSum(){
+  function rvSum0(){
     try{
       if(!D||!D.qrev)return null; var qn=D.qNow||Math.floor(new Date().getMonth()/3)+1, qd=D.qrev.filter(function(x){ return x.q===qn; })[0]; if(!qd)return null;
       var today=new Date(), t0=new Date(today.getFullYear(),today.getMonth(),today.getDate(),12), from=new Date(qd.from+'T12:00:00'), to=new Date(qd.to+'T12:00:00');
@@ -13864,22 +13888,142 @@ window.AHX=(function(){
       return { q:qn, meetText:qd.fromText, days:days, show:show, mine:mine.length, left:left, toPass:toPass, sent:sent, areas:A.length, boss:!!D.boss };
     }catch(x){ return null; }
   }
+  /* ===== V123 (20 Dec 2026): Plan my areas, meet-ups, and the review's working year ===== */
+  /* the working year's plan, kept beside the plan being made (Dec: the 2026 review while 2027 is planned) */
+  function wkD(){
+    if(!D||!(D.year>D.workYear))return null;
+    if(!DW||DW.year!==D.workYear){ var c=lsG(KEY(D.workYear)); if(c&&c.d&&c.d.year===D.workYear)DW=c.d; }
+    if(!DWBUSY&&(!DW||Date.now()-DWAT>300000)&&pin()){ DWBUSY=true; var wy=D.workYear;
+      google.script.run.withSuccessHandler(function(r){ DWBUSY=false; if(r&&!r.error&&r.year===wy){ DW=r; DWAT=Date.now(); lsS(KEY(wy),{d:r}); repaint(); } })
+        .withFailureHandler(function(){ DWBUSY=false; DWAT=Date.now(); }).getPlanV108(pin(),wy); }
+    return DW;
+  }
+  function rvSum(){ if(D&&D.year>D.workYear){ var dw=wkD(); if(!dw)return null; var keep=D; D=dw; try{ return rvSum0(); }finally{ D=keep; } } return rvSum0(); }
+  /* the areas my titles give me to plan */
+  function myAreas(A){ A=A||(D&&D.areas||[]).filter(function(a){ return !a.routine&&!a.team; }); return A.filter(function(a){ return !isProg(a)&&!a.ro&&(D.boss?(a.mine||/^general$/i.test(a.name)):a.can); }); }
+  function mineBtn(A){ var M=myAreas(A); if(!M.length)return '';
+    var nm=M.map(function(a){ return a.overall||a.name; }); return '<button type="button" class="x8mine" onclick="AHX108.mineAreas()"><b>✏️ Plan my areas</b><small>'+e(nm.slice(0,3).join(', ')+(nm.length>3?' and '+(nm.length-3)+' more':''))+'</small></button>'; }
+  function roleLine(a){ if(/^general$/i.test(a.name))return 'The whole ministry · '+(D.pres?'you are the President':'you lead the ministry'); if(a.overall)return 'All the '+a.overall+' together · you head it'; return (a.grp&&a.grp!=='Departments'?a.grp.replace(/s$/,'').replace(/ie$/,'y'):'Department')+' · your title plans it'; }
+  function mineView(){
+    var y=D.year, M=myAreas();
+    head('Plan my areas', (y>D.workYear?'Planning ':'Plan ')+y+' · the areas your titles give you');
+    var h=yearSeg();
+    if(!M.length)return h+'<div class="x6card"><div class="x6sub">No area to plan with your titles yet. Ask the President to give your title a plan area on the Titles tab.</div></div>';
+    h+='<div class="x6card x8rows">'+M.map(function(a){ var S=areaSt(a);
+      return '<button type="button" class="top" onclick="AHX108.marea(\''+q(a.name)+'\')"><span class="i">'+ico(a.name)+'</span><span class="t">'+e(a.overall||a.name)+'<small>'+e(roleLine(a))+'</small></span><span class="x8pl '+S.c+'">'+e(S.t)+'</span></button>'; }).join('')+'</div>';
+    h+='<div class="x6sub" style="margin:8px 4px">Tap an area to keep, change or drop its goals, or add new ones.'+(D.boss?'':' Anything you change goes to the President again.')+' The whole plan stays open to everyone to read, and Tasks shows what is given to you.</div>';
+    h+='<div class="x8tl"><button type="button" onclick="AHX108.all()"><span class="i">🗺️</span><b>Whole plan</b><small>Every area’s goals</small></button><button type="button" onclick="AHX108.tasks()"><span class="i">✅</span><b>Tasks</b><small>What is given to you</small></button></div>';
+    return h;
+  }
+  function kp(k){ return ({Meeting:'Meetings',Rehearsal:'Rehearsals',Outreach:'Outreach events',Fellowship:'Fellowships',Other:'Other meet-ups'})[k]||(k+'s'); }
+  function isTeamArea(a){ if(!a||a.overall||isProg(a)||/^general$/i.test(a.name))return false; var g=a.grp||''; return g==='Family Outreach Teams'||g==='Peer Ministries'||g==='Departments'; }
+  function meTeams(){ return (D&&D.muTeams)||[]; }
+  function canLog(name){ var k=String(name||'').toLowerCase(); return meTeams().some(function(t){ return String(t).toLowerCase()===k; }); }
+  function muBlock(a){
+    if(!isTeamArea(a))return ''; var M=a.mu, can=canLog(a.name); if(!M&&!can)return '';
+    var h='<div class="x6grp">Meet-ups · '+D.year+'</div><div class="x6card">';
+    if(M&&M.n){ h+='<div class="x8chips" style="margin:0 0 6px">'+Object.keys(M.by).map(function(k){ return '<span class="x8tag">'+e(kp(k))+' · '+M.by[k]+'</span>'; }).join('')+'</div>';
+      h+=M.last.map(function(m){ return '<div class="x8cr"><span class="t"><b>'+e(m.kind)+' · '+e(m.when)+'</b><small>'+m.n+' came'+(m.note?' · '+e(m.note):'')+(m.by?' · by '+e(m.by):'')+'</small></span></div>'; }).join('');
+      if(M.n>M.last.length)h+='<div class="x6sub" style="margin-top:4px">'+(M.n-M.last.length)+' more on the Meet-ups tab.</div>'; }
+    else h+='<div class="x6sub">No meet-ups logged for '+e(a.name)+' in '+D.year+' yet. Rehearsals, team meetings and outreach go here, not in the main report.</div>';
+    if(can)h+='<button type="button" class="x8dash" style="margin:10px 0 0" onclick="AHX108.mu(\''+q(a.name)+'\',\'area\')">+ Log a meet-up for '+e(a.name)+'</button>';
+    return h+'</div>';
+  }
+  /* the meet-up form */
+  var MU={data:null,busy:false,team:'',kind:'Meeting',date:'',came:{},others:'',note:'',err:'',q:''};
+  function muTeam(){ var T=(MU.data&&MU.data.teams)||[]; return T.filter(function(t){ return t.name===MU.team; })[0]||null; }
+  function muCount(){ var n=Object.keys(MU.came).filter(function(k){ return MU.came[k]; }).length+(Number(MU.others)||0); return n+(n===1?' person':' people'); }
+  function muStart(team){
+    MU.err=''; if(team)MU.team=team; if(!MU.date)MU.date=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
+    draw(); var b=document.getElementById('x8B'); if(b)b.scrollTop=0;
+    if(MU.busy)return; MU.busy=true;
+    google.script.run.withSuccessHandler(function(r){ MU.busy=false; if(!r||r.error){ MU.err=(r&&r.error)||'The form could not be opened.'; draw(); return; }
+        MU.data=r; if(!MU.team||!muTeam())MU.team=(r.teams[0]||{}).name||''; if(r.today)MU.today=r.today; draw(); })
+      .withFailureHandler(function(){ MU.busy=false; MU.err='The form could not be opened. Check your connection and try again.'; draw(); }).getMeetupFormV123(pin());
+  }
+  function muSave(btn){
+    var T=muTeam(); if(!T){ alert('Pick the team first.'); return; }
+    var came=Object.keys(MU.came).filter(function(k){ return MU.came[k]; }), others=Number(MU.others)||0;
+    if(!came.length&&!others){ alert('Tick who came, or type how many came.'); return; }
+    if(btn){ btn.disabled=true; btn.textContent='Saving…'; }
+    google.script.run.withSuccessHandler(function(x){ if(!x||x.error){ if(btn){ btn.disabled=false; btn.textContent='Save the meet-up'; } alert((x&&x.error)||'That was not saved.'); return; }
+        toast('Saved: '+x.kind+' for '+x.team+' · '+x.n+' came'); MU.came={}; MU.others=''; MU.note=''; MU.data=null; muStart(MU.team); load(true); })
+      .withFailureHandler(function(){ if(btn){ btn.disabled=false; btn.textContent='Save the meet-up'; } alert('That was not saved. Check your connection and try again.'); })
+      .saveMeetupV123(pin(),{team:T.name,kind:MU.kind,date:MU.date,came:came,others:others,note:MU.note});
+  }
+  function muFind(){
+    var qq=String(MU.q||'').trim().toLowerCase(); if(qq.length<2)return '';
+    var T=muTeam(), inT=(T&&T.people)||[], ALLN=(MU.data&&MU.data.all)||[];
+    var hit=ALLN.filter(function(nm){ return inT.indexOf(nm)===-1&&!MU.came[nm]&&nm.toLowerCase().split(/\s+/).concat([nm.toLowerCase()]).some(function(w){ return w.indexOf(qq)===0; }); }).slice(0,8);
+    var h=hit.map(function(nm){ return '<button type="button" onclick="AHX108.muadd(\''+q(nm)+'\')">+ '+e(nm)+'</button>'; }).join('');
+    var exact=ALLN.concat(inT).some(function(nm){ return nm.toLowerCase()===qq; });
+    if(!exact&&qq.length>=3)h+='<button type="button" onclick="AHX108.muadd(\''+q(String(MU.q).trim().replace(/\s+/g,' '))+'\',1)">+ Add “'+e(String(MU.q).trim())+'” (not on the People tab)</button>';
+    return h||'<span class="x6sub">Nobody by that name on the People tab.</span>';
+  }
+  function muView(){
+    head('Log a meet-up','A small meet-up of your team, not the main report');
+    if(MU.err)return '<div class="x6card"><div class="x6sub">'+e(MU.err)+'</div></div>';
+    if(!MU.data)return '<div class="x6sub" style="padding:20px">Getting your teams…</div>';
+    var TT=MU.data.teams||[]; if(!TT.length)return '<div class="x6card"><div class="x6sub">You don’t lead or serve in a family outreach team, peer ministry or department on the People tab, so there is no team to log for. Ask the President to add you to your team.</div></div>';
+    var T=muTeam()||TT[0], P=T.people||[], n0=Object.keys(MU.came).filter(function(k){ return MU.came[k]; }).length, ROLE={lead:'you lead it',serve:'you serve in it',all:'President'};
+    var h='<div class="x6card x8muf">';
+    h+='<div class="x8k">WHICH TEAM</div><div class="x8chips">'+TT.map(function(t){ return '<button type="button" class="'+(t.name===T.name?'on':'')+'" onclick="AHX108.mut(\''+q(t.name)+'\')">'+e(t.name)+'</button>'; }).join('')+'</div>';
+    h+='<div class="x6sub" style="margin:0 2px 6px">'+e(T.grp.replace(/s$/,'').replace(/ie$/,'y'))+' · '+e(ROLE[T.role]||'')+(TT.length>1?'. Only the teams you lead or serve in show here.':'')+'</div>';
+    h+='<div class="x8k">WHAT WAS IT</div><div class="x8chips">'+(MU.data.kinds||[]).map(function(k){ return '<button type="button" class="'+(k===MU.kind?'on':'')+'" onclick="AHX108.muk(\''+q(k)+'\')">'+e(k)+'</button>'; }).join('')+'</div>';
+    h+='<label class="x8k" for="x8mud">WHEN</label><input class="x8in" id="x8mud" type="date" max="'+e(MU.today||'')+'" value="'+e(MU.date)+'" onchange="AHX108.muf(\'date\',this.value)">';
+    h+='<div class="x8k" style="margin-top:12px">WHO CAME · <span id="x8muc">'+e(muCount())+'</span></div>';
+    if(P.length){ h+='<div class="x8chips x8who">'+P.map(function(nm){ var on=!!MU.came[nm]; return '<button type="button" class="'+(on?'on':'')+'" aria-pressed="'+on+'" onclick="AHX108.mup(\''+q(nm)+'\')">'+(on?'✓ ':'')+e(nm)+'</button>'; }).join('')+'</div>';
+      h+='<button type="button" class="x6mini" onclick="AHX108.muall('+(n0<P.length?'true':'false')+')">'+(n0<P.length?'Tick everyone':'Clear the ticks')+'</button>'; }
+    else h+='<div class="x6sub">Nobody is listed for '+e(T.name)+' on the People tab yet. Find them below, or type how many came.</div>';
+    var EX=Object.keys(MU.came).filter(function(nm){ return MU.came[nm]&&P.indexOf(nm)===-1; });
+    if(EX.length)h+='<div class="x8k" style="margin-top:10px">ALSO CAME</div><div class="x8chips x8who">'+EX.map(function(nm){ return '<button type="button" class="on" aria-pressed="true" onclick="AHX108.mup(\''+q(nm)+'\')">✓ '+e(nm)+' ✕</button>'; }).join('')+'</div>';
+    h+='<label class="x8k" for="x8mus" style="margin-top:12px">SOMEONE NOT IN '+e(String(T.name).toUpperCase())+'?</label><input class="x8in" id="x8mus" type="search" autocomplete="off" value="'+e(MU.q)+'" placeholder="Type a name to find them" oninput="AHX108.mus(this.value)"><div id="x8mur" class="x8chips x8who">'+muFind()+'</div>';
+    h+='<label class="x8k" for="x8muo" style="margin-top:12px">OTHERS WHO CAME (HOW MANY)</label><input class="x8in" id="x8muo" type="number" inputmode="numeric" min="0" value="'+e(MU.others)+'" placeholder="0" oninput="AHX108.muf(\'others\',this.value)">';
+    h+='<label class="x8k" for="x8mun" style="margin-top:12px">A SHORT NOTE (OPTIONAL)</label><input class="x8in" id="x8mun" maxlength="300" value="'+e(MU.note)+'" placeholder="e.g. Practised the Christmas song" oninput="AHX108.muf(\'note\',this.value)">';
+    h+='</div><button type="button" class="x6btn x8send" onclick="AHX108.musave(this)">Save the meet-up</button>';
+    h+='<div class="x6sub" style="margin:8px 4px">It goes on the Meet-ups tab of the Sheet, not into the main attendance. A team goal counts what it is about: “Hold 4 meetings” counts Meetings, “Rehearse every week” counts Rehearsals.</div>';
+    var R=T.recent||[], Yc=T.year||{};
+    h+='<div class="x6grp">'+e(T.name)+' · this year</div><div class="x6card">'+(Object.keys(Yc).length?'<div class="x8chips" style="margin:0 0 6px">'+Object.keys(Yc).map(function(k){ return '<span class="x8tag">'+e(kp(k))+' · '+Yc[k]+'</span>'; }).join('')+'</div>':'')+
+      (R.length?R.map(function(m){ var mineM=D.boss||String(m.by).toLowerCase()===String(MU.data.me||'').toLowerCase();
+        return '<div class="x8cr"><span class="t"><b>'+e(m.kind)+' · '+e(m.when)+'</b><small>'+m.n+' came'+(m.note?' · '+e(m.note):'')+(m.by?' · by '+e(m.by):'')+'</small></span>'+(mineM&&m.id?'<button type="button" class="x6mini" onclick="AHX108.mudrop(\''+q(m.id)+'\')">Take off</button>':'')+'</div>'; }).join(''):'<div class="x6sub">No meet-ups logged yet.</div>')+'</div>';
+    return h;
+  }
   window.AHX108={
     homeCard:homeCard, todoCard:todoCard, load:load,
     summary:function(){ if(!pin())return null; if(!D){ load(false); return null; } var L=myGoals(), can=(D.areas||[]).some(function(a){ return a.can&&!isProg(a); });
       return { due:(D.due||[]).length, planning:D.planYear>D.workYear, planYear:D.planYear, workYear:D.workYear, goals:L.length, can:can, boss:!!D.boss, waiting:D.waiting||0,
         ok:L.filter(function(g){ return g.judge&&(g.judge.state==='met'||g.judge.state==='track'); }).length, rv:rvSum() }; },
     open:function(area){ var x=page(); VIEW='plan'; RET=''; HOME=!area; ALLV=false; if(area)AREA=area; x.classList.add('on'); try{ document.body.style.overflow='hidden'; }catch(z){} draw(); load(false); },
-    back:function(){ if(VIEW==='task'&&RET==='tasks'){ VIEW='tasks'; T=null; draw(); return; } if(VIEW!=='plan'&&VIEW!=='tasks'){ VIEW='plan'; G=null; T=null; draw(); return; } if(VIEW==='plan'&&ALLV){ ALLV=false; draw(); return; } if(VIEW==='plan'&&!HOME){ HOME=true; draw(); var b0=document.getElementById('x8B'); if(b0)b0.scrollTop=0; return; } var x=document.getElementById('x8'); if(x)x.classList.remove('on'); try{ document.body.style.overflow=''; }catch(z){} if(Y){ Y=0; var c=lsG(KEY()); D=c&&c.d||null; load(true); } repaint(); },
+    back:function(){
+      if(VIEW==='mine'){ VIEW='plan'; HOME=true; MINEV=false; draw(); return; }
+      if(VIEW==='meetup'){ VIEW='plan'; if(MUFROM==='area'&&MUAREA){ AREA=MUAREA; HOME=false; draw(); return; } if(MUFROM==='plan'){ HOME=true; draw(); return; } HOME=true; ALLV=false; AHX108.back(); return; }
+      if(VIEW==='review'&&REVSW){ REVSW=false; VIEW='plan'; HOME=true; Y=0; var cR=lsG(KEY()); D=cR&&cR.d||null; draw(); load(true); return; }
+      if(VIEW==='plan'&&!HOME&&MINEV){ VIEW='mine'; draw(); return; }
+      if(VIEW==='task'&&RET==='tasks'){ VIEW='tasks'; T=null; draw(); return; } if(VIEW!=='plan'&&VIEW!=='tasks'){ VIEW='plan'; G=null; T=null; draw(); return; } if(VIEW==='plan'&&ALLV){ ALLV=false; draw(); return; } if(VIEW==='plan'&&!HOME){ HOME=true; draw(); var b0=document.getElementById('x8B'); if(b0)b0.scrollTop=0; return; } var x=document.getElementById('x8'); if(x)x.classList.remove('on'); try{ document.body.style.overflow=''; }catch(z){} if(Y){ Y=0; var c=lsG(KEY()); D=c&&c.d||null; load(true); } repaint(); },
     year:function(v){ var c=lsG(KEY(v)); Y=v; D=c&&c.d||null; draw(); load(true); },
     area:function(n){ AREA=n; HOME=false; ALLV=false; SUB=''; draw(); var b=document.getElementById('x8B'); if(b)b.scrollTop=0; },
     sec:function(s){ OPEN[s]=OPEN[s]===false; draw(); },
-    review:function(qn,yr){ AHX108.open(); VIEW='review'; if(qn)RQ=qn; if(yr&&(!D||yr!==D.year)){ AHX108.year(yr); return; } draw(); },
+    review:function(qn,yr){ AHX108.open(); VIEW='review'; if(qn)RQ=qn; RCAT=''; if(!yr&&D&&D.year>D.workYear&&!Y)yr=D.workYear; if(yr&&(!D||yr!==D.year)){ if(D&&yr<D.year)REVSW=true; AHX108.year(yr); return; } draw(); },
+    rcat:function(c){ RCAT=c; draw(); var b=document.getElementById('x8B'); if(b)b.scrollTop=0; },
+    setra:function(n){ RA=n; },
+    mineAreas:function(){ VIEW='mine'; MINEV=true; draw(); var b=document.getElementById('x8B'); if(b)b.scrollTop=0; },
+    marea:function(n){ MINEV=true; VIEW='plan'; AHX108.area(n); },
+    mu:function(team,from){ if(from!=='area'&&from!=='plan'){ AHX108.open(); } MUFROM=from||'home'; MUAREA=from==='area'?AREA:''; VIEW='meetup'; muStart(team); },
+    muTeams:function(){ return meTeams(); },
+    mut:function(t){ MU.team=t; MU.came={}; draw(); },
+    muk:function(k){ MU.kind=k; draw(); },
+    mup:function(n){ MU.came[n]=!MU.came[n]; draw(); },
+    mus:function(v){ MU.q=v; var r=document.getElementById('x8mur'); if(r)r.innerHTML=muFind(); },
+    muadd:function(n,isNew){ n=String(n||'').trim(); if(!n)return; if(isNew)n=n.replace(/\b\w/g,function(c){ return c.toUpperCase(); }); MU.came[n]=true; MU.q=''; draw(); var i=document.getElementById('x8mus'); if(i)try{ i.focus(); }catch(z){} },
+    muall:function(on){ var T=muTeam(); (T&&T.people||[]).forEach(function(n){ MU.came[n]=!!on; }); draw(); },
+    muf:function(k,v){ MU[k]=v; if(k==='others'){ var c=document.getElementById('x8muc'); if(c)c.textContent=muCount(); } },
+    musave:function(btn){ muSave(btn); },
+    mudrop:function(id){ if(!confirm('Take this meet-up off? It is taken off the Meet-ups tab too.'))return; google.script.run.withSuccessHandler(function(x){ if(!x||x.error){ alert((x&&x.error)||'That was not done.'); return; } toast('Taken off'); MU.data=null; muStart(MU.team); load(true); }).withFailureHandler(function(){ alert('That was not done. Check your connection and try again.'); }).dropMeetupV123(pin(),id); },
     rq:function(n){ RQ=n; draw(); var b=document.getElementById('x8B'); if(b)b.scrollTop=0; },
-    ra:function(v){ RA=v; draw(); var b=document.getElementById('x8B'); if(b)b.scrollTop=0; },
-    better:function(when,btn){ var t=document.getElementById('x8better'); if(!t||!RA||RA==='__rep')return; if(btn){ btn.disabled=true; btn.textContent='Saving…'; } var a0=areaOf(RA); if(a0){ var r0=revRw(a0,when); r0.text=t.value||'-'; } call2('saveReviewV108',[D.year,RA,when,t.value],'Saved'); },
+    ra:function(v){ RA=v; var a0=areaOf(v); RCAT=v==='__rep'?'__rep':(a0?catOf(a0):''); draw(); var b=document.getElementById('x8B'); if(b)b.scrollTop=0; },
+    better:function(when,btn,el){ var t=el||document.getElementById('x8better'); if(!t||!RA||RA==='__rep')return; if(btn){ btn.disabled=true; btn.textContent='Saving…'; } var a0=areaOf(RA); if(a0){ var r0=revRw(a0,when); r0.text=t.value||'-'; } call2('saveReviewV108',[D.year,RA,when,t.value],'Saved'); },
     /* V122: the review as one simple list */
-    mine:function(){ AHX108.review(); var A=revAreas().filter(function(a){ return a.mine&&!isProg(a); }); if(A.length){ RA=A[0].name; draw(); } },
+    mine:function(){ AHX108.review(); RA='__mine'; RCAT=''; draw(); },
     rmk:function(id,v){ var a=areaOf(RA); if(!a)return; var when='Q'+qNum(), rv=revRw(a,when), cur=rv.marks[id]||'';
       if(String(cur).toLowerCase()===v.toLowerCase())v='';   /* tap again to clear */
       rv.marks[id]=v; delete rv.x.back[id]; delete rv.x.passed[id]; draw();
@@ -15286,7 +15430,11 @@ html.x116on #followUpSummary,html.x116on #fuSwitch,html.x116on #fuWeekBody{displ
     var fn=d.finance, g=fn&&fn.totals;
     var FR=g?[['Love gift',g.loveGift],['Other offerings',g.otherOfferings],['Tithes',g.tithes],['Project offerings',g.projectOfferings],['Expenses',g.expenses],['Sent to headquarters',g.sentToHeadquarters],['Left for the branch',g.total]]:[];
     var a7=sec('Finance')+(g?(paper?tbl(['','Amount'],FR.map(function(r){ return [e(r[0]),money(r[1])]; }).concat([['<b>Closing balance</b>','<b>'+money(fn.closing)+'</b>']])):card(FR.map(function(r){ return L(e(r[0]),money(r[1])); }).join('')+L('Closing balance',money(fn.closing))))+(paper?'':'<div class="x6sub" style="margin:4px 4px 0">The full finance sheet is still printed from Finance, as before.</div>'):card('<div class="x6sub">No finance records for this time.</div>'));
-    h+=paper?a1+a2+a3+a4+a5+a6+a7:'<div class="x9cols"><div>'+a1+a2+a3+a7+'</div><div>'+a4+a5+a6+'</div></div>';
+    /* V123: meet-ups (rehearsals, team meetings, outreach), apart from the main reports */
+    var mu=(d.meetups||[]);
+    var a8=sec('Team meet-ups')+(mu.length?(paper?tbl(['Team','Meet-ups','People in all','What'],mu.map(function(x){ return [e(x.team)+'<div class="q">'+e(x.grp||'')+'</div>',x.n,x.people,e(x.kinds.map(function(k){ return k.name+' '+k.n; }).join(', '))]; }))
+      :card(fold(mu.map(function(x){ return L(e(x.team),x.n+' meet-up'+(x.n===1?'':'s'),x.kinds.map(function(k){ return e(k.name)+' '+k.n; }).join(' · ')+' · '+x.people+' people in all'); }),5))):card('<div class="x6sub">No team meet-ups logged for this time.</div>'));
+    h+=paper?a1+a8+a2+a3+a4+a5+a6+a7:'<div class="x9cols"><div>'+a1+a8+a2+a3+a7+'</div><div>'+a4+a5+a6+'</div></div>';
     if(d.errs&&d.errs.length)h+=paper?'<p class="ft">Some parts could not be read: '+e(d.errs.join('; '))+'</p>':'<div class="x6sub" style="margin:10px 4px;color:var(--x6rose)">Some parts could not be read: '+e(d.errs.join('; '))+'</div>';
     return h;
   }
@@ -15318,5 +15466,30 @@ html.x116on #followUpSummary,html.x116on #fuSwitch,html.x116on #fuWeekBody{displ
   window.AHX_BACK_EXTRA=function(){ var x=document.getElementById('x9'); if(x&&x.classList.contains('on')){ AHX122.close(); return true; } return typeof oldBack==='function'?oldBack():false; };
 })();
 </script>
+<style id="v123css">
+/* ===== V123 (20 Dec 2026): Plan my areas, the review by category, meet-ups. Phone first; the laptop gets its own rules from 900px. ===== */
+#x8 .x8pl.r{background:rgba(240,110,110,.16);color:#F29B9B}
+#x8 .x8rows .t .x8pb3,#x8 .x8ac .t .x8pb3{display:block;margin:6px 0 2px;max-width:320px}
+#x8 .x8mine{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;text-align:left;margin:0 0 10px;padding:12px 14px!important;min-height:58px!important;border-radius:16px;border:1px solid color-mix(in srgb,var(--x6mint) 55%,transparent);background:color-mix(in srgb,var(--x6mint) 12%,var(--x6c));color:inherit;font:inherit;cursor:pointer}
+#x8 .x8mine b{font-size:15px;font-weight:800}#x8 .x8mine small{font-size:12.5px;color:var(--x6m)}
+#x8 .x8cats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 10px}
+#x8 .x8cats button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;min-height:60px!important;padding:10px 12px!important;border-radius:14px;border:1px solid var(--x6l);background:var(--x6c);color:inherit;font:inherit;cursor:pointer}
+#x8 .x8cats button b{font-size:13.5px;font-weight:800;line-height:1.25}#x8 .x8cats button small{font-size:11.5px;color:var(--x6m)}
+#x8 .x8cats button.on{border-color:var(--x6mint);background:color-mix(in srgb,var(--x6mint) 14%,var(--x6c))}
+#x8 .x8rb{padding:12px 14px}
+#x8 .x8rbh{display:flex;align-items:center;gap:10px;padding-bottom:6px}#x8 .x8rbh .i{font-size:24px;line-height:1;width:30px;text-align:center}#x8 .x8rbh .t{flex:1;min-width:0}
+#x8 .x8rbh b{display:block;font-size:16px;font-weight:850}#x8 .x8rbh small{display:block;font-size:12px;color:var(--x6m)}
+#x8 .x8cr{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--x6l)}#x8 .x8cr .t{flex:1;min-width:0}
+#x8 .x8cr b{display:block;font-size:14.5px;font-weight:700;line-height:1.3}#x8 .x8cr small{display:block;font-size:12px;color:var(--x6m)}#x8 .x8cr .x8pb3{display:block;margin:6px 0 0}
+#x8 .x8pct{font-weight:850;font-size:14px;min-width:44px;text-align:right}#x8 .x8pct.m{color:var(--x6mint)}#x8 .x8pct.a{color:var(--x6gold)}#x8 .x8pct.r{color:var(--x6rose)}
+#x8 .x8tag{display:inline-block;font-size:12px;font-weight:750;padding:4px 10px;border-radius:999px;background:var(--x6c2)}
+#x8 .x8muf .x8k{display:block}#x8 .x8muf input.x8in{width:100%;box-sizing:border-box}
+#x8 .x8who button{font-weight:600}
+@media (min-width:900px){
+  #x8 .x8cats{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+  #x8 .x8rb .x8cr{padding:8px 0}
+  #x8 .x8muf{max-width:720px}
+}
+</style>
 </body>
 </html>
