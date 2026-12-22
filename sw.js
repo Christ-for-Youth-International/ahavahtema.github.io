@@ -1,6 +1,7 @@
 // Keeps the app's screens on the phone so it opens quickly. Data is never kept here: every request
 // for data goes to Apps Script. Change the version below whenever the files change.
 //
+// V123d: version bumped for the faster Log a meet-up.
 // V123c: version bumped for the 📝 Send a report button at the top of Home.
 // V123b: version bumped so phones take Log a meet-up beside Send a report and the President's main categories.
 // V123: version bumped so every phone takes the review by category, Plan my areas and the meet-up form.
@@ -10,7 +11,7 @@
 // V74 (safer): the app page itself is fetched fresh first (up to 4 seconds), and the phone's copy is
 // used only if the internet is slow or off. Nothing here can ever leave the screen blank: if the phone's
 // storage does not answer within 2 seconds, the request simply goes to the internet.
-var C = 'ahavah-v123c';
+var C = 'ahavah-v123d';
 var FILES = ['./', './index.html', './details.html', './config.js', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
 
 function wait(ms, v) { return new Promise(function (res) { setTimeout(function () { res(v); }, ms); }); }

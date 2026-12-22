@@ -13338,10 +13338,10 @@ window.AHX=(function(){
   function draw(){
     var x=document.getElementById('x8'); if(!x||!x.classList.contains('on'))return;
     var b=document.getElementById('x8B'), h='';
-    if(!D){ head('Our plan','Loading…'); b.innerHTML='<div class="x6sub" style="padding:20px">Getting the plan…</div>'; var p0=document.getElementById('x8P'); if(p0)p0.hidden=true; return; }
+    if(!D&&VIEW!=='meetup'){ head('Our plan','Loading…'); b.innerHTML='<div class="x6sub" style="padding:20px">Getting the plan…</div>'; var p0=document.getElementById('x8P'); if(p0)p0.hidden=true; return; }
     if(VIEW==='goal')h=goalForm(); else if(VIEW==='task')h=taskForm(); else if(VIEW==='review')h=review(); else if(VIEW==='from')h=fromLast(); else if(VIEW==='wait')h=waitView(); else if(VIEW==='tasks')h=tasksView(); else if(VIEW==='mine')h=mineView(); else if(VIEW==='meetup')h=muView(); else h=plan();
     var st=b.scrollTop; b.innerHTML=h; if(VIEW==='plan'||VIEW==='tasks')b.scrollTop=st;
-    var pp=document.getElementById('x8P'); if(pp)pp.hidden=!(D.boss&&VIEW==='plan'&&HOME&&!ALLV);   /* V119: the year's name is changed from the pencil */
+    var pp=document.getElementById('x8P'); if(pp)pp.hidden=!(D&&D.boss&&VIEW==='plan'&&HOME&&!ALLV);   /* V119: the year's name is changed from the pencil */
   }
 
   function plan(){
@@ -13941,21 +13941,30 @@ window.AHX=(function(){
   var MU={data:null,busy:false,team:'',kind:'Meeting',date:'',came:{},others:'',note:'',err:'',q:''};
   function muTeam(){ var T=(MU.data&&MU.data.teams)||[]; return T.filter(function(t){ return t.name===MU.team; })[0]||null; }
   function muCount(){ var n=Object.keys(MU.came).filter(function(k){ return MU.came[k]; }).length+(Number(MU.others)||0); return n+(n===1?' person':' people'); }
-  function muStart(team){
+  var MUKEY=function(){ return 'ahx123mu|'+k6(); };
+  function muStart(team,quiet){
     MU.err=''; if(team)MU.team=team; if(!MU.date)MU.date=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
-    draw(); var b=document.getElementById('x8B'); if(b)b.scrollTop=0;
+    if(!MU.data){ var c=lsG(MUKEY()); if(c&&c.teams)MU.data=c; }   /* V123d: the last copy shows at once */
+    if(MU.data&&(!MU.team||!muTeam()))MU.team=(MU.data.teams[0]||{}).name||'';
+    if(!quiet){ draw(); var b=document.getElementById('x8B'); if(b)b.scrollTop=0; }
     if(MU.busy)return; MU.busy=true;
-    google.script.run.withSuccessHandler(function(r){ MU.busy=false; if(!r||r.error){ MU.err=(r&&r.error)||'The form could not be opened.'; draw(); return; }
-        MU.data=r; if(!MU.team||!muTeam())MU.team=(r.teams[0]||{}).name||''; if(r.today)MU.today=r.today; draw(); })
-      .withFailureHandler(function(){ MU.busy=false; MU.err='The form could not be opened. Check your connection and try again.'; draw(); }).getMeetupFormV123(pin());
+    google.script.run.withSuccessHandler(function(r){ MU.busy=false; if(!r||r.error){ if(!MU.data){ MU.err=(r&&r.error)||'The form could not be opened.'; if(VIEW==='meetup')draw(); } return; }
+        MU.data=r; lsS(MUKEY(),r); if(!MU.team||!muTeam())MU.team=(r.teams[0]||{}).name||''; if(r.today)MU.today=r.today; if(VIEW==='meetup')muSoft(); })
+      .withFailureHandler(function(){ MU.busy=false; if(!MU.data){ MU.err='The form could not be opened. Check your connection and try again.'; if(VIEW==='meetup')draw(); } }).getMeetupFormV123(pin());
   }
+  /* redraw without losing what is being typed in the note or the search */
+  function muSoft(){ var a=document.activeElement, id=a&&a.id, pos=null; try{ pos=a&&a.selectionStart; }catch(z){} draw(); if(id){ var n=document.getElementById(id); if(n){ try{ n.focus(); if(pos!=null)n.setSelectionRange(pos,pos); }catch(z){} } } }
   function muSave(btn){
     var T=muTeam(); if(!T){ alert('Pick the team first.'); return; }
     var came=Object.keys(MU.came).filter(function(k){ return MU.came[k]; }), others=Number(MU.others)||0;
     if(!came.length&&!others){ alert('Tick who came, or type how many came.'); return; }
     if(btn){ btn.disabled=true; btn.textContent='Saving…'; }
     google.script.run.withSuccessHandler(function(x){ if(!x||x.error){ if(btn){ btn.disabled=false; btn.textContent='Save the meet-up'; } alert((x&&x.error)||'That was not saved.'); return; }
-        toast('Saved: '+x.kind+' for '+x.team+' · '+x.n+' came'); MU.came={}; MU.others=''; MU.note=''; MU.data=null; muStart(MU.team); load(true); })
+        toast('Saved: '+x.kind+' for '+x.team+' · '+x.n+' came');
+        var T0=muTeam(); if(T0){ T0.recent=[{id:x.id,when:x.when,kind:x.kind,n:x.n,note:MU.note,by:(MU.data&&MU.data.me)||''}].concat(T0.recent||[]).slice(0,5); T0.year=T0.year||{}; T0.year[x.kind]=(T0.year[x.kind]||0)+1; }
+        try{ lsS(MUKEY(),MU.data); }catch(z){}
+        MU.came={}; MU.others=''; MU.note=''; MU.q=''; draw();
+        AT=0; if(MUFROM==='area'||MUFROM==='plan')load(true); })
       .withFailureHandler(function(){ if(btn){ btn.disabled=false; btn.textContent='Save the meet-up'; } alert('That was not saved. Check your connection and try again.'); })
       .saveMeetupV123(pin(),{team:T.name,kind:MU.kind,date:MU.date,came:came,others:others,note:MU.note});
   }
@@ -13992,7 +14001,7 @@ window.AHX=(function(){
     h+='<div class="x6sub" style="margin:8px 4px">It goes on the Meet-ups tab of the Sheet, not into the main attendance. A team goal counts what it is about: “Hold 4 meetings” counts Meetings, “Rehearse every week” counts Rehearsals.</div>';
     var R=T.recent||[], Yc=T.year||{};
     h+='<div class="x6grp">'+e(T.name)+' · this year</div><div class="x6card">'+(Object.keys(Yc).length?'<div class="x8chips" style="margin:0 0 6px">'+Object.keys(Yc).map(function(k){ return '<span class="x8tag">'+e(kp(k))+' · '+Yc[k]+'</span>'; }).join('')+'</div>':'')+
-      (R.length?R.map(function(m){ var mineM=D.boss||String(m.by).toLowerCase()===String(MU.data.me||'').toLowerCase();
+      (R.length?R.map(function(m){ var mineM=(D&&D.boss)||String(m.by).toLowerCase()===String(MU.data.me||'').toLowerCase();
         return '<div class="x8cr"><span class="t"><b>'+e(m.kind)+' · '+e(m.when)+'</b><small>'+m.n+' came'+(m.note?' · '+e(m.note):'')+(m.by?' · by '+e(m.by):'')+'</small></span>'+(mineM&&m.id?'<button type="button" class="x6mini" onclick="AHX108.mudrop(\''+q(m.id)+'\')">Take off</button>':'')+'</div>'; }).join(''):'<div class="x6sub">No meet-ups logged yet.</div>')+'</div>';
     return h;
   }
@@ -14016,7 +14025,7 @@ window.AHX=(function(){
     setra:function(n){ RA=n; },
     mineAreas:function(){ VIEW='mine'; MINEV=true; draw(); var b=document.getElementById('x8B'); if(b)b.scrollTop=0; },
     marea:function(n){ MINEV=true; VIEW='plan'; AHX108.area(n); },
-    mu:function(team,from){ if(from!=='area'&&from!=='plan'){ AHX108.open(); } MUFROM=from||'home'; MUAREA=from==='area'?AREA:''; VIEW='meetup'; muStart(team); },
+    mu:function(team,from){ if(from!=='area'&&from!=='plan'){ var x0=page(); RET=''; HOME=true; ALLV=false; x0.classList.add('on'); try{ document.body.style.overflow='hidden'; }catch(z){} } MUFROM=from||'home'; MUAREA=from==='area'?AREA:''; VIEW='meetup'; muStart(team); },
     muTeams:function(){ return meTeams(); },
     muShow:function(){ return muShow(); },
     mut:function(t){ MU.team=t; MU.came={}; draw(); },
@@ -14027,7 +14036,7 @@ window.AHX=(function(){
     muall:function(on){ var T=muTeam(); (T&&T.people||[]).forEach(function(n){ MU.came[n]=!!on; }); draw(); },
     muf:function(k,v){ MU[k]=v; if(k==='others'){ var c=document.getElementById('x8muc'); if(c)c.textContent=muCount(); } },
     musave:function(btn){ muSave(btn); },
-    mudrop:function(id){ if(!confirm('Take this meet-up off? It is taken off the Meet-ups tab too.'))return; google.script.run.withSuccessHandler(function(x){ if(!x||x.error){ alert((x&&x.error)||'That was not done.'); return; } toast('Taken off'); MU.data=null; muStart(MU.team); load(true); }).withFailureHandler(function(){ alert('That was not done. Check your connection and try again.'); }).dropMeetupV123(pin(),id); },
+    mudrop:function(id){ if(!confirm('Take this meet-up off? It is taken off the Meet-ups tab too.'))return; google.script.run.withSuccessHandler(function(x){ if(!x||x.error){ alert((x&&x.error)||'That was not done.'); return; } toast('Taken off'); var T0=muTeam(); if(T0){ var gone=(T0.recent||[]).filter(function(m){ return m.id===id; })[0]; T0.recent=(T0.recent||[]).filter(function(m){ return m.id!==id; }); if(gone&&T0.year&&T0.year[gone.kind])T0.year[gone.kind]--; } try{ lsS(MUKEY(),MU.data); }catch(z){} draw(); muStart(MU.team,true); AT=0; }).withFailureHandler(function(){ alert('That was not done. Check your connection and try again.'); }).dropMeetupV123(pin(),id); },
     rq:function(n){ RQ=n; draw(); var b=document.getElementById('x8B'); if(b)b.scrollTop=0; },
     ra:function(v){ RA=v; var a0=areaOf(v); RCAT=v==='__rep'?'__rep':(a0?catOf(a0):''); draw(); var b=document.getElementById('x8B'); if(b)b.scrollTop=0; },
     better:function(when,btn,el){ var t=el||document.getElementById('x8better'); if(!t||!RA||RA==='__rep')return; if(btn){ btn.disabled=true; btn.textContent='Saving…'; } var a0=areaOf(RA); if(a0){ var r0=revRw(a0,when); r0.text=t.value||'-'; } call2('saveReviewV108',[D.year,RA,when,t.value],'Saved'); },
