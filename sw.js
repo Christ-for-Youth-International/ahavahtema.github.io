@@ -34,6 +34,7 @@ self.addEventListener('activate', function (e) {
 self.addEventListener('fetch', function (e) {
   var req = e.request, u = new URL(req.url);
   if (req.method !== 'GET' || u.origin !== location.origin) return;            // requests to Apps Script are never kept
+  if (/main-copy\.txt$/.test(u.pathname)) return;                             // the main-copy switch always comes fresh from GitHub
   if (/[?&]reset\b/.test(u.search)) return;                                     // "repair" link: straight to the internet
   var page = req.mode === 'navigate' || /\.html$|\/$|config\.js$/.test(u.pathname);
   if (page) {
